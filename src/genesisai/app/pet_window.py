@@ -1,320 +1,432 @@
-"""桌宠透明窗口，以及黄色毛球、雷伊各自的动画规则。"""
+"""蓝色大肥鱼桌宠：GStreamer 透明动画、气泡与会话状态机。"""
 
-import math
+import random
+import threading
+from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import QElapsedTimer, Qt, QTimer
-from PySide6.QtGui import QCursor, QImage, QPainter, QPixmap
-from PySide6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget
+import gi
+gi.require_version('Gst', '1.0')
+from gi.repository import Gst
 
+Gst.init(None)
 
-SHEET = Path(__file__).with_name('assets') / 'pet' / 'bird-atlas.png'
+from PySide6.QtCore import QObject, QRect, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QFont, QFontDatabase, QFontMetrics, QImage, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtWidgets import QApplication, QLabel, QMenu, QPushButton, QWidget
+
+from genesisai.app.pet_policy import Context, Policy
+
+ASSETS = Path(__file__).with_name('assets') / 'pet'
+FISH = ASSETS / 'fish'
+SPRITE_WIDTH = 498
+SPRITE_HEIGHT = 280
+DECODE_WIDTH = 640
+DECODE_HEIGHT = 360
+EVENT_INTERVAL_SECONDS = 40
+BUBBLE_DWELL_SECONDS = 30
+TYPEWRITER_INTERVAL_MS = 36
+REPLY_LIMIT = 300
+
 STATUS_LABELS = {
     'idle': '', 'running': '正在工作',
     'awaiting_input': '等待回答', 'awaiting_confirmation': '等待确认',
     'completed': '已完成', 'failed': '执行失败', 'partial': '部分完成',
     'interrupted': '已中断', 'limit_reached': '已达上限', 'cancelled': '已取消',
 }
-# 图集依次为待机、向左跳、向右跳、八方向视线、敲电脑，每行八帧。
-FRAME_COUNT = 8
-ROW_COUNT = 5
-SPRITE_WIDTH = 120
-BASELINE = 115
-JUMP_HEIGHT = 24
-IDLE_PERIOD = 8100
-IDLE_JUMP_START = 1700
-PROP_ROWS = {
-    'failed': 5, 'interrupted': 5, 'limit_reached': 5,
-    'awaiting_input': 6, 'awaiting_confirmation': 7, 'partial': 7, 'completed': 8,
+STATUS_CLIPS = {
+    'running': ('写代码', True),
+    'awaiting_input': ('工作状态-思考冒泡', True),
+    'awaiting_confirmation': ('工作状态-思考冒泡', True),
+    'completed': ('工作状态-雀跃庆祝', False),
+    'failed': ('工作状态-垂头叹气冒汗', False),
+    'interrupted': ('工作状态-垂头叹气冒汗', False),
+    'limit_reached': ('工作状态-垂头叹气冒汗', False),
 }
-# 跳跃期间保持均匀节奏；待机停顿在落地姿势上单独安排。
-FRAME_DELAYS = {
-    0: (105,) * FRAME_COUNT,
-    1: (105,) * FRAME_COUNT,
-    2: (105,) * FRAME_COUNT,
-    4: (180,) * FRAME_COUNT,
-}
-JUMP_PERIOD = sum(FRAME_DELAYS[0])
+INK = QColor('#506098')
+CREAM = QColor('#FFFBF4')
 
 
-def frame_index(row, elapsed):
-    phase = elapsed % sum(FRAME_DELAYS[row])
-    for index, duration in enumerate(FRAME_DELAYS[row]):
-        if phase < duration:
-            return index
-        phase -= duration
+class VideoPlayer(QObject):
+    """GStreamer 解码透明 WebM，帧经信号送 UI 线程；移植自 LinuxVideoPlayer。"""
 
-
-def align_frame(frame):
-    """把图集自身的左右漂移和行间高度差归一到同一落脚位置。"""
-    image = frame.toImage().convertToFormat(QImage.Format_RGBA8888)
-    visible = [i for i, alpha in enumerate(bytes(image.constBits())[3::4]) if alpha > 128]
-    if not visible:
-        raise RuntimeError('桌宠图集中存在空白角色。')
-    width = image.width()
-    left = min(i % width for i in visible)
-    right = max(i % width for i in visible)
-    bottom = visible[-1] // width
-    canvas = QPixmap(SPRITE_WIDTH, SPRITE_WIDTH)
-    canvas.fill(Qt.transparent)
-    painter = QPainter(canvas)
-    painter.drawPixmap(round((SPRITE_WIDTH - 1 - left - right) / 2),
-                       BASELINE - bottom, frame)
-    painter.end()
-    return canvas
-
-
-def load_props():
-    sheet = QPixmap(str(SHEET.with_name('bird-props.png')))
-    if sheet.isNull() or not sheet.hasAlphaChannel():
-        raise RuntimeError('无法读取桌宠道具图集。')
-    frames = []
-    for row in range(2):
-        for column in range(2):
-            tile = sheet.copy(column * sheet.width() // 2, row * sheet.height() // 2,
-                              sheet.width() // 2, sheet.height() // 2)
-            image = tile.toImage().convertToFormat(QImage.Format_RGBA8888)
-            # 按可见内容确定画面范围，避免 AI 输出的不同宽高比压扁角色。
-            visible = [i for i, alpha in enumerate(bytes(image.constBits())[3::4]) if alpha > 64]
-            if not visible:
-                raise RuntimeError('桌宠道具图集中存在空白角色。')
-            width = image.width()
-            left = max(0, min(i % width for i in visible) - 3)
-            right = min(width, max(i % width for i in visible) + 4)
-            top = max(0, visible[0] // width - 3)
-            bottom = min(image.height(), visible[-1] // width + 4)
-            sprite = tile.copy(left, top, right - left, bottom - top).scaled(
-                94, 96, Qt.KeepAspectRatio, Qt.SmoothTransformation)
-            canvas = QPixmap(SPRITE_WIDTH, SPRITE_WIDTH)
-            canvas.fill(Qt.transparent)
-            painter = QPainter(canvas)
-            painter.drawPixmap((SPRITE_WIDTH - sprite.width()) // 2, 116 - sprite.height(), sprite)
-            painter.end()
-            frames.append([canvas])
-    return frames
-
-
-class PetWindow(QWidget):
-    sprite_height = SPRITE_WIDTH
-    completion_duration = 4000
+    frame = Signal(QImage)
+    finished = Signal()
+    failed = Signal(str)
 
     def __init__(self):
-        super().__init__(None, Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
-                         | Qt.WindowDoesNotAcceptFocus)
-        self.setAttribute(Qt.WA_TranslucentBackground)
-        self.setAttribute(Qt.WA_ShowWithoutActivating)
-        self.setAttribute(Qt.WA_QuitOnClose)
-        self.setWindowTitle('Genesis 桌宠')
-        self.setToolTip('左键拖动 · 右键关闭桌宠')
-        self.frames = self.load_frames()
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(2)
-        self.label = QLabel(alignment=Qt.AlignCenter)
-        self.label.setStyleSheet('color: white; background: #30343b; border-radius: 8px; padding: 2px 8px;')
-        self.sprite = QLabel()
-        self.sprite.setFixedSize(SPRITE_WIDTH, self.sprite_height)
-        layout.addWidget(self.label, alignment=Qt.AlignCenter)
-        layout.addWidget(self.sprite, alignment=Qt.AlignBottom)
-        self.setFixedSize(SPRITE_WIDTH, self.sprite_height + 32)
-        for widget in (self.sprite, self.label):
-            widget.setAttribute(Qt.WA_TransparentForMouseEvents)
+        super().__init__()
+        self._lock = threading.Lock()
+        self._generation = 0
+        self._pipeline = None
+
+    def play(self, path, rate=1.0, loop=False):
+        with self._lock:
+            self._invalidate()
+            self._generation += 1
+            generation = self._generation
+        threading.Thread(target=self._decode, args=(str(path), rate, loop, generation),
+                         daemon=True).start()
+
+    def stop(self):
+        with self._lock:
+            self._invalidate()
+            self._generation += 1
+
+    def _invalidate(self):
+        if self._pipeline is not None:
+            self._pipeline.set_state(Gst.State.NULL)
+            self._pipeline = None
+
+    def _decode(self, path, rate, loop, generation):
+        text = (f'filesrc location="{path}" ! matroskademux ! vp9parse ! vp9alphadecodebin '
+                f'! videoconvertscale ! video/x-raw,format=RGBA,width={DECODE_WIDTH},height={DECODE_HEIGHT} '
+                f'! appsink name=frames sync=true max-buffers=1 drop=true')
+        try:
+            pipeline = Gst.parse_launch(text)
+        except Exception as exc:
+            self.failed.emit(str(exc))
+            return
+        with self._lock:
+            if generation != self._generation:
+                pipeline.set_state(Gst.State.NULL)
+                return
+            self._pipeline = pipeline
+        sink = pipeline.get_by_name('frames')
+        pipeline.set_state(Gst.State.PLAYING)
+        pipeline.get_state(2 * Gst.SECOND)
+        if rate != 1.0:
+            pipeline.seek(rate, Gst.Format.TIME,
+                          Gst.SeekFlags.FLUSH | Gst.SeekFlags.ACCURATE,
+                          Gst.SeekType.SET, 0, Gst.SeekType.NONE, 0)
+        count = 0
+        error = None
+        while True:
+            with self._lock:
+                if generation != self._generation:
+                    break
+            sample = sink.emit('pull-sample')
+            if sample is None:
+                break
+            buffer = sample.get_buffer()
+            ok, info = buffer.map(Gst.MapFlags.READ)
+            if not ok:
+                continue
+            image = QImage(info.data, DECODE_WIDTH, DECODE_HEIGHT, DECODE_WIDTH * 4,
+                           QImage.Format.Format_RGBA8888).copy()
+            buffer.unmap(info)
+            count += 1
+            self.frame.emit(image)
+        message = pipeline.get_bus().timed_pop_filtered(
+            2 * Gst.SECOND, Gst.MessageType.EOS | Gst.MessageType.ERROR)
+        if message is not None and message.type == Gst.MessageType.ERROR:
+            error = str(message.parse_error()[0])
+        with self._lock:
+            stale = generation != self._generation
+            if self._pipeline is pipeline:
+                self._pipeline = None
+        pipeline.set_state(Gst.State.NULL)
+        if stale:
+            return
+        if error is not None:
+            self.failed.emit(error)
+        elif loop:
+            self.play(path, rate, loop)
+        elif count == 0:
+            self.failed.emit('动画没有生成可显示的帧。')
+        else:
+            self.finished.emit()
+
+
+class BubbleWindow(QWidget):
+    """奶油色对话气泡：圆角矩形 + 下尾三角，逐字显示，移植自 LinuxVisuals/LinuxPetWindow。"""
+
+    def __init__(self, pet):
+        super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
+                         | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.WindowDoesNotAcceptFocus)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        self.pet = pet
+        self.full_text = ''
+        self.shown = 0
+        self.text = QLabel(self)
+        self.text.setWordWrap(True)
+        self.text.setMaximumWidth(270)
+        font = QFont(self.font_family, 17)
+        self.text.setFont(font)
+        self.text.setStyleSheet('color: #506098; background: transparent;')
+        self.close_button = QPushButton('×', self)
+        self.close_button.setFixedSize(22, 22)
+        self.close_button.setStyleSheet(
+            'QPushButton { color: #506098; background: transparent; border: none; font-size: 15px; }')
+        self.close_button.clicked.connect(self.hide)
+        self.typing = QTimer(self)
+        self.typing.timeout.connect(self._type_step)
+        self.dwell = QTimer(self)
+        self.dwell.setSingleShot(True)
+        self.dwell.timeout.connect(self.hide)
+
+    font_family = 'Sans Serif'
+
+    def show_text(self, text, immediate=False):
+        self.full_text = text
+        self.shown = len(text) if immediate else 0
+        self.text.setText(text if immediate else '')
+        self._resize_to_full_text()
+        self.reposition()
+        self.show()
+        self.dwell.stop()
+        self.typing.stop()
+        if immediate:
+            self.dwell.start(BUBBLE_DWELL_SECONDS * 1000)
+        else:
+            self.typing.start(TYPEWRITER_INTERVAL_MS)
+
+    def _type_step(self):
+        self.shown = min(len(self.full_text), self.shown + 1)
+        self.text.setText(self.full_text[:self.shown])
+        if self.shown >= len(self.full_text):
+            self.typing.stop()
+            self.dwell.start(BUBBLE_DWELL_SECONDS * 1000)
+
+    def _resize_to_full_text(self):
+        metrics = QFontMetrics(self.text.font())
+        rect = metrics.boundingRect(QRect(0, 0, 270, 100000),
+                                    Qt.AlignmentFlag.AlignLeft | Qt.TextFlag.TextWordWrap,
+                                    self.full_text)
+        width = rect.width() + 32
+        height = rect.height() + 46
+        self.setFixedSize(width, height)
+        self.text.setGeometry(16, 16, width - 32, height - 46)
+        self.close_button.move(width - 26, 6)
+
+    def reposition(self):
+        area = self.pet.screen().availableGeometry()
+        pet_pos = self.pet.pos()
+        width, height = self.width(), self.height()
+        x = pet_pos.x() + SPRITE_WIDTH // 2 - width // 2
+        y = pet_pos.y() + round(SPRITE_HEIGHT * 58 / 360) - height - 10
+        if y < area.y():
+            y = pet_pos.y() + round(SPRITE_HEIGHT * 336 / 360) + 10
+        x = max(area.x() + 8, min(x, area.right() - width - 8))
+        y = max(area.y() + 8, min(y, area.bottom() - height - 8))
+        self.move(x, y)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        width, height = self.width(), self.height()
+        body = height - 12
+        path = QPainterPath()
+        path.addRoundedRect(0.75, 0.75, width - 1.5, body - 1.5, 24, 24)
+        apex = width * 0.65
+        path.moveTo(apex - 12, body - 1)
+        path.lineTo(apex, height - 1)
+        path.lineTo(apex + 12, body - 1)
+        path.closeSubpath()
+        painter.fillPath(path, CREAM)
+        painter.setPen(QPen(INK, 1.5))
+        painter.drawPath(path)
+        painter.end()
+
+
+class FishPetWindow(QWidget):
+    def __init__(self):
+        super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
+                         | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.WindowDoesNotAcceptFocus)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        self.setWindowTitle('蓝色大肥鱼')
+        self.setToolTip('左键拖动 · 右键菜单')
+        self.setFixedSize(SPRITE_WIDTH, SPRITE_HEIGHT)
+        self.sprite = QLabel(self)
+        self.sprite.setGeometry(0, 0, SPRITE_WIDTH, SPRITE_HEIGHT)
+        self.sprite.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.policy = Policy.load(FISH)
+        self.context = Context(datetime.now())
+        self.rng = random.Random()
+        self.player = VideoPlayer()
+        self.player.frame.connect(self._present)
+        self.player.finished.connect(self._clip_finished)
+        self.player.failed.connect(self._clip_failed)
+        self.bubble = BubbleWindow(self)
+        self.phase = 'startup'
+        self.status = 'idle'
         self.drag_offset = None
-        self.drag_direction = 1
-        self.gaze = None
-        self.pose = None
-        self.lift = 0.0
-        self.last_paint = 0
-        self.elapsed = QElapsedTimer()
-        self.elapsed.start()
-        self.completion = QTimer(self)
-        self.completion.setSingleShot(True)
-        self.completion.timeout.connect(lambda: self.set_status('idle'))
-        self.set_status('idle')
-        self.clock = QTimer(self)
-        self.clock.timeout.connect(self.advance)
-        self.clock.setTimerType(Qt.PreciseTimer)
-        self.clock.start(40)
+        self.dragging = False
+        self.press_pos = None
+        self.next_event = datetime.now().timestamp() + EVENT_INTERVAL_SECONDS
+        self.greeting_active = False
+        self.exiting = False
+        self.failures = 0
 
-    def load_frames(self):
-        sheet = QPixmap(str(SHEET))
-        if sheet.isNull() or not sheet.hasAlphaChannel():
-            raise RuntimeError('无法读取桌宠透明图集。')
-        frames_by_row = []
-        for row in range(ROW_COUNT):
-            y0 = round(row * sheet.height() / ROW_COUNT)
-            y1 = round((row + 1) * sheet.height() / ROW_COUNT)
-            frames = []
-            for column in range(FRAME_COUNT):
-                x0 = round(column * sheet.width() / FRAME_COUNT)
-                x1 = round((column + 1) * sheet.width() / FRAME_COUNT)
-                tile = sheet.copy(x0, y0, x1 - x0, y1 - y0)
-                frames.append(align_frame(tile.scaled(SPRITE_WIDTH, SPRITE_WIDTH,
-                                         Qt.IgnoreAspectRatio, Qt.SmoothTransformation)))
-            frames_by_row.append(frames)
-        frames_by_row.extend(load_props())
-        return frames_by_row
+    def start(self):
+        self._play(self.policy.find('女仆屈膝礼仪'), rate=1.5)
+        hour = datetime.now().hour
+        period = '早上' if 5 <= hour <= 10 else '中午' if 11 <= hour <= 13 else '下午' if 14 <= hour <= 17 else '晚上'
+        self.greeting_active = True
+        self.bubble.show_text(f'主人{period}好，鱼鱼给主人请安啦~', immediate=True)
 
-    def track_cursor(self):
-        center = self.sprite.mapToGlobal(self.sprite.rect().center())
-        offset = QCursor.pos() - center
-        dx, dy = offset.x(), offset.y()
-        radius = 3 * SPRITE_WIDTH
-        if (dx == 0 and dy == 0) or dx * dx + dy * dy > radius * radius:
-            self.gaze = None
+    def _play(self, rule, rate=1.0, loop=False):
+        if self.greeting_active and rule.id != '女仆屈膝礼仪':
+            self.greeting_active = False
+            self.bubble.hide()
+        self.player.play(FISH / rule.file, rate=rate, loop=loop)
+
+    def _present(self, image):
+        self.failures = 0
+        self.sprite.setPixmap(QPixmap.fromImage(image).scaled(
+            SPRITE_WIDTH, SPRITE_HEIGHT, Qt.AspectRatioMode.IgnoreAspectRatio,
+            Qt.TransformationMode.SmoothTransformation))
+
+    def _clip_failed(self, message):
+        self.failures += 1
+        if self.exiting:
+            QApplication.quit()
+        elif self.failures >= 3:
+            self.phase = 'broken'
+            self.bubble.show_text('主人，动画解码失败了，请检查系统 GStreamer 插件哦~', immediate=True)
         else:
-            # 从右侧起逆时针，依次是右、右上、上、左上、左、左下、下、右下。
-            self.gaze = round(math.atan2(-dy, dx) / (math.pi / 4)) % FRAME_COUNT
+            self._clip_finished()
 
-    def current_pose(self, elapsed):
-        if self.drag_offset is not None:
-            row = 1 if self.drag_direction < 0 else 2
-            return row, frame_index(row, elapsed)
-        if self.status == 'running':
-            return 4, frame_index(4, elapsed)
-        if self.status in PROP_ROWS:
-            return PROP_ROWS[self.status], 0
-        if self.gaze is not None:
-            return 3, self.gaze
-        # 待机轻跳之间穿插短暂的左右张望。
-        phase = elapsed % IDLE_PERIOD
-        if 4900 <= phase < 5700:
-            return 3, 4
-        if 6500 <= phase < 7300:
-            return 3, 0
-        if IDLE_JUMP_START <= phase < IDLE_JUMP_START + JUMP_PERIOD:
-            return 0, frame_index(0, phase - IDLE_JUMP_START)
-        return 0, 0
+    def _idle(self):
+        self.phase = 'idle'
+        self.context.local_time = datetime.now()
+        self._play(self.policy.choose('Idle', self.context, self.rng))
 
-    def jump_height(self, row, elapsed):
-        if row in (1, 2):
-            phase = (elapsed % JUMP_PERIOD) / JUMP_PERIOD
-        elif row == 0:
-            phase = (elapsed % IDLE_PERIOD - IDLE_JUMP_START) / JUMP_PERIOD
-            if not 0 <= phase <= 1:
-                return 0.0
+    def _clip_finished(self):
+        if self.exiting:
+            QApplication.quit()
+            return
+        if self.phase == 'broken':
+            return
+        if self.phase == 'startup':
+            self.next_event = datetime.now().timestamp() + EVENT_INTERVAL_SECONDS
+            self._idle()
+            return
+        if self.phase == 'drag':
+            return
+        if self.phase == 'status':
+            clip = STATUS_CLIPS.get(self.status)
+            if clip and clip[1]:
+                return
+            self._idle()
+            return
+        if datetime.now().timestamp() >= self.next_event:
+            self.next_event = datetime.now().timestamp() + EVENT_INTERVAL_SECONDS
+            self.phase = 'event'
+            self.context.local_time = datetime.now()
+            self._play(self.policy.choose('Event', self.context, self.rng))
         else:
-            return 0.0
-        return 4 * JUMP_HEIGHT * phase * (1 - phase)
+            self._idle()
 
     def set_status(self, status):
         self.status = status if status in STATUS_LABELS else 'idle'
-        self.status_started = self.elapsed.elapsed()
-        self.label.setText(STATUS_LABELS[self.status])
-        self.label.setVisible(bool(self.label.text()))
-        self.completion.stop()
-        if self.status == 'completed':
-            self.completion.start(self.completion_duration)
-        self.draw_frame()
+        label = STATUS_LABELS[self.status]
+        if label:
+            self.bubble.show_text(label, immediate=True)
+        clip = STATUS_CLIPS.get(self.status)
+        if clip:
+            self.phase = 'status'
+            self._play(self.policy.find(clip[0]), loop=clip[1])
+        elif self.phase == 'status':
+            self._idle()
 
-    def draw_frame(self):
-        now = self.elapsed.elapsed()
-        pose = self.current_pose(now)
-        target = self.jump_height(pose[0], now)
-        # 鼠标中途移入或松开拖拽时，用单张角色平移落地，避免瞬移。
-        step = .15 * max(0, now - self.last_paint)
-        lift = self.lift + max(-step, min(step, target - self.lift))
-        self.last_paint = now
-        if pose != self.pose or round(lift) != round(self.lift):
-            self.pose = pose
-            frame = self.frames[pose[0]][pose[1]]
-            canvas = QPixmap(self.sprite.size())
-            canvas.fill(Qt.transparent)
-            painter = QPainter(canvas)
-            painter.drawPixmap(0, -round(lift), frame)
-            painter.end()
-            self.sprite.setPixmap(canvas)
-        self.lift = lift
+    def say(self, text):
+        text = text.strip()
+        if len(text) > REPLY_LIMIT:
+            text = text[:REPLY_LIMIT] + '…'
+        if text:
+            self.bubble.show_text(text)
 
-    def advance(self):
-        self.track_cursor()
-        self.draw_frame()
+    def request_close(self):
+        if self.exiting:
+            return
+        self.exiting = True
+        self.phase = 'exit'
+        self.player.stop()
+        # 礼仪原片 10 秒，道别用 2 倍速避免 CLI 退出等待过久。
+        self._play(self.policy.find('女仆屈膝礼仪'), rate=2.0)
+        self.bubble.show_text('主人再见~鱼鱼喜欢主人哦', immediate=True)
 
     def mousePressEvent(self, event):
-        if event.button() == Qt.RightButton:
-            self.close()
-        elif event.button() == Qt.LeftButton:
-            self.drag_offset = event.globalPosition().toPoint() - self.pos()
+        if event.button() == Qt.MouseButton.RightButton:
+            menu = QMenu(self)
+            menu.addAction('关闭桌宠', self.request_close)
+            menu.exec(event.globalPosition().toPoint())
+        elif event.button() == Qt.MouseButton.LeftButton:
+            self.press_pos = event.globalPosition().toPoint()
+            self.drag_offset = self.press_pos - self.pos()
+            self.dragging = False
 
     def mouseMoveEvent(self, event):
-        if self.drag_offset is not None and event.buttons() & Qt.LeftButton:
-            target = event.globalPosition().toPoint() - self.drag_offset
-            dx = target.x() - self.x()
-            if dx:
-                self.drag_direction = dx
+        if self.drag_offset is None or not event.buttons() & Qt.MouseButton.LeftButton:
+            return
+        target = event.globalPosition().toPoint() - self.drag_offset
+        if not self.dragging and (event.globalPosition().toPoint() - self.press_pos).manhattanLength() > 4:
+            self.dragging = True
+            self.phase = 'drag'
+            self._play(self.policy.find('被鼠标拖拽悬空反馈'), rate=1.5, loop=True)
+        if self.dragging:
             self.move(target)
-            self.draw_frame()
+            self.bubble.reposition()
 
     def mouseReleaseEvent(self, event):
+        if event.button() != Qt.MouseButton.LeftButton or self.drag_offset is None:
+            return
         self.drag_offset = None
-        self.advance()
+        if self.dragging:
+            self.dragging = False
+            clip = STATUS_CLIPS.get(self.status)
+            if clip:
+                self.phase = 'status'
+                self._play(self.policy.find(clip[0]), loop=clip[1])
+            else:
+                self._idle()
+        elif not self.exiting:
+            self.phase = 'click'
+            self.context.local_time = datetime.now()
+            self._play(self.policy.choose('Click', self.context, self.rng))
+
+    def moveEvent(self, event):
+        super().moveEvent(event)
+        if getattr(self, 'bubble', None) is not None:
+            self.bubble.reposition()
+
+    def closeEvent(self, event):
+        if not self.exiting:
+            event.ignore()
+            self.request_close()
 
 
-
-class RayPetWindow(PetWindow):
-    """原版雷伊图集，每种动作保留自身的帧数和停留时间。"""
-
-    sprite_height = 130
-    completion_duration = 1130
-    delays = {
-        0: (1900, 110, 180, 2400, 110, 200),
-        1: (105,) * 8,
-        2: (105,) * 8,
-        3: (160, 340, 500, 450),
-        4: (180, 190, 260, 300, 200),
-        5: (180, 180, 240, 1300),
-        6: (320, 170, 190, 340, 170, 300),
-    }
-    status_rows = {
-        'running': 6, 'awaiting_input': 3, 'awaiting_confirmation': 3,
-        'completed': 4, 'failed': 5, 'partial': 5,
-        'interrupted': 5, 'limit_reached': 5,
-    }
-
-    def load_frames(self):
-        sheet = QPixmap(str(SHEET.with_name('spritesheet.webp')))
-        if sheet.isNull() or not sheet.hasAlphaChannel() or (sheet.width(), sheet.height()) != (1536, 1872):
-            raise RuntimeError('无法读取雷伊透明图集。')
-        return [
-            [sheet.copy(column * 192, row * 208, 192, 208).scaled(
-                SPRITE_WIDTH, self.sprite_height, Qt.KeepAspectRatio, Qt.SmoothTransformation)
-             for column in range(len(delays))]
-            for row, delays in self.delays.items()
-        ]
-
-    def current_pose(self, elapsed):
-        if self.drag_offset is not None:
-            row = 2 if self.drag_direction < 0 else 1
-        elif self.gaze is not None and self.gaze not in (2, 6):
-            row = 2 if self.gaze in (3, 4, 5) else 1
-        else:
-            row = self.status_rows.get(self.status, 0)
-        phase = max(0, elapsed - self.status_started) % sum(self.delays[row])
-        for column, duration in enumerate(self.delays[row]):
-            if phase < duration:
-                return row, column
-            phase -= duration
-
-    def jump_height(self, row, elapsed):
-        return 0.0
-
-
-def run_window(channel, character='bird'):
+def run_window(channel):
     app = QApplication([])
-    window = RayPetWindow() if character == 'ray' else PetWindow()
+    family = QFontDatabase.applicationFontFamilies(
+        QFontDatabase.addApplicationFont(str(ASSETS / 'LemiXiaoNaiPaoTi.ttf')))
+    if family:
+        BubbleWindow.font_family = family[0]
+    window = FishPetWindow()
     area = window.screen().availableGeometry()
     window.move(area.right() - window.width() - 24, area.bottom() - window.height() - 24)
 
     def receive():
         try:
             while channel.poll():
-                window.set_status(channel.recv())
+                message = channel.recv()
+                kind = message.get('type')
+                if kind == 'status':
+                    window.set_status(message['status'])
+                elif kind == 'say':
+                    window.say(message['text'])
+                elif kind == 'close':
+                    window.request_close()
         except (EOFError, OSError):
-            app.quit()
+            window.request_close()
 
     timer = QTimer(window)
     timer.timeout.connect(receive)
     timer.start(80)
     window.show()
+    window.start()
     channel.send(None)
     app.exec()

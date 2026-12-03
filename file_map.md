@@ -53,7 +53,7 @@ src/genesisai/
     ├── cli.py  command_input.py  run_queue.py
     ├── terminal_view.py  session_picker.py  onboarding.py
     ├── *_commands.py  attachments.py
-    ├── desktop_pet.py  pet_window.py
+    ├── desktop_pet.py  pet_window.py  pet_policy.py
     └── evals/                     # 产品、Python 与源码开发仿真
 ```
 

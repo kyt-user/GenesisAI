@@ -33,7 +33,7 @@ python -m venv .venv
 .venv\Scripts\python.exe -m pip install -e .
 ```
 
-### Windows 桌宠
+### 桌宠（蓝色大肥鱼）
 
 在仓库根目录安装桌宠依赖并启动 Genesis。
 
@@ -42,7 +42,9 @@ python -m venv .venv
 .venv\Scripts\genesis.exe
 ```
 
-在 Genesis 输入 `/pet`，从菜单选择黄色毛球或雷伊，再次输入可切换角色。取消菜单会保留当前角色。雷伊使用原版图集，待机眨眼，拖拽或附近鼠标触发左右飞行，思考使用第七行。毛球的行为如下。左键拖动时随方向左右跳，右键关闭窗口，再次输入 `/pet` 即可重新打开。待机时轻跳、左右看，鼠标进入约三个桌宠宽的半径内时视线跟随鼠标。执行任务时敲电脑，失败时拿喇叭提醒；等待回答时戴耳麦，等待确认或部分完成时拿放大镜，完成后短暂展示终端牌。状态标签提示等待回答、等待确认和完成，批准或拒绝操作仍在终端输入。退出 CLI 时桌宠自动关闭。
+Linux 另需系统 GStreamer 与 PyGObject（Ubuntu／Debian：`sudo apt install python3-gi gstreamer1.0-plugins-good gstreamer1.0-plugins-bad`），动画解码依赖其中的 VP9 透明解码元件。
+
+在 Genesis 输入 `/pet` 打开蓝色大肥鱼，再次输入关闭。启动时她行屈膝礼并按时间问候；左键拖动、单击有专门回应，右键菜单可关闭，关闭时行礼道别。待机时呼吸、哼歌、小憩轮换，并不定时表演日常动作；执行任务时写代码，等待回答或确认时思考冒泡，完成后雀跃庆祝，失败时垂头叹气。会话状态与 agent 回复会显示在奶油色气泡里逐字吐出。批准或拒绝操作仍在终端输入。退出 CLI 时桌宠自动关闭。
 
 ## 模型配置
 
@@ -179,7 +181,7 @@ genesis --workspace .
 | `/capabilities`                                                   | 查看内置与外挂的 Tool、Skill、MCP，以及草稿和报告 |
 | `/create_tool 需求`、`/create_skill 需求`、`/create_mcp 需求` | 让 Agent 构建、测试并提交用户验收                 |
 | `/queue`、`/queue resume`、`/queue clear`                     | 查看、继续或清空本次交互的排队消息                |
-| `/pet`                                                            | 选择或切换毛球、雷伊桌宠，任务运行中也可使用      |
+| `/pet`                                                            | 显示或关闭蓝色大肥鱼桌宠，任务运行中也可使用      |
 | `/skills list\|search\|show\|load\|unload`                            | 管理按需 Skill                                    |
 | `/logs`                                                           | 查看当前会话完整 JSONL 日志路径                   |
 | `/project`、`/project rebuild`                                  | 查看项目任务与知识，重建工程索引                  |

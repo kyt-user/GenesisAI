@@ -13,7 +13,7 @@ from genesisai.model.config import build_model, load_model_config
 from genesisai.model.settings import load_settings
 from genesisai.model.providers.catalog import PROVIDERS
 from genesisai.app import onboarding
-from genesisai.app.desktop_pet import DesktopPet, PET_CHOICES
+from genesisai.app.desktop_pet import DesktopPet
 from genesisai.app.session_picker import choose_session, session_entries
 from genesisai.app.select import is_interactive, select
 from genesisai.app.run_queue import QueueItem, RunQueue
@@ -278,12 +278,8 @@ def main(argv=None):
             pet = DesktopPet()
             lifetime.callback(pet.close)
 
-            def choose_pet():
-                current = next(i for i, choice in enumerate(PET_CHOICES) if choice[0] == pet.character)
-                picked = select(console, "选择桌宠", [(name, detail) for _, name, detail in PET_CHOICES],
-                                index=current)
-                if picked is not None:
-                    pet.show(PET_CHOICES[picked][0])
+            def toggle_pet():
+                pet.toggle()
 
             runs = RunQueue() if interactive and is_interactive(console) else None
             console.record = True
@@ -521,6 +517,7 @@ def main(argv=None):
             def show(result):
                 d = state.store.record
                 pet.update(result["status"])
+                pet.say(result.get("answer") or "")
                 view.render_result(result, d.snapshot())
                 if result["status"] == "awaiting_confirmation":
                     call = d.pending[0]
@@ -758,7 +755,7 @@ def main(argv=None):
                                 f"{'取消中' if runs.control.cancelled.is_set() else runs.stage} · 等待 {len(runs.pending)} 项"
                             )
                         elif command == "/pet":
-                            choose_pet()
+                            toggle_pet()
                         elif command == "/queue":
                             print_queue()
                         elif command == "/queue clear":
@@ -830,7 +827,7 @@ def main(argv=None):
                         continue
                     awaiting = data.get("status") == "awaiting_confirmation"
                     if command == "/pet":
-                        choose_pet()
+                        toggle_pet()
                         continue
                     if command == "/exit":
                         if runs and runs.pending:
@@ -1102,6 +1099,7 @@ def main(argv=None):
                             try:
                                 result = local_state.runner.cancel()
                                 pet.update(result["status"])
+                                pet.say(result.get("answer") or "")
                                 view.render_result(result, data)
                                 if runs and runs.pending:
                                     runs.paused = True

@@ -16,7 +16,7 @@ dependencies = ["openai>=2.0,<3", "httpx>=0.28,<1", "PyYAML>=6,<7", "python-dote
 browser = ["playwright>=1.51,<2"]
 terminal = ["pywinpty>=3.1.2,<4; sys_platform == 'win32'"]
 lsp = ["python-lsp-server>=1.11,<2"]
-pet = ["PySide6-Essentials>=6.7,<7; sys_platform == 'win32'"]
+pet = ["PySide6-Essentials>=6.10,<7", "lunardate>=0.3,<1"]
 dev = ["pytest>=8,<10", "import-linter>=2,<3"]
 office = ["pypdf>=6,<7", "python-docx>=1.2,<2", "openpyxl>=3.1,<4", "python-pptx>=1,<2", "reportlab>=4,<5"]
 ocr = ["pypdf>=6,<7", "pypdfium2>=4.30,<6", "rapidocr>=3.10,<4", "onnxruntime>=1.20,<2"]
@@ -30,7 +30,7 @@ genesis = "genesisai.app.cli:entry"
 where = ["src"]
 
 [tool.setuptools.package-data]
-genesisai = ["model/default.yaml", "app/assets/pet/bird-atlas.png", "app/assets/pet/bird-props.png", "app/assets/pet/spritesheet.webp", "core/prompt/templates/**/*.prompt.yaml", "core/extensions/skills/builtin/*/skill.yaml", "core/extensions/skills/builtin/*/SKILL.md", "core/extensions/tools/*/*/tool.yaml"]
+genesisai = ["model/default.yaml", "app/assets/pet/**", "core/prompt/templates/**/*.prompt.yaml", "core/extensions/skills/builtin/*/skill.yaml", "core/extensions/skills/builtin/*/SKILL.md", "core/extensions/tools/*/*/tool.yaml"]
 
 [tool.importlinter]
 root_package = "genesisai"

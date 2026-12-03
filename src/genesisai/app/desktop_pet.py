@@ -1,19 +1,24 @@
-"""CLI 只向桌宠进程发送会话状态；Qt 在子进程中加载。"""
+"""CLI 只向桌宠进程发送会话状态与文本；Qt 在子进程中加载。"""
 
 import multiprocessing
-import sys
+import os
+import site
 
 
-PET_CHOICES = (
-    ('bird', '黄色毛球', '跳动、视线跟随、敲电脑与道具提醒'),
-    ('ray', '雷伊', '眨眼、左右飞行、第七行思考动作'),
-)
+# 系统 PyGObject 不在 venv 里；spawn 子进程会继承父进程的搜索路径，
+# 故在子进程入口用 addsitedir 补上同 ABI 的系统 site 目录。
+_SYSTEM_PACKAGES = ('/usr/lib/python3/dist-packages', '/usr/lib64/python3/dist-packages')
 
 
-def _run_window(channel, character):
+def _run_window(channel):
     try:
+        # GNOME Wayland 下原生后端无法保证置顶；XWayland 的 xcb 后端行为已验证。
+        os.environ.setdefault('QT_QPA_PLATFORM', 'xcb')
+        for system in _SYSTEM_PACKAGES:
+            if os.path.isdir(system):
+                site.addsitedir(system)
         from genesisai.app.pet_window import run_window
-        run_window(channel, character)
+        run_window(channel)
     except ImportError as exc:
         channel.send(f'无法加载桌宠依赖，请运行 python -m pip install -e ".[pet]"。{exc}')
     except (OSError, RuntimeError) as exc:
@@ -27,20 +32,15 @@ class DesktopPet:
         self.status = 'idle'
         self.process = None
         self.channel = None
-        self.character = 'bird'
 
-    def show(self, character):
-        if character not in {choice[0] for choice in PET_CHOICES}:
-            raise ValueError('未知桌宠角色。')
-        if sys.platform != 'win32':
-            raise ValueError('/pet 目前仅支持 Windows。')
-        if self.process is not None and self.process.is_alive() and character == self.character:
+    def show(self):
+        if self.process is not None and self.process.is_alive():
             return
         self.close()
         context = multiprocessing.get_context('spawn')
         self.channel, child = context.Pipe()
         try:
-            self.process = context.Process(target=_run_window, args=(child, character), name='GenesisPet', daemon=True)
+            self.process = context.Process(target=_run_window, args=(child,), name='GenesisPet', daemon=True)
             self.process.start()
             child.close()
             if not self.channel.poll(20):
@@ -51,7 +51,6 @@ class DesktopPet:
                 raise RuntimeError('桌宠窗口未能启动。') from exc
             if error:
                 raise RuntimeError(error)
-            self.character = character
             self.update(self.status)
         except BaseException:
             self.close()
@@ -59,23 +58,37 @@ class DesktopPet:
         finally:
             child.close()
 
-    def update(self, status):
-        self.status = status
+    def toggle(self):
+        if self.process is not None and self.process.is_alive():
+            self.close()
+        else:
+            self.show()
+
+    def _send(self, message):
         if self.process is not None and self.process.is_alive():
             try:
-                self.channel.send(status)
+                self.channel.send(message)
             except OSError:
                 pass  # 用户可以在 CLI 运行中单独关闭桌宠。
 
+    def update(self, status):
+        self.status = status
+        self._send({'type': 'status', 'status': status})
+
+    def say(self, text):
+        if text:
+            self._send({'type': 'say', 'text': text})
+
     def close(self):
-        if self.channel is not None:
-            self.channel.close()
-            self.channel = None
         if self.process is not None:
             if self.process.pid is not None:
-                self.process.join(timeout=1)
+                self._send({'type': 'close'})
+                self.process.join(timeout=6)
                 if self.process.is_alive():
                     self.process.terminate()
                     self.process.join()
             self.process.close()
             self.process = None
+        if self.channel is not None:
+            self.channel.close()
+            self.channel = None
