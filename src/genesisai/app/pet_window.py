@@ -11,8 +11,9 @@ from gi.repository import Gst
 
 Gst.init(None)
 
-from PySide6.QtCore import QObject, QRect, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QFont, QFontDatabase, QFontMetrics, QImage, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtCore import QObject, Qt, QTimer, Signal
+from PySide6.QtGui import (QColor, QFont, QFontDatabase, QImage, QPainter, QPainterPath, QPen,
+                           QPixmap, QTextBlockFormat, QTextCharFormat, QTextCursor, QTextDocument)
 from PySide6.QtWidgets import QApplication, QLabel, QMenu, QPushButton, QWidget
 
 from genesisai.app.pet_policy import Context, Policy
@@ -25,6 +26,7 @@ DECODE_WIDTH = 640
 DECODE_HEIGHT = 360
 EVENT_INTERVAL_SECONDS = 40
 BUBBLE_DWELL_SECONDS = 30
+BUBBLE_LINE_HEIGHT = 22
 TYPEWRITER_INTERVAL_MS = 36
 REPLY_LIMIT = 300
 
@@ -149,12 +151,10 @@ class BubbleWindow(QWidget):
         self.pet = pet
         self.full_text = ''
         self.shown = 0
-        self.text = QLabel(self)
-        self.text.setWordWrap(True)
-        self.text.setMaximumWidth(270)
-        font = QFont(self.font_family, 17)
-        self.text.setFont(font)
-        self.text.setStyleSheet('color: #506098; background: transparent;')
+        self._doc = QTextDocument(self)
+        self._doc.setDocumentMargin(0)
+        self._doc.setDefaultFont(QFont(self.font_family, 17))
+        self._doc.setTextWidth(270)
         self.close_button = QPushButton('×', self)
         self.close_button.setFixedSize(22, 22)
         self.close_button.setStyleSheet(
@@ -171,7 +171,7 @@ class BubbleWindow(QWidget):
     def show_text(self, text, immediate=False):
         self.full_text = text
         self.shown = len(text) if immediate else 0
-        self.text.setText(text if immediate else '')
+        self._set_text(text if immediate else '')
         self._resize_to_full_text()
         self.reposition()
         self.show()
@@ -182,23 +182,38 @@ class BubbleWindow(QWidget):
         else:
             self.typing.start(TYPEWRITER_INTERVAL_MS)
 
+    @property
+    def displayed_text(self):
+        return self._doc.toPlainText()
+
+    def _set_text(self, text):
+        self._doc.setPlainText(text)
+        # 该字体自然行高约 30px，过松；固定行高收紧排版。
+        cursor = QTextCursor(self._doc)
+        cursor.select(QTextCursor.SelectionType.Document)
+        block = QTextBlockFormat()
+        block.setLineHeight(float(BUBBLE_LINE_HEIGHT), QTextBlockFormat.LineHeightTypes.FixedHeight.value)
+        cursor.mergeBlockFormat(block)
+        char = QTextCharFormat()
+        char.setForeground(INK)
+        cursor.mergeCharFormat(char)
+        self.update()
+
     def _type_step(self):
         self.shown = min(len(self.full_text), self.shown + 1)
-        self.text.setText(self.full_text[:self.shown])
+        self._set_text(self.full_text[:self.shown])
         if self.shown >= len(self.full_text):
             self.typing.stop()
             self.dwell.start(BUBBLE_DWELL_SECONDS * 1000)
 
     def _resize_to_full_text(self):
-        metrics = QFontMetrics(self.text.font())
-        rect = metrics.boundingRect(QRect(0, 0, 270, 100000),
-                                    Qt.AlignmentFlag.AlignLeft | Qt.TextFlag.TextWordWrap,
-                                    self.full_text)
-        width = rect.width() + 32
-        height = rect.height() + 46
+        self._set_text(self.full_text)
+        size = self._doc.size()
+        width = int(size.width()) + 32
+        height = int(size.height()) + 46
         self.setFixedSize(width, height)
-        self.text.setGeometry(16, 16, width - 32, height - 46)
         self.close_button.move(width - 26, 6)
+        self._set_text(self.full_text[:self.shown])
 
     def reposition(self):
         area = self.pet.screen().availableGeometry()
@@ -217,16 +232,22 @@ class BubbleWindow(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         width, height = self.width(), self.height()
         body = height - 12
-        path = QPainterPath()
-        path.addRoundedRect(0.75, 0.75, width - 1.5, body - 1.5, 24, 24)
+        rect = QPainterPath()
+        rect.addRoundedRect(0.75, 0.75, width - 1.5, body - 1.5, 24, 24)
         apex = width * 0.65
-        path.moveTo(apex - 12, body - 1)
-        path.lineTo(apex, height - 1)
-        path.lineTo(apex + 12, body - 1)
-        path.closeSubpath()
-        painter.fillPath(path, CREAM)
+        tail = QPainterPath()
+        tail.moveTo(apex - 12, body - 3)
+        tail.lineTo(apex, height - 1)
+        tail.lineTo(apex + 12, body - 3)
+        tail.closeSubpath()
+        # 布尔并集出单一轮廓，尾巴与主体无缝相接，避免重叠子路径的填充洞与接缝描边。
+        shape = rect.united(tail)
+        painter.fillPath(shape, CREAM)
         painter.setPen(QPen(INK, 1.5))
-        painter.drawPath(path)
+        painter.drawPath(shape)
+        painter.setPen(QPen(INK))
+        painter.translate(16, 16)
+        self._doc.drawContents(painter)
         painter.end()
 
 

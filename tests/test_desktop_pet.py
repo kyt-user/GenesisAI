@@ -136,11 +136,11 @@ def test_bubble_typewriter_and_reply_limit(monkeypatch):
     window = pet_window.FishPetWindow()
     greeting = '主人你好呀，鱼鱼给你请安啦~'
     window.bubble.show_text(greeting)
-    assert window.bubble.text.text() == ''
+    assert window.bubble.displayed_text == ''
     QTest.qWait(200)
-    assert 0 < len(window.bubble.text.text()) < len(greeting)
+    assert 0 < len(window.bubble.displayed_text) < len(greeting)
     QTest.qWait(700)
-    assert window.bubble.text.text() == greeting
+    assert window.bubble.displayed_text == greeting
     assert window.bubble.dwell.isActive()
     window.say('长' * 400)
     assert window.bubble.full_text == '长' * 300 + '…'
