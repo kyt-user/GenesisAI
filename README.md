@@ -4,6 +4,16 @@ GenesisAI 是面向 CLI 用户的单 Agent 开发助手。它在一个持续 Ses
 
 本项目处于开发阶段，以当前实现和最新决定为准；不维护旧接口和历史会话格式的兼容或迁移。开发约定见 [AGENTS.md](AGENTS.md)。
 
+当前用法、专项说明与历史设计的入口见[文档导航](docs/README.md)，当前目录结构见[源码地图](file_map.md)。
+
+## 能力边界
+
+- 主会话由单个 Agent 决策，可提交并发后台作业、保存任务进度并恢复会话；不提供多 Agent 编排。Windows 是主要实际验收平台。
+- 开发能力覆盖文件编辑、项目探测、测试、构建与静态检查。命令、外挂和语言服务依赖本机已安装的程序；应用层授权与进程隔离不构成操作系统安全沙箱。
+- 网络能力包括公开搜索、正文读取和可选 Chromium 动态页面读取。内置浏览器不复用用户登录状态，只执行 GET，不提供表单提交或通用桌面操作。
+- 静态图片可交给已确认支持视觉输入的模型；本地音视频通过可选工具抽帧、提取音轨和转写，不直接作为音视频消息发送给模型。
+- Office 支持内容提取、基础创建与有限编辑；不重算 Excel 公式，不承诺复杂原稿的高保真编辑或视觉排版验收。扫描 PDF 可使用可选本地 OCR。
+
 ## 使用与商业授权
 
 GenesisAI 采用 **Apache License 2.0 附 Commons Clause 1.0**，以源码可用方式发布。个人和企业可以用它开发自己的产品，包括收费产品。如果你向第三方收取费用或其他对价，而所提供的产品或服务的价值全部或主要来自 GenesisAI 的功能，请先向授权方 `kyt-user` 取得单独商业授权。完整条款见 [LICENSE](LICENSE)，常见场景见[商业使用说明](docs/商业使用说明.md)。
@@ -23,7 +33,7 @@ python -m venv .venv
 .venv\Scripts\python.exe -m pip install -e .
 ```
 
-### Windows 桌宠
+### 桌宠（蓝色大肥鱼）
 
 在仓库根目录安装桌宠依赖并启动 Genesis。
 
@@ -32,11 +42,13 @@ python -m venv .venv
 .venv\Scripts\genesis.exe
 ```
 
-在 Genesis 输入 `/pet` 唤出桌宠。左键拖动角色，右键关闭窗口，再次输入 `/pet` 即可重新打开。角色会随任务执行、等待确认和完成切换动作。批准或拒绝操作仍在终端输入。退出 CLI 时桌宠自动关闭。
+Linux 另需系统 GStreamer 与 PyGObject（Ubuntu／Debian：`sudo apt install python3-gi gstreamer1.0-plugins-good gstreamer1.0-plugins-bad`），动画解码依赖其中的 VP9 透明解码元件。
+
+在 Genesis 输入 `/pet` 打开蓝色大肥鱼，再次输入关闭。启动时她行屈膝礼并按时间问候；左键拖动、单击有专门回应，右键菜单可关闭，关闭时行礼道别。待机时呼吸、哼歌、小憩轮换，并不定时表演日常动作；执行任务时写代码，等待回答或确认时思考冒泡，完成后雀跃庆祝，失败时垂头叹气。会话状态与 agent 回复会显示在奶油色气泡里逐字吐出。批准或拒绝操作仍在终端输入。退出 CLI 时桌宠自动关闭。
 
 ## 模型配置
 
-等待审批时，输入 /approve 或“确认”只批准当前调用。等待时间不计入执行预算，过期后重新展示操作。自然追问缺少资料时会补查，无须另说“执行搜索”。
+等待审批时，输入 /approve 或“确认”只批准当前调用。等待时间不计入执行预算；单次确认没有固定等待过期时间，参数或资源变化后重新展示操作。自然追问缺少资料时会补查，无须另说“执行搜索”。
 
 内部异常会显示诊断编号，可用 `/trace` 查看脱敏堆栈位置。部分结果显示“部分完成”，不会因已取得官网页面而自动标记完成。
 
@@ -47,10 +59,10 @@ provider: deepseek
 model: deepseek-v4-flash
 generation:
   temperature: 0.6
-  max_tokens: 2048
+  max_tokens: 8192
 ```
 
-当前只维护 OpenAI 兼容模型协议。Provider 的端点、环境变量名、超时和兼容差异由 `src/genesisai/model/` 中的代码固定。DeepSeek 密钥写入工作区根目录或 GenesisAI 根目录的 `.env`：
+当前只维护 OpenAI 兼容模型协议，内置提供商为 DeepSeek、Qwen 按量 API 和 Qwen Token Plan。提供商默认端点、密钥变量名和协议差异由 `src/genesisai/model/` 管理；端点可按提供商配置覆盖，请求超时可通过模型配置或 CLI 调整。DeepSeek 密钥写入工作区根目录或 GenesisAI 根目录的 `.env`：
 
 ```dotenv
 DEEPSEEK_API_KEY=replace_me
@@ -66,7 +78,15 @@ DEEPSEEK_API_KEY=replace_me
 
 ## 启动
 
-以下三种入口等价：
+### 使用项目虚拟环境
+
+完成安装后，在 GenesisAI 仓库根目录激活虚拟环境：
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+在已激活对应环境且位于仓库根目录的前提下，以下三种入口调用同一套 CLI 主逻辑：
 
 ```powershell
 python cli.py
@@ -74,23 +94,75 @@ python -m genesisai
 genesis
 ```
 
+`python cli.py` 需要当前目录中存在 `cli.py`；`python -m genesisai` 需要当前 Python 环境已安装 GenesisAI；`genesis` 需要对应的命令入口位于 PATH 中。如果 PowerShell 提示无法识别 `genesis`，可在仓库根目录直接使用虚拟环境中的入口，无需激活：
+
+```powershell
+.\.venv\Scripts\genesis.exe
+```
+
+### Windows 全局启动
+
+已完成上述安装后，可以把虚拟环境的 `Scripts` 目录加入当前用户的 PATH，以便在任意目录直接运行 `genesis`。在 GenesisAI 仓库根目录执行一次以下 PowerShell 命令，无需管理员权限：
+
+```powershell
+$genesisScripts = (Resolve-Path -LiteralPath '.\.venv\Scripts').Path
+if (-not (Test-Path -LiteralPath (Join-Path $genesisScripts 'genesis.exe'))) {
+    throw '未找到 genesis.exe，请先完成虚拟环境中的项目安装。'
+}
+
+$userPaths = @(
+    [Environment]::GetEnvironmentVariable('Path', 'User') -split ';' |
+        Where-Object { $_ }
+)
+
+if ($userPaths -notcontains $genesisScripts) {
+    [Environment]::SetEnvironmentVariable(
+        'Path',
+        (($userPaths + $genesisScripts) -join ';'),
+        'User'
+    )
+}
+
+# 让当前 PowerShell 立即生效
+if (($env:Path -split ';') -notcontains $genesisScripts) {
+    $env:Path += ";$genesisScripts"
+}
+```
+
+验证入口，并在需要处理的项目目录中启动：
+
+```powershell
+genesis --help
+cd E:\my-project
+genesis --workspace .
+```
+
+配置后无需激活虚拟环境，`genesis` 会使用其安装环境中的 Python；裸写 `python` 仍按 PATH 查找，不保证指向同一环境。此方式依赖现有仓库和 `.venv`，移动仓库或删除虚拟环境后需要更新 PATH 或重建安装。新终端若未识别命令，请完全退出并重新打开 Windows Terminal 或 VS Code。
+
+全局可调用不改变默认工作区：单独运行 `genesis` 仍使用下述默认目录；处理当前目录请使用 `genesis --workspace .`。
+
+### 会话与工作区
+
 普通启动先进入本地首页。直接输入第一条任务开始新会话，空输入框按 ↑ 选择当前工作区最近的五段对话，或用 `/sessions` 浏览所有工作区的历史。打开后按原顺序显示最近三轮，`/history` 显示当前对话全文。仅浏览历史无需模型密钥，也不会创建空会话。
 
 默认工作区是 `~/.genesisai/workspace`（Windows 为 `%USERPROFILE%\.genesisai\workspace`），首次启动自动创建。设置 `GENESISAI_HOME` 后，默认工作区随应用目录变为 `GENESISAI_HOME/workspace`。交互式和 `--prompt` 模式共用这个默认值，也可以用 `--workspace "E:\my-project"` 指定其他任务目录。提交任务时，所选模型会收到本次请求的会话上下文和相关工具结果，任务记录和工程索引由应用维护。
 
-选择结果会作为可信运行时状态直接提供给 Agent。输入目录和输出目录都不得越过当前任务工作区；普通相对输出写入该工作区根目录。所有项目的历史和附件统一保存于 `~/.genesisai/`（可用 `GENESISAI_HOME` 覆盖）。会话事件与执行状态写入 `state/genesis.sqlite3`，图片写入 `assets/images/`，项目扩展配置位于 `projects/<project_id>/`。会话保存原工作目录，使用 `/status` 查看任务与历史路径。指定其他工作区不会改变历史存储位置。
+选择结果会作为可信运行时状态直接提供给 Agent。启动时指定的输入、输出目录必须位于当前任务工作区内；未指定输出目录时，相对输出写入工作区根目录。运行中的文件访问还受下述权限模式约束，`auto` 模式允许宿主绝对路径。所有项目的历史和附件统一保存于 `~/.genesisai/`（可用 `GENESISAI_HOME` 覆盖）。会话事件与执行状态写入 `state/genesis.sqlite3`，图片写入 `assets/images/`，项目扩展配置位于 `projects/<project_id>/`。会话保存原工作目录，使用 `/status` 查看任务与历史路径。指定其他工作区不会改变历史存储位置。
 
 `--session` 只从统一历史目录读取当前格式的会话，不转换历史格式。清理已有用户数据前必须确认范围。模型终端配置保存于 `~/.genesisai/config.json`（可通过 `--config-dir` 指定）。
 
-新会话默认使用用户审批。读取本地授权文件直接执行。写入、网络请求、运行命令、启动或调用 MCP 服务都逐次审批。
+新会话默认使用用户审批。读取本地授权文件直接执行。写入、网络请求、运行命令、启动或调用 MCP 服务在有效范围授权内执行，其他调用单独审批。
 
 ```text
 /permissions
 /permissions user
 /permissions auto
+/authorizations
 ```
 
 自动审批允许已启用的工具直接执行，内置文件工具可用绝对路径读写工作区外的宿主文件，命令以当前系统账号运行。可用 `--permissions user` 或 `--permissions auto` 指定启动模式。恢复会话时使用该会话保存的模式，`/new` 回到用户审批。
+
+删除操作及外挂能力注册始终需要明确确认；外挂验收绑定当前测试版本。用 `/authorize JSON` 创建会话或当前任务的授权，`/revoke auth_...` 撤销；单次确认不按固定时间过期，但参数或资源变化必须重新确认。命令和外挂环境默认隔离，用 `env_from` 显式映射宿主变量。语法及边界见[范围授权与环境隔离](docs/范围授权与环境隔离.md)。
 
 ## 连续会话
 
@@ -100,44 +172,48 @@ genesis
 
 ## 主要命令
 
-| 命令                                                    | 用途                                     |
-| ------------------------------------------------------- | ---------------------------------------- |
-| `/help`、`/status`、`/history`、`/model`        | 查看使用方法和当前状态                   |
-| `/`、`/sessions`、`/new`、`/resume`、`/cancel`、`/exit` | 选择历史会话、创建会话或管理当前运行 |
-| `/answer 文字或编号`                                    | 回答当前任务的澄清问题                   |
-| `/tools`                                              | 查看启用与禁用的工具                     |
-| `/queue`、`/queue resume`、`/queue clear` | 查看、继续或清空本次交互的排队消息 |
-| `/pet` | 唤出跟随当前会话的 Windows 桌宠，任务运行中也可使用 |
-| `/skills list\|search\|show\|load\|unload`                | 管理按需 Skill                           |
-| `/logs`                                               | 查看当前会话完整 JSONL 日志路径          |
-| `/project`、`/project rebuild`                         | 查看项目任务与知识，重建工程索引 |
-| `/permissions`、`/approve`、`/reject` | 查看或处理权限                           |
-| `/budget`、`/trace`、`/compact`                   | 查看预算、脱敏执行链和压缩上下文         |
-| `/diff` | 查看本次文件变更记录 |
-| `/details` | 展开或收起工具输出 |
-| `/workflow [名称]` | 列出工作区工作流，或展开指定工作流并执行 |
-| `/auth` | 配置提供商、密钥与模型 |
+| 命令                                                                | 用途                                              |
+| ------------------------------------------------------------------- | ------------------------------------------------- |
+| `/help`、`/status`、`/history`、`/model`                    | 查看使用方法和当前状态                            |
+| `/`、`/sessions`、`/new`、`/resume`、`/cancel`、`/exit` | 选择历史会话、创建会话或管理当前运行              |
+| `/answer 文字或编号`                                              | 回答当前任务的澄清问题                            |
+| `/tools`                                                          | 按内置／外挂查看工具及可用状态                    |
+| `/capabilities`                                                   | 查看内置与外挂的 Tool、Skill、MCP，以及草稿和报告 |
+| `/create_tool 需求`、`/create_skill 需求`、`/create_mcp 需求` | 让 Agent 构建、测试并提交用户验收                 |
+| `/queue`、`/queue resume`、`/queue clear`                     | 查看、继续或清空本次交互的排队消息                |
+| `/pet`                                                            | 显示或关闭蓝色大肥鱼桌宠，任务运行中也可使用      |
+| `/skills list\|search\|show\|load\|unload`                            | 管理按需 Skill                                    |
+| `/logs`                                                           | 查看当前会话完整 JSONL 日志路径                   |
+| `/project`、`/project rebuild`                                  | 查看项目任务与知识，重建工程索引                  |
+| `/permissions`、`/approve`、`/reject`                         | 查看或处理权限                                    |
+| `/budget`、`/trace`、`/compact`                               | 查看预算、脱敏执行链和压缩上下文                  |
+| `/diff`                                                           | 查看本次文件变更记录                              |
+| `/details`                                                        | 展开或收起工具输出                                |
+| `/workflow [名称]`                                                | 列出工作区工作流，或展开指定工作流并执行          |
+| `/auth`                                                           | 配置提供商、密钥与模型                            |
 
 交互终端支持输入 `/` 实时选择命令、Tab 补全、Enter 发送、Alt+Enter 换行。`/help` 打开命令选择器，`/sessions` 选择历史会话，操作确认使用方向键和回车。
 
 ## 记忆库与上下文
 
-默认上下文窗口统一为 **400K tokens**；预留输出和安全余量后，默认输入预算为 394880。近期历史目标预算单独设为 32000，较早原文通过 `memory_search` / `memory_read` 按需查阅，图片按引用重新加载。视频未接入。
+应用默认上下文窗口配置为 **400K tokens**；预留输出和安全余量后，默认输入预算为 394880。该值不是对所有模型实际容量的保证，应按所选模型调整。近期历史目标预算单独设为 32000，较早原文通过 `memory_search` / `memory_read` 按需查阅，图片按引用重新加载；音视频需先经本地媒体工具处理。
 
 `/memory` 支持 list、search、read、write、delete、export、rebuild、diagnostic、backup。知识修正使用版本号，删除先预览并显式确认。`/budget` 显示窗口、输入用量与图片预算。详见[记忆系统与扩展接口](docs/记忆系统架构.md)。
 
 ## 架构约束
 
-- 模型客户端只由一个 `Runner` 驱动，不创建子 Agent。
+- 主会话使用单个 `Runner`；显式测试 Skill 时，顺序运行独立测试会话，不共享生产工具服务。
 - 每轮按任务和已加载 Skill 选择工具定义，模型可通过 `discover_tools` 查找其他可用能力。
-- Prompt、Tool 和 Skill 使用严格 YAML 必要字段，均无版本字段。
-- 历史、任务、索引、附件、日志与备份由应用维护；项目 MCP、Skill、Workflow 位于应用目录的 `projects/<project_id>/`。
+- 内置 Prompt、Tool 和 Skill 使用严格 YAML；外挂使用统一 JSON 能力包，能力库管理不可变修订和测试报告。
+- 历史、任务、索引、附件、日志与备份由应用维护；外挂 Tool、Skill、MCP 位于应用目录的 `capabilities/`，Workflow 与 LSP 配置位于 `projects/<project_id>/`。
 - 项目知识携带来源、状态与版本；源码变化使依赖结论失效，原始历史仍可按引用查阅。用户项目只读取可选的 `AGENTS.md`。
-- Git V1 只读；Shell 直接执行参数数组，不经过命令解释器。
+- `run_commands` 接受一次调用一个程序的参数数组，Git 读写均受任务约束与授权控制，没有独立的“Git 只读”执行限制。普通程序不经过 shell 插值；Windows `.bat/.cmd` 入口由运行时封装调用 `cmd.exe`，shell 内置命令须显式指定解释器。
 
-## Python 小项目开发循环
+## 项目开发循环
 
-代码任务按“策划 → 计划 → 执行 → 验收 → 修正”循环运行。Python 项目会识别 `pyproject.toml`、源码布局、项目虚拟环境和测试框架；`run_commands` 可自动选择 pytest、unittest，或在没有测试时执行语法编译检查。文件发生修改后，即使随后读取 Git diff，Runner 仍保留待验证状态并在交付前运行测试。只有最近一次代码修改之后的真实验证通过，应用任务记录才能标记为 `verified`。
+代码任务按“策划 → 计划 → 执行 → 验收 → 修正”循环运行。Python 项目会识别 `pyproject.toml`、源码布局、项目虚拟环境和测试框架；`run_commands` 可自动选择 pytest、unittest，或在没有测试时执行语法编译检查。代码变更后，Runner 保留待验收状态，由项目验证器或模型按风险选择测试、构建、静态检查；普通文档可使用内容和差异核对，不会自动强制运行项目全套测试。run_commands 的 verification=build/static 记录显式检查的真实退出状态，要求验证的验收项仍须绑定当前修改版本。
+
+项目探测也覆盖常见 Node、Rust 项目和多包布局。自动入口不明确时使用 `inspect_project` 查看探测结果，再显式指定 `cwd` 和 `command`。LSP 需另行安装和配置语言服务，当前提供定义、引用、拉取诊断及能力查询，不提供重命名、代码动作或格式化。
 
 从零创建 `.py`、`.java`、`.html` 等源码文件以及开发任务短回复延续的补全方案已纳入主线。
 
@@ -146,6 +222,12 @@ genesis
 ## 文件能力
 
 代码与常用文本支持读取、搜索、创建、哈希保护补丁、移动和删除，并保持可识别的编码、BOM 与换行。DOCX/XLSX 支持读取、创建和有限修改；PPTX/PDF 支持读取和基础创建。办公能力需要 `.[office]`，公式不会在 GenesisAI 中重新计算，任意原稿的高保真编辑不在 V1 范围内。
+
+Office 默认写新路径；显式覆盖需要 `overwrite=true`、目标当前 `expected_sha256` 和有效写入授权，成功覆盖保留前态备份。OCR 使用 `.[ocr]`；音视频工具依赖 FFmpeg，语音转写另需 `.[speech]` 和本地 Whisper 模型。安装方式、分页、产物校验与识别边界见[本地文档与媒体能力](docs/本地文档与媒体能力.md)。
+
+## 阶段目标
+
+当前“单 Agent 开发底座与能力构建”阶段于 2026-11-09 收尾，交付与保留边界见[阶段收尾声明](todo/2026-11-09-stage-closeout.md)。[下一阶段主要目标](todo/2026-11-09-next-stage-goals.md)集中于 BUG 修复、能力扩展、长任务的计划实施与验收，以及前端 UI 制作与调试能力；清单中的目标尚待实施。
 
 ## 验证
 
@@ -166,4 +248,4 @@ Python 开发仿真使用 `agent_tests_workspace/` 作为只读源工作区，�
 
 该套件覆盖 HTML 创建与静态验收、Python 创建与测试、Java 验证受限状态以及二进制扩展名拒绝，不调用远程模型。
 
-详细用法见 [用户指南](docs/用户指南.md)，总体设计见 [GenesisAI 升级路线](docs/GenesisAI升级路线.md)，已复现问题及修复记录见 [问题及解决清单目录](docs/问题及解决清单/目录.md)。
+详细用法见[用户指南](docs/用户指南.md)，当前实现结构见[源码地图](file_map.md)和[记忆系统架构](docs/记忆系统架构.md)。[GenesisAI 升级路线](docs/GenesisAI升级路线.md)保留历史设计；[问题及解决清单](docs/问题及解决清单/目录.md)保留当时的复现与验证。已记录的整合验收及其限制见[2026-11-07 最终审计](todo/2026-11-07-final-audit.md)，不代表每次新检出的代码都已重新执行全量测试。

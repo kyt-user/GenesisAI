@@ -8,7 +8,6 @@ import pytest
 from genesisai.app import cli
 from genesisai.app.desktop_pet import DesktopPet
 from genesisai.shared.messages import Response
-from genesisai.shared.paths import application_home
 
 from test_acceptance import FakeModel, call, response
 
@@ -30,7 +29,6 @@ def test_pet_tracks_confirmation_restore_and_cancel(tmp_path, monkeypatch):
     assert not (tmp_path / 'approval.txt').exists()
 
 
-@pytest.mark.skipif(sys.platform != 'win32', reason='Windows desktop pet')
 def test_pet_reuses_window_and_reopens_after_close(monkeypatch):
     pytest.importorskip('PySide6.QtWidgets')
     monkeypatch.setenv('QT_QPA_PLATFORM', 'offscreen')
@@ -40,6 +38,8 @@ def test_pet_reuses_window_and_reopens_after_close(monkeypatch):
         child, = [p for p in active_children() if p.name == 'GenesisPet']
         pet.show()
         assert pet.process is child
+        pet.update('awaiting_confirmation')
+        assert pet.status == 'awaiting_confirmation'
         child.terminate()
         child.join(timeout=5)
         pet.update('completed')
@@ -80,70 +80,95 @@ def test_pet_command_during_run(tmp_path, monkeypatch):
     assert states == ['running']
 
 
-def test_pet_window_animation_and_right_click(monkeypatch):
+def test_pet_toggle_opens_and_closes(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    calls = []
+
+    def show(pet):
+        calls.append('show')
+        pet.process = SimpleNamespace(is_alive=lambda: True)
+
+    def close(pet):
+        calls.append('close')
+        pet.process = None
+
+    monkeypatch.setattr(DesktopPet, 'show', show)
+    monkeypatch.setattr(DesktopPet, 'close', close)
+    commands = iter(['/pet', '/pet', '/pet', '/exit'])
+    monkeypatch.setattr(cli.CliView, 'prompt', lambda self: next(commands))
+    monkeypatch.setattr(cli, 'build_model', lambda _: pytest.fail('开关桌宠不应启动模型'))
+    assert cli.main(['--workspace', str(tmp_path)]) == 0
+    assert calls == ['show', 'close', 'show', 'close']
+
+
+def test_pet_window_status_bubble_and_exit(monkeypatch):
     pytest.importorskip('PySide6.QtWidgets')
     monkeypatch.setenv('QT_QPA_PLATFORM', 'offscreen')
-    from PySide6.QtCore import Qt, QTimer
-    from PySide6.QtTest import QTest
     from genesisai.app import pet_window
 
-    window_states = []
-    parent, child = Pipe()
-    parent.send('awaiting_confirmation')
-    original = pet_window.PetWindow.set_status
+    seen = []
+    original = pet_window.FishPetWindow.set_status
 
     def record(window, status):
         original(window, status)
-        window_states.append((window.status, window.label.text(), window.sprite.pixmap().hasAlphaChannel()))
+        seen.append((window.status, window.bubble.full_text))
         if status == 'awaiting_confirmation':
             window.set_status('completed')
-            assert window.completion.isActive()
-            window.completion.timeout.emit()
-            QTimer.singleShot(0, lambda: QTest.mouseClick(window, Qt.RightButton))
-        if len(window_states) == 1:
-            QTimer.singleShot(3000, window.close)
+            from PySide6.QtCore import QTimer
+            QTimer.singleShot(500, lambda: parent.send({'type': 'close'}))
 
-    monkeypatch.setattr(pet_window.PetWindow, 'set_status', record)
+    monkeypatch.setattr(pet_window.FishPetWindow, 'set_status', record)
+    parent, child = Pipe()
+    parent.send({'type': 'status', 'status': 'awaiting_confirmation'})
     with parent, child:
         pet_window.run_window(child)
         assert parent.recv() is None
-    assert window_states == [('idle', '', True), ('awaiting_confirmation', '等待确认', True),
-                             ('completed', '已完成', True), ('idle', '', True)]
+    assert seen == [('awaiting_confirmation', '等待确认'), ('completed', '已完成')]
 
 
-def test_mouse_flight_temporarily_overrides_thinking(monkeypatch):
+def test_bubble_typewriter_and_reply_limit(monkeypatch):
     pytest.importorskip('PySide6.QtWidgets')
     monkeypatch.setenv('QT_QPA_PLATFORM', 'offscreen')
+    from PySide6.QtTest import QTest
     from genesisai.app import pet_window
-    from PySide6.QtCore import QPoint, Qt
-    from types import SimpleNamespace
 
     app = pet_window.QApplication.instance() or pet_window.QApplication([])
-    pet = pet_window.PetWindow()
-    pet.show()
-    app.processEvents()
-    assert pet.label.isHidden()
-    pet.set_status('running')
-    app.processEvents()
-    assert pet.label.isVisible()
-    center = pet.sprite.mapToGlobal(pet.sprite.rect().center())
-    radius = pet.sprite.width() * 3
+    window = pet_window.FishPetWindow()
+    greeting = '主人你好呀，鱼鱼给你请安啦~'
+    window.bubble.show_text(greeting)
+    assert window.bubble.displayed_text == ''
+    QTest.qWait(200)
+    assert 0 < len(window.bubble.displayed_text) < len(greeting)
+    QTest.qWait(700)
+    assert window.bubble.displayed_text == greeting
+    assert window.bubble.dwell.isActive()
+    window.say('长' * 400)
+    assert window.bubble.full_text == '长' * 300 + '…'
+    window.bubble.hide()
+    window.player.stop()
 
-    def assert_row(row):
-        tile = pet.sheet.copy(0, row * 208, 192, 208)
-        expected = tile.scaled(120, 130, Qt.KeepAspectRatio, Qt.SmoothTransformation)
-        assert pet.sprite.pixmap().toImage() == expected.toImage()
 
-    for dx, dy, row in [(radius, 0, 1), (10, 0, 1), (-10, 0, 2),
-                        (radius, 1, 6), (-1, -radius, 6), (0, 0, 6)]:
-        cursor = center + QPoint(dx, dy)
-        monkeypatch.setattr(pet_window, 'QCursor', SimpleNamespace(pos=lambda: cursor))
-        pet.track_cursor()
-        assert_row(row)
-        assert pet.label.text() == '正在思考'
-    pet.set_status('completed')
-    pet.set_flight(1)
-    pet.completion.timeout.emit()
-    assert pet.label.isHidden()
-    assert_row(1)
-    pet.close()
+def test_video_player_decodes_transparent_frames(monkeypatch):
+    pytest.importorskip('PySide6.QtWidgets')
+    monkeypatch.setenv('QT_QPA_PLATFORM', 'offscreen')
+    from PySide6.QtCore import QEventLoop, QTimer
+    from genesisai.app import pet_window
+
+    app = pet_window.QApplication.instance() or pet_window.QApplication([])
+    player = pet_window.VideoPlayer()
+    frames = []
+    done = []
+    player.frame.connect(lambda image: frames.append(image))
+    player.finished.connect(lambda: done.append(True))
+    player.play(pet_window.FISH / '待机呼吸休闲.webm')
+    loop = QEventLoop()
+    player.finished.connect(loop.quit)
+    QTimer.singleShot(20000, loop.quit)
+    loop.exec()
+    assert done
+    assert len(frames) > 100
+    image = frames[len(frames) // 2]
+    assert image.hasAlphaChannel()
+    alpha = bytes(image.constBits())[3::4]
+    assert min(alpha) == 0 and max(alpha) == 255
+    player.stop()

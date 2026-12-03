@@ -171,10 +171,10 @@ class CliView:
         table = Table.grid(padding=(0, 2))
         table.add_column(style="bold", no_wrap=True)
         table.add_column(style="white")
-        styles = {"enabled": "bright_green", "disabled": "red"}
-        labels = {"enabled": "Enabled", "disabled": "Disabled"}
+        styles = {"builtin": "bright_green", "external": "cyan"}
+        labels = {"builtin": "内置", "external": "外挂"}
         total = 0
-        for group in ("enabled", "disabled"):
+        for group in ("builtin", "external"):
             entries = snapshot.get(group, [])
             total += len(entries)
             if entries:
@@ -229,7 +229,11 @@ class CliView:
         table.add_row("Profile", str(runtime.get("profile", "—")))
         table.add_row("阶段", str(runtime.get("phase", "—")))
         table.add_row('任务时限', f"{runtime.get('execution_seconds_limit', '—')} 秒")
-        table.add_row('单次请求超时', f"{runtime.get('request_timeout_seconds', '—')} 秒")
+        timeouts = runtime.get('request_timeouts', {})
+        for key, label in [('connect', '请求连接时限'), ('first_token', '首个有效输出时限'),
+                           ('idle', '请求空闲时限'), ('total', '请求总时限')]:
+            value = timeouts.get(key)
+            table.add_row(label, '不限' if key == 'total' and value is None else f"{value if value is not None else '—'} 秒")
         table.add_row("停止原因", str(runtime.get("stop_reason") or "—"))
         table.add_row("Skill", self._value(snapshot.skill_name))
         table.add_row("Git", self._value(snapshot.git_state))
@@ -249,6 +253,10 @@ class CliView:
             used = usage.get(key, 0)
             table.add_row(label, f"{used} / {budget.get(key, '—')}（余 {max(0, budget.get(key, 0) - used) if isinstance(budget.get(key), int) else '—'}）")
         table.add_row("累计 Token（用量）", str(usage.get('total_tokens', 0)))
+        table.add_row("工具调用硬上限", f"{data.get('tool_count', 0)} / {(data.get('limits') or {}).get('tools', '—')}")
+        table.add_row("进度检查点", str((runtime.get('progress_checkpoint') or {}).get('round', '—')))
+        if runtime.get('capability_blocks'):
+            table.add_row("局部能力限制", self._value(str(runtime['capability_blocks'])))
         context = runtime.get('context_report') or {}
         table.add_row('上下文窗口', str(context.get('context_window', 400000)))
         table.add_row("当前请求（估算 Token）", f"{context.get('tokens_after', '—')} / {context.get('input_limit', '—')}")

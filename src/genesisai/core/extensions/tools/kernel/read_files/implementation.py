@@ -6,7 +6,8 @@
 from genesisai.shared.security import ToolError
 from genesisai.shared.ids import sha
 
-from genesisai.core.extensions.tools.filesystem.shared import extract, read_text_document
+from genesisai.core.extensions.tools.filesystem.shared import extract
+from genesisai.core.extensions.tools.filesystem import text_ranges
 
 
 class Implementation:
@@ -20,6 +21,10 @@ class Implementation:
 
     @staticmethod
     def _targets(args):
+        if args.get("files"):
+            if args.get("path") or args.get("paths"):
+                raise ToolError("validation_error", "files 不能与 path/paths 混用")
+            return args["files"]
         targets = list(args.get("paths") or [])
         if args.get("path"):
             targets.append(args["path"])
@@ -27,52 +32,54 @@ class Implementation:
             raise ToolError("validation_error", "必须提供 path 或 paths")
         if len(targets) > 50:
             raise ToolError("validation_error", "一次最多读取 50 个文件")
-        return targets
+        return [{"path": path, **{key: args[key] for key in ("line_start", "line_end", "offset", "limit") if key in args}} for path in targets]
 
     def execute(self, context, args):
-        line_start = args.get("line_start")
-        line_end = args.get("line_end")
-        if (line_start is None) != (line_end is None):
-            raise ToolError("validation_error", "line_start 和 line_end 必须同时提供")
-        if line_start is not None and line_end < line_start:
-            raise ToolError("validation_error", "line_start 和 line_end 必须同时提供且范围有效")
-        offset, limit = args.get("offset", 0), args.get("limit", 8000)
+        targets = self._targets(args)
+        for request in targets:
+            start, end = request.get("line_start"), request.get("line_end")
+            if (start is None) != (end is None) or (start is not None and end < start):
+                raise ToolError("validation_error", "每个文件的 line_start 和 line_end 必须同时提供且范围有效")
+            if start is not None and "offset" in request:
+                raise ToolError("validation_error", "行范围不能与 offset 混用")
+        remaining = args.get("max_output_chars", 24000)
+        remaining_requests = []
         files, refs, truncated_any = [], [], False
-        for raw in self._targets(args):
-            path = context.access.read(raw)
+        for index, request in enumerate(targets):
+            if remaining <= 0:
+                remaining_requests.extend(targets[index:])
+                break
+            line_start, line_end = request.get("line_start"), request.get("line_end")
+            offset, limit = request.get("offset", 0), min(request.get("limit", 8000), remaining)
+            path = context.access.read(request["path"])
             digest = sha(path)
             if line_start is not None:
-                text, encoding, newline, bom = read_text_document(path)
-                lines = text.splitlines()
-                selected = lines[line_start - 1:line_end]
-                body = "\n".join(f"{index}: {value}" for index, value in enumerate(selected, line_start))
-                truncated = line_end < len(lines)
-                entry = {
-                    "path": str(path),
-                    "text": body,
-                    "sha256": digest,
-                    "encoding": encoding,
-                    "newline": "CRLF" if newline == "\r\n" else "LF",
-                    "bom": bom,
-                    "line_start": line_start,
-                    "line_end": min(line_end, len(lines)),
-                    "total_lines": len(lines),
-                    "next_offset": None,
-                    "truncated": truncated,
-                }
+                body, info, requested_end, next_character = text_ranges.lines(path, line_start, line_end, remaining)
+                if next_character is not None:
+                    if requested_end < line_start:
+                        remaining_requests.extend([{"path": request["path"], "offset": next_character, "limit": request.get("limit", 8000)}, *targets[index+1:]])
+                        break
+                    remaining_requests.append({**request, "line_start": requested_end + 1})
+                truncated = requested_end < info["total_lines"]
+                entry = {"path": str(path), "text": body, "sha256": digest,
+                         **info, "line_start": line_start, "line_end": requested_end,
+                         "next_offset": None, "truncated": truncated}
             else:
-                text, truncated = extract(path)
-                body = text[offset: offset + limit]
-                truncated = truncated or len(text) > offset + limit
-                entry = {
-                    "path": str(path),
-                    "text": body,
-                    "sha256": digest,
-                    "offset": offset,
-                    "next_offset": offset + limit if len(text) > offset + limit else None,
-                    "truncated": truncated,
-                }
+                if path.suffix.lower() in {".pdf", ".docx", ".xlsx", ".pptx"}:
+                    from genesisai.core.extensions.tools.office.readers import text_page
+                    body, info, next_offset = text_page(path, path.suffix.lower()[1:], offset, limit)
+                    clipped = False
+                else:
+                    body, info, next_offset = text_ranges.characters(path, offset, limit)
+                    clipped = False
+                truncated = clipped or next_offset is not None
+                entry = {"path": str(path), "text": body, "sha256": digest, "offset": offset,
+                         **info, "next_offset": next_offset, "truncated": truncated}
+                if next_offset is not None:
+                    remaining_requests.append({**request, "offset": next_offset})
             refs.append(context.store.source(kind="file", path=str(path), sha256=digest, title=path.name))
             files.append(entry)
             truncated_any = truncated_any or truncated
-        return {"files": files, "source_refs": refs, "truncated": truncated_any}
+            remaining -= len(body)
+        return {"files": files, "source_refs": refs, "truncated": truncated_any or bool(remaining_requests),
+                "remaining_requests": remaining_requests}

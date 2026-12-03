@@ -1,5 +1,13 @@
 import socket
+import sys
+from pathlib import Path
+
 import pytest
+
+# 桌宠进程内测试需要系统 PyGObject；venv 不含 gi，借用同 ABI 的 dist-packages。
+for _system in ('/usr/lib/python3/dist-packages', '/usr/lib64/python3/dist-packages'):
+    if Path(_system).is_dir() and _system not in sys.path:
+        sys.path.append(_system)
 
 
 @pytest.fixture(autouse=True)
