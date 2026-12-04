@@ -269,7 +269,7 @@ def test_running_prompt_keeps_editable_draft_across_progress_and_completion():
             runs.close()
 
 
-def test_streaming_queue_keeps_a_preview_and_commits_one_message_before_tools():
+def test_streaming_queue_keeps_preview_and_delivers_explicit_progress_once():
     from genesisai.app.run_queue import RunQueue
 
     runs = RunQueue()
@@ -283,10 +283,11 @@ def test_streaming_queue_keeps_a_preview_and_commits_one_message_before_tools():
         runs.emit('stream_token', {'text': 'line'})
         runs.drain(render)
         assert not output and runs.preview == 'b\nc\nfirst line\nsecond line'
+        runs.emit('assistant_progress', {'text': 'a\nb\nc\nfirst line\nsecond line'})
         runs.emit('tool_start', {'name': 'read_files'})
         runs.drain(render)
         assert output == [
-            ('assistant_message', {'text': 'a\nb\nc\nfirst line\nsecond line'}),
+            ('assistant_progress', {'text': 'a\nb\nc\nfirst line\nsecond line'}),
             ('tool_start', {'name': 'read_files'}),
         ]
         assert not runs.preview

@@ -115,6 +115,7 @@ class ContextBudgeter:
                 scope="application",
                 role="system",
                 trust="policy",
+                placement='prefix' if source == 'policy_prefix' else 'tail',
                 tokens=estimate_tokens(content),
                 budget=self.config.input_limit,
                 included=True,
@@ -127,11 +128,17 @@ class ContextBudgeter:
         ] + manifest
         prefix = [
             Message(role="system", content=composed.stable),
-            Message(role="system", content=composed.dynamic),
-            *blocks,
+            *[block for block in blocks if (block.metadata or {}).get('placement') != 'tail'],
+        ]
+        # 动态协议和参考资料放在历史之后，保留完整的稳定历史前缀。
+        # AGENTS.md 等用户规则仍在历史之前，不提升参考资料的指令权限。
+        tail = [
+            Message(role='system', content=composed.dynamic,
+                    metadata={'context_source': 'protocol_and_state', 'required': True, 'placement': 'tail'}),
+            *[block for block in blocks if (block.metadata or {}).get('placement') == 'tail'],
         ]
         self._prefix_length = len(prefix)
-        messages = [*prefix, *self._messages(self.working_messages())]
+        messages = [*prefix, *self._messages(self.working_messages()), *tail]
         if recovery and state.get("partial_response"):
             messages.append(
                 Message(
@@ -195,25 +202,28 @@ class ContextBudgeter:
         available = max(0, limit - used - min(self.config.summary_max_tokens, self.config.history_tokens))
         return max(512, min(limit // 8, available // 2))
 
-    def _fit_optional_prefix(self, prefix, suffix, tools, current_tokens, history_tokens, limit):
-        mandatory = [m for m in prefix if (m.metadata or {}).get('required') is not False]
+    def _fit_optional_blocks(self, prefix, suffix, tools, current_tokens, history_tokens, limit):
+        """前后两侧的可选资料共享预算，必要规则和最新运行状态始终保留。"""
+        mandatory = [m for m in [*prefix, *suffix] if (m.metadata or {}).get('required') is not False]
         reserve = min(self.config.summary_max_tokens, self.config.history_tokens, history_tokens)
         available = max(0, limit - current_tokens - reserve)
         chosen = []
         omitted = set()
-        for message in prefix:
+        for message in [*prefix, *suffix]:
             metadata = message.metadata or {}
             if metadata.get('required') is not False:
                 continue
-            if self.request_tokens([*mandatory, *chosen, message, *suffix], tools) <= available:
+            if self.request_tokens([*mandatory, *chosen, message], tools) <= available:
                 chosen.append(message)
             else:
                 omitted.add(metadata['context_source'])
         for item in self.store.record.run_runtime.get('context_report', {}).get('manifest', []):
             if item['source'] in omitted:
                 item.update(included=False, omission_reason='request_budget')
-        return [m for m in prefix if (m.metadata or {}).get('required') is not False
-                or (m.metadata or {}).get('context_source') not in omitted], len(omitted)
+        def retained(values):
+            return [m for m in values if (m.metadata or {}).get('required') is not False
+                    or (m.metadata or {}).get('context_source') not in omitted]
+        return retained(prefix), retained(suffix), len(omitted)
 
     def prepare(self, messages, tools, *, mode="auto"):
         # References must address the exact accepted input before any projection.
@@ -221,7 +231,7 @@ class ContextBudgeter:
         config = self.config
         factor = getattr(self.store.record, "context_estimate_factor", 1.0)
         limit = int(config.input_limit / factor)
-        trigger = int(limit * 0.90)
+        trigger = int(limit * config.compaction_trigger_ratio)
         before = self.request_tokens(messages, tools)
         original_request_tokens = before
         report = {
@@ -234,15 +244,16 @@ class ContextBudgeter:
             "safety_margin_tokens": config.safety_margin_tokens,
             "input_limit": limit,
             "trigger_tokens": trigger,
+            "compaction_trigger_ratio": config.compaction_trigger_ratio,
             "estimate_factor": factor,
         }
         raw = self.store.record.messages
         working = self.working_messages()
-        # Build() adds system text and possibly one recovery reminder outside the transcript.
+        # 历史之外的前缀与尾部共同计入预算，不参与历史摘要。
         prefix = messages[: self._prefix_length]
         suffix = messages[self._prefix_length + len(working) :]
-        required = [m for m in prefix if (m.metadata or {}).get('required') is not False]
-        required_tokens = self.request_tokens([*required, *suffix], tools)
+        required = [m for m in [*prefix, *suffix] if (m.metadata or {}).get('required') is not False]
+        required_tokens = self.request_tokens(required, tools)
         available_input = limit - required_tokens - min(config.summary_max_tokens, config.history_tokens)
         if mode == 'overflow_recovery':
             available_input = min(available_input, max(1, (original_request_tokens - required_tokens) // 2))
@@ -261,7 +272,7 @@ class ContextBudgeter:
         report['image_references'] = [slot['image_ref'] for m in working
                                     for slot in (m.get('metadata') or {}).get('image_projection', [])]
         working_tokens = estimate_tokens(working)
-        prefix, report['optional_blocks_omitted'] = self._fit_optional_prefix(
+        prefix, suffix, report['optional_blocks_omitted'] = self._fit_optional_blocks(
             prefix, suffix, tools, current_tokens, max(0, working_tokens - current_tokens), limit)
         self._prefix_length = len(prefix)
         messages = [*prefix, *self._messages(working), *suffix]

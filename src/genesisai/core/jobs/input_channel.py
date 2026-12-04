@@ -72,9 +72,7 @@ def encode(value):
 
 
 def submit(control, request):
-    # Connecting, authenticating and writing a large pipe frame may block in
-    # native I/O. Keep the caller responsive and prohibit a late commit after
-    # cancellation, even if the background connector wakes much later.
+    # 连接、认证和大数据帧写入可能阻塞；取消后禁止后台连接晚到时再提交输入。
     state = {'lock': threading.Lock(), 'done': threading.Event(), 'abandoned': False,
              'committed': False, 'connection': None}
     def run():
@@ -96,7 +94,7 @@ def submit(control, request):
                     committed = state['committed']
                 raise ToolError('unknown_execution' if committed else 'cancelled' if cancelled else 'tool_timeout',
                     ('输入已提交但回执未确认；查询 ' + request['input_id'] + '，禁止重发') if committed
-                    else '输入尚未提交，连接已取消或超时')
+                    else '输入尚未提交，连接已取消或超时', executed=None if committed else False)
         if 'error' in state:
             raise state['error']
         return state['result']
@@ -120,20 +118,19 @@ def _submit(control, request, state):
         with state['lock']:
             state['connection'] = connection
             if state['abandoned']:
-                raise ToolError('cancelled', '输入连接已取消；未提交输入')
+                raise ToolError('cancelled', '输入连接已取消；未提交输入', executed=False)
         connection.send_bytes(encode(request))
         while not connection.poll(.1):
             if cancellation_requested():
-                raise ToolError('cancelled', '输入尚未提交，连接已取消')
+                raise ToolError('cancelled', '输入尚未提交，连接已取消', executed=False)
         result = json.loads(connection.recv_bytes())
         if result.get('status') == 'ready':
             if cancellation_requested():
-                raise ToolError('cancelled', '输入尚未提交，连接已取消')
-            # After this frame, loss of the acknowledgement is uncertainty, never
-            # permission to resend. The same input_id only returns its receipt.
+                raise ToolError('cancelled', '输入尚未提交，连接已取消', executed=False)
+            # 一旦开始写提交帧，就不能排除输入已生效；回执丢失不构成重发依据。
             with state['lock']:
                 if state['abandoned']:
-                    raise ToolError('cancelled', '输入连接已取消；未提交输入')
+                    raise ToolError('cancelled', '输入连接已取消；未提交输入', executed=False)
                 committed = state['committed'] = True
             connection.send_bytes(encode({'commit': request['input_id']}))
             while not connection.poll(.1):
@@ -146,7 +143,8 @@ def _submit(control, request, state):
     except (OSError, EOFError, ValueError) as exc:
         code = 'unknown_execution' if committed else 'job_control_unavailable'
         raise ToolError(code, '输入回执未取得；请查询 ' + request['input_id'] +
-                        ('，禁止重发' if committed else '；尚未发送提交帧')) from exc
+                        ('，禁止重发' if committed else '；尚未发送提交帧'),
+                        executed=None if committed else False) from exc
     finally:
         if connection is not None:
             connection.close()

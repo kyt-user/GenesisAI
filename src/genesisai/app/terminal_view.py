@@ -18,6 +18,7 @@ from genesisai.app.answer_markdown import AnswerMarkdown
 from genesisai.app.command_input import COMMANDS, TaskInput
 from genesisai.app.run_queue import preview_tail
 from genesisai.shared.messages import content_text
+from genesisai.shared.usage import cache_rates, session_usage
 from genesisai.app.select import is_interactive, select
 from genesisai.app.terminal_text import terminal_text
 
@@ -54,11 +55,32 @@ STATUS_STYLE = {
     "idle": ("○ 就绪", "cyan"),
 }
 
+
+def _cache_usage_text(usage: dict) -> str:
+    """同时展示命中与统计覆盖，避免把未上报请求当作零命中。"""
+    rate, coverage = cache_rates(usage)
+    if rate is not None:
+        text = (f"命中 {usage['prompt_cache_hit_tokens']:,} / "
+                f"{usage['cache_observed_prompt_tokens']:,}（{rate:.1%}），"
+                f"未命中 {usage['prompt_cache_miss_tokens']:,}")
+    elif usage.get('cache_observed_calls'):
+        text = '已上报，输入为 0'
+    else:
+        text = '未提供可用缓存数据'
+    text += f"；输入覆盖 {coverage:.1%}" if coverage is not None else '；输入覆盖未知'
+    unknown = usage.get('cache_unobserved_calls', 0)
+    if (coverage is not None and coverage < 1) or unknown:
+        text += '（覆盖不足）'
+    if unknown:
+        text += f'；未上报或无效 {unknown} 次'
+    return text
+
 TOOL_LABELS = {
     'read_files': '读取文件', 'list_files': '查看目录', 'editor': '修改文件',
     'run_commands': '执行命令', 'search_codebase': '搜索代码',
     'plan': '记录任务计划', 'fetch_web_content': '查询网页',
     'use_skill': '加载 Skill', 'attempt_completion': '提交结果',
+    'read_job': '读取作业结果', 'stop_job': '停止作业',
 }
 
 
@@ -71,8 +93,16 @@ class CliView:
         self._streaming = False
         self._stream_chars = 0
         self._streamed_text = ''
+        self._printed_stream = ''
         self._working_status = None
         self._reasoning_active = False
+        self.show_thinking = False
+        self._thinking_text = ''
+        self._thinking_printed = 0
+        self._thinking_open = False
+        self._thinking_complete = False
+        self._thinking_request = None
+        self._steering_display = None
         self.show_details = False
         self._last_tool_result = None
         self.paste_clipboard = None
@@ -98,6 +128,50 @@ class CliView:
         if self.show_details and self._last_tool_result is not None:
             self.render_data('最近工具输出', self._last_tool_result)
 
+    def _close_thinking(self):
+        """结束当前显示段，保留最近一轮内容供主动查看。"""
+        if self._thinking_open:
+            self.console.print()
+        self._thinking_open = False
+
+    def _reset_thinking(self):
+        self._close_thinking()
+        self._thinking_text = ''
+        self._thinking_printed = 0
+        self._thinking_complete = False
+        self._thinking_request = None
+        self._reasoning_active = False
+
+    def _show_thinking_delta(self):
+        """只在用户展开时显示新增正文，按普通文本处理终端控制字符。"""
+        if not self.show_thinking or self._thinking_printed >= len(self._thinking_text):
+            return
+        if not self._thinking_open:
+            self.console.print(Text('思考内容 · 最近一轮（模型返回，非最终结果）', style='dim'))
+            self._thinking_open = True
+        self.console.print(Text(terminal_text(self._thinking_text[self._thinking_printed:])), end='', highlight=False)
+        self._thinking_printed = len(self._thinking_text)
+
+    def toggle_thinking(self):
+        self.show_thinking = not self.show_thinking
+        self._close_thinking()
+        if not self.show_thinking:
+            self.console.print('思考内容已收起，后续仅显示进度。')
+            return
+        self.console.print('已展开最近一轮思考；再次输入 /thinking 收起。')
+        self._thinking_printed = 0
+        if self._thinking_text:
+            self._show_thinking_delta()
+            if self._thinking_complete:
+                self._close_thinking()
+        else:
+            message = '本轮模型未提供思考内容。' if self._thinking_complete else '当前没有可用思考内容，收到后会显示。'
+            self.console.print(Text(message, style='dim'))
+
+    def _current_thinking_request(self, value):
+        identity = (value.get('model_call_id'), value.get('attempt'))
+        return self._thinking_request is None or identity == self._thinking_request or not identity[0]
+
     def choose_command(self):
         if is_interactive(self.console):
             return self._get_input().read('选择操作 · 输入名称或中文说明搜索', default='/').strip()
@@ -106,6 +180,18 @@ class CliView:
 
     def bind_session(self, snapshot, data):
         if getattr(self, 'session_id', None) != snapshot.session_id:
+            self._reset_thinking()
+            self._steering_display = None
+            self.show_thinking = False
+            self._streaming = False
+            self._streamed_text = ''
+            self._printed_stream = ''
+            self._stream_chars = 0
+            latest = next((item for item in reversed(data.get('messages', []))
+                           if item.get('role') == 'assistant'), None)
+            if latest is not None:
+                self._thinking_text = latest.get('reasoning') or ''
+                self._thinking_complete = True
             self._input = None
             self._confirmation_seen = None
             self._last_tool_result = None
@@ -268,6 +354,10 @@ class CliView:
             used = usage.get(key, 0)
             table.add_row(label, f"{used} / {budget.get(key, '—')}（余 {max(0, budget.get(key, 0) - used) if isinstance(budget.get(key), int) else '—'}）")
         table.add_row("累计 Token（用量）", str(usage.get('total_tokens', 0)))
+        table.add_row('当前任务输入缓存', _cache_usage_text(data.get('usage') or {}))
+        table.add_row('会话输入缓存', _cache_usage_text(session_usage(data)))
+        if runtime.get('summary_usage'):
+            table.add_row('其中摘要输入缓存', _cache_usage_text(runtime['summary_usage']))
         table.add_row("工具调用硬上限", f"{data.get('tool_count', 0)} / {(data.get('limits') or {}).get('tools', '—')}")
         table.add_row("进度检查点", str((runtime.get('progress_checkpoint') or {}).get('round', '—')))
         if runtime.get('capability_blocks'):
@@ -290,7 +380,12 @@ class CliView:
         for line in lines:
             try:
                 value = json.loads(line)
-                entries.append({key: value[key] for key in ("event", "run_id", "model_call_id", "tool_call_id", "tool", "profile", "phase", "status", "code", "finish_reason", "stop_reason", "elapsed_ms", "diagnostic") if key in value})
+                entries.append({key: value[key] for key in (
+                    "event", "run_id", "model_call_id", "tool_call_id", "tool", "profile",
+                    "phase", "status", "code", "finish_reason", "stop_reason", "elapsed_ms",
+                    "diagnostic", "kind_name", "attempt", "attempts", "action",
+                    "tools", "retry_count", "delay_seconds",
+                ) if key in value})
             except ValueError:
                 continue
         self.render_data("Trace · 脱敏", entries)
@@ -357,19 +452,113 @@ class CliView:
         self.console.print(Text(f"{'已排队' if queued else '已提交'} {labels}"), highlight=False)
 
     def render_progress(self, kind: str, value: dict) -> None:
+        if self._steering_display is not None:
+            if kind in {'reasoning_token', 'model_response', 'stream_token', 'assistant_progress'}:
+                return
+            if kind == 'model':
+                if self._steering_display == 'received':
+                    return
+                self._steering_display = None
+        if kind == 'steering':
+            if value.get('status') in {'received', 'applied'}:
+                self._steering_display = value['status']
+                self._reset_thinking()
+                if self._streaming:
+                    self._end_stream()
+                self._printed_stream = ''
+            labels = {
+                'received': '✓ 补充已收到，等待当前操作到达安全边界；尚未应用。',
+                'applied': '✓ 补充已加入当前任务，正在重新判断下一步。',
+                'requested': '● 正在处理任务补充。',
+            }
+            if value.get('status') in labels:
+                self._progress_notice(labels[value['status']])
+            return
         if kind == 'image_submitted':
             self.render_image_receipt(value['count'])
             return
-        if kind == 'assistant_message':
-            self._print_answer(value['text'])
+        if kind == 'assistant_progress':
+            text = value.get('text') or ''
+            already_printed = self._streaming and not self.console.is_terminal and self._streamed_text == text
+            if self._streaming:
+                self._end_stream()
+            self._printed_stream = ''
+            self._close_thinking()
+            if text:
+                label = '以上为过程说明，任务仍在进行。' if already_printed else '过程说明 · 进行中，尚未最终验收'
+                self.console.print(Text(label, style='cyan'))
+                if not already_printed:
+                    self._print_answer(text)
+            return
+        if kind == 'model_response':
+            if not self._current_thinking_request(value):
+                return
+            reasoning = value.get('reasoning')
+            if isinstance(reasoning, str):
+                if not reasoning.startswith(self._thinking_text):
+                    self._close_thinking()
+                    self._thinking_printed = 0
+                self._thinking_text = reasoning
+            self._thinking_complete = True
+            self._show_thinking_delta()
+            self._close_thinking()
+            self._reasoning_active = False
+            return
+        if kind == 'answer_validation':
+            if value.get('status') == 'started':
+                self._progress_notice('⟳ 正在核对结果与完成条件…')
+            return
+        if kind == 'context_summary':
+            messages = {
+                'started': '⟳ 正在整理上下文，保留任务与执行记录…',
+                'completed': '✓ 上下文整理完成，继续任务。',
+                'failed': '! 模型摘要未采用，正在按现有规则保留必要记录。',
+            }
+            if value.get('status') in messages:
+                self._progress_notice(messages[value['status']], style='yellow' if value['status'] == 'failed' else 'cyan')
             return
         if kind == 'command_output':
             self.console.print(Text(terminal_text(value['text'])), end='')
             return
+        if kind == 'recovery':
+            action = value.get('action')
+            attempt = value.get('attempt', 1)
+            labels = {
+                'retry': ('↻ 正在纠正', 'yellow'),
+                'tools_loaded': ('✓ 已加载所需工具', 'cyan'),
+                'stop': ('! 已停止自动纠正', 'yellow'),
+            }
+            label, style = labels.get(action, ('↻ 正在纠正', 'yellow'))
+            detail = f' · 第 {attempt} 次'
+            if value.get('tools'):
+                detail += ' · ' + '、'.join(value['tools'])
+            if value.get('message'):
+                detail += '：' + value['message']
+            self._progress_notice(label + detail, style=style)
+            return
+        if kind == 'provider_retry':
+            reasons = {
+                'APIConnectionError': '模型服务连接失败',
+                'APITimeoutError': '模型服务响应超时',
+                'RequestTimeout': '模型服务响应超时',
+                'RateLimitError': '模型服务限流',
+                'InternalServerError': '模型服务暂时出错',
+            }
+            reason = reasons.get(value.get('code'), '模型请求暂时失败')
+            delay = value.get('delay_seconds', 0)
+            self._progress_notice(
+                f"↻ {reason}，{delay:g} 秒后第 {value.get('attempt', 1)} 次重试。",
+                style='yellow',
+            )
+            return
         if kind == "reasoning_token":
+            if not self._current_thinking_request(value):
+                return
             if not self._reasoning_active:
                 self._reasoning_active = True
-                self.console.print(Text("💭 正在规划…", style="dim"))
+                self.console.print(Text("💭 正在规划… /thinking 可展开最近一轮思考", style="dim"))
+            self._thinking_text += value.get('text') or ''
+            self._show_thinking_delta()
             return
         if kind == "stream_token":
             if self._working_status is not None and not self.console.is_terminal:
@@ -378,8 +567,9 @@ class CliView:
             # 如果需要，退出推理模式。
             if self._reasoning_active:
                 self._reasoning_active = False
-                self.console.print()  # newline after reasoning
-                self.console.print("[dim]─── 思考结束 ───[/dim]")
+                self._close_thinking()
+            if not self._streaming:
+                self._printed_stream = ''
             self._streaming = True
             text = value.get("text", "")
             self._stream_chars += len(text)
@@ -393,7 +583,10 @@ class CliView:
             return
         if kind == "model":
             if self._streaming:
-                self._end_stream(intermediate=True)
+                self._end_stream()
+            self._printed_stream = ''
+            self._reset_thinking()
+            self._thinking_request = (value.get('model_call_id'), value.get('attempt'))
             if value.get("retry"):
                 self.console.print("响应中断，正在重试…", style="dim")
             # 重置新一轮的推理状态。
@@ -403,7 +596,8 @@ class CliView:
             return
         if kind == "tool_start":
             if self._streaming:
-                self._end_stream(intermediate=True)
+                self._end_stream()
+            self._close_thinking()
             name = value["name"]
             self._running_tools.append(name)
             label = TOOL_LABELS.get(name, name)
@@ -418,19 +612,64 @@ class CliView:
             label = TOOL_LABELS.get(name, name)
             data = value.get('data') or {}
             target = data.get('path') or data.get('cwd') or ''
-            if not target and data.get('files'):
-                target = '、'.join(str(item.get('path', '')) for item in data['files'][:3])
-            if value.get("ok"):
-                detail = f' · {target}' if target else ''
-                if name == 'run_commands' and 'exit_code' in data:
-                    detail += f" · 退出码 {data['exit_code']}"
-                self.console.print(Text.assemble(('✓ ', 'green'), (terminal_text(label + '完成' + detail), '')))
-            else:
+            if not target and isinstance(data.get('files'), list):
+                target = '、'.join(str(item.get('path', '')) for item in data['files'][:3] if isinstance(item, dict))
+            if not value.get("ok"):
                 message = (value.get("error") or {}).get("message", "未知错误")
                 code = (value.get("error") or {}).get("code")
-                detail = f"[{code}] {message}" if code else message
-                self.console.print(Text.assemble(("× ", "red"), (terminal_text(label) + '失败 ', ''), (terminal_text(detail), '')))
-                self.console.print('使用 /logs 查看完整输入输出。', style='dim')
+                if code == 'superseded_by_steering' and value['error'].get('execution_state') == 'not_started':
+                    if name == 'tool':
+                        label = '未开始的工具'
+                    self._progress_notice('■ ' + label + ' · 已撤回（未执行）', style='dim')
+                else:
+                    detail = f"[{code}] {message}" if code else message
+                    self.console.print(Text.assemble(("× ", "red"), (terminal_text(label) + '失败 ', ''), (terminal_text(detail), '')))
+                    self.console.print('使用 /logs 查看完整输入输出。', style='dim')
+            else:
+                # 工具返回成功只表示拿到了结果，异步作业仍须按自身状态展示。
+                status = data.get('status')
+                detail = f' · {target}' if target else ''
+                exit_code = data.get('exit_code')
+                # 能力测试与作业收取也可能通过报告或观察值表达业务失败。
+                body = data.get('result') if isinstance(data.get('result'), dict) else data
+                report = data.get('report')
+                body_report = body.get('report')
+                verification_failed = (
+                    data.get('passed') is False
+                    or body.get('passed') is False
+                    or (isinstance(report, dict) and report.get('passed') is False)
+                    or (isinstance(body_report, dict) and body_report.get('passed') is False)
+                    or any(item.get('kind') == 'verification' and item.get('passed') is False
+                           for item in value.get('observations') or [])
+                )
+                active_labels = {'queued': '已提交', 'running': '运行中', 'stopping': '正在停止'}
+                failed_labels = {
+                    'failed': '作业失败', 'timed_out': '作业超时',
+                    'resource_exhausted': '作业资源不足',
+                }
+                if status in active_labels:
+                    self._progress_notice('● ' + label + ' · ' + active_labels[status] + detail)
+                elif status in {'unknown', 'unknown_execution'}:
+                    self._progress_notice(
+                        '! ' + label + ' · 结果未知' + detail + '；请核对实际结果，勿重复执行。',
+                        style='yellow',
+                    )
+                elif status in {'stopped', 'cancelled'}:
+                    self._progress_notice('■ ' + label + ' · 已停止' + detail, style='yellow')
+                elif (status in failed_labels or verification_failed or data.get('operation_error') or body.get('operation_error')
+                      or (type(exit_code) is int and exit_code != 0)):
+                    outcome = failed_labels.get(status, '验证未通过' if verification_failed else '执行失败')
+                    if exit_code is not None:
+                        detail += f' · 退出码 {exit_code}'
+                    self._progress_notice('× ' + label + ' · ' + outcome + detail, style='red')
+                    self.console.print('使用 /logs 查看完整输入输出。', style='dim')
+                else:
+                    if exit_code is not None:
+                        detail += f' · 退出码 {exit_code}'
+                    facts = self._tool_result_facts(name, value)
+                    if facts:
+                        detail += ' · ' + '；'.join(facts)
+                    self.console.print(Text.assemble(('✓ ', 'green'), (terminal_text(label + '完成' + detail), '')))
             if self.show_details:
                 self.render_data('工具输出', value)
             return
@@ -438,11 +677,46 @@ class CliView:
             self.console.print(f"[yellow]⟳[/yellow] [dim]自动验证 · 第 {value.get('round', 1)} 轮[/dim]")
             return
 
-    def _end_stream(self, *, intermediate=False):
-        if self.console.is_terminal:
-            if intermediate:
-                self._print_answer(self._streamed_text)
-        else:
+    def _progress_notice(self, message: str, *, style='cyan') -> None:
+        """只展示已选出的进度字段，避免回显调用参数或解释终端标记。"""
+        if self._streaming:
+            self._end_stream()
+        self._close_thinking()
+        text = Text(' '.join(terminal_text(message).split()), style=style)
+        if self._working_status is not None:
+            self._working_status.update(text)
+        self.console.print(text)
+
+    @staticmethod
+    def _tool_result_facts(name, value):
+        """从返回的结构化事实给出简短结果，不拼接命令正文或自由文本。"""
+        data = value.get('data') or {}
+        body = data.get('result') if isinstance(data.get('result'), dict) else data
+        facts = []
+        matches, files = body.get('matches'), body.get('files')
+        summary = body.get('summary')
+        indexed = summary.get('files_indexed') if isinstance(summary, dict) else None
+        if isinstance(matches, list):
+            facts.append(f'返回 {len(matches)} 条匹配')
+        elif type(indexed) is int and indexed >= 0:
+            facts.append(f'索引 {indexed} 个文件')
+        elif isinstance(files, list):
+            verb = {'read_files': '读取', 'list_files': '列出'}.get(name, '返回')
+            facts.append(f'{verb} {len(files)} 个文件')
+        report = body.get('report')
+        if (data.get('passed') is True or body.get('passed') is True
+                or (isinstance(report, dict) and report.get('passed') is True)
+                or any(item.get('kind') == 'verification' and item.get('passed') is True
+                       for item in value.get('observations') or [])):
+            facts.append('验证通过')
+        if (body.get('truncated') is True or body.get('scan_truncated') is True
+                or body.get('next_offset') is not None or body.get('next_cursor') is not None):
+            facts.append('结果有省略或分页，可继续读取')
+        return facts
+
+    def _end_stream(self):
+        if not self.console.is_terminal:
+            self._printed_stream = self._streamed_text
             self.console.print()
         self._streaming = False
         self._stream_chars = 0
@@ -463,8 +737,12 @@ class CliView:
         self.console.print(AnswerMarkdown(answer, hyperlinks=hyperlinks))
 
     def render_result(self, result: dict, data: dict) -> None:
+        self._steering_display = None
+        self._close_thinking()
+        self._running_tools.clear()
         answer = result.get('answer') or '(无内容)'
-        already_printed = not self.console.is_terminal and self._streaming and self._streamed_text == answer
+        printed = self._streamed_text if self._streaming else self._printed_stream
+        already_printed = not self.console.is_terminal and printed == answer
         if self._streaming:
             self._end_stream()
         status = result.get('status', 'failed')
@@ -473,6 +751,7 @@ class CliView:
         if not already_printed:
             evidence = {item['source_ref']: item for item in (data.get('run_runtime') or {}).get('evidence', {}).values()}
             self._print_answer(answer, evidence)
+        self._printed_stream = ''
         footer = Text()
         footer.append(f"轮次 {data.get('rounds', 0)}", style="dim")
         footer.append(f"   工具 {data.get('tool_count', 0)}", style="dim")
@@ -536,8 +815,13 @@ class CliView:
 
     def prepare_run(self, snapshot, data):
         self.bind_session(snapshot, data)
-        # Materialize the editor history while the session is still idle.
-        self._get_input()
+        self._reset_thinking()
+        self._steering_display = None
+        self._running_tools.clear()
+        self._printed_stream = ''
+        # 会话仍空闲时准备输入历史，避免工作线程运行时读取可变消息。
+        if is_interactive(self.console):
+            self._get_input()
 
     def prompt(self) -> str:
         data = getattr(self, 'session_data', {})
@@ -559,7 +843,8 @@ class CliView:
                 status += f" · 上下文约 {context.get('tokens_after', 0) / context['input_limit']:.0%}"
             self.console.rule(style='dim')
             self.last_input_raw = self._get_input().read(status, default=getattr(self, 'draft', ''),
-                                                          recent=bool(getattr(self, 'recent', [])))
+                recent=bool(getattr(self, 'recent', [])),
+                steering=data.get('status') in {'running', 'awaiting_input', 'awaiting_confirmation', 'interrupted'})
             self.draft = ''
         else:
             if getattr(self, 'draft', ''):

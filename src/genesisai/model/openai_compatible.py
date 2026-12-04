@@ -113,6 +113,8 @@ class OpenAICompatibleClient(ModelClient):
                     try:
                         return loop.run_until_complete(task)
                     except asyncio.CancelledError as exc:
+                        if control:
+                            control.raise_if_interrupted()
                         raise KeyboardInterrupt from exc
 
             try:

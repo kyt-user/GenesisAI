@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import time
 from dataclasses import replace
-from pathlib import Path
 
 from genesisai.core.tools.base import SchemaConfigError, SchemaValidationError, PartialToolResult
 from genesisai.core.tools.worker import tool_worker
@@ -17,12 +16,13 @@ from genesisai.shared.security import ToolError
 
 class ToolExecutor:
     """统一工具执行管线：参数校验→权限检查→执行→结果封装。"""
-    def __init__(self, *, catalog, loader, policy, ledger, context):
+    def __init__(self, *, catalog, loader, policy, ledger, context, validate_result):
         self.catalog = catalog
         self.loader = loader
         self.policy = policy
         self.ledger = ledger
         self.context = context
+        self.validate_result = validate_result
 
     def execute(self, call: dict, approved: str | None = None) -> dict:
         started_at = time.monotonic()
@@ -36,10 +36,11 @@ class ToolExecutor:
             if prior and prior["state"] in {"succeeded", "failed"}:
                 return prior["result"]
             if prior and prior["state"] in {"started", "unknown"}:
-                return error_result(
+                return self._failure(
                     call,
                     "unknown_execution",
                     "上次调用结果不确定；禁止自动重复执行",
+                    execution_state="unknown",
                 )
 
             if state.status == 'running' and state.deadline and (time.time() >= state.deadline):
@@ -61,9 +62,10 @@ class ToolExecutor:
                 if descriptor.spec.awaits_input:
                     waiting = state.run_runtime.get("pending_question", {})
                     if waiting.get("call_id") != call["id"] or "answer" not in waiting:
+                        result = self._validated_result(call, {"call_id": call["id"], "input_request": preview})
                         if not prior:
                             self.ledger.await_input(call, preview)
-                        return {"call_id": call["id"], "input_request": preview}
+                        return result
                 confirmation_required = self.policy.requires_confirmation(descriptor, args, preview) or (
                     prior is not None and prior.get("state") == "prepared"
                     and (approved is not None or self.policy.authorization_for(descriptor, args, preview) is None)
@@ -73,10 +75,11 @@ class ToolExecutor:
                         raise ToolError("permission_error", "需要确认的工具没有提供资源预览")
                     preview = {**preview, "args": args}
                     if approved is None:
+                        result = self._validated_result(call, {"pending": True, "call_id": call["id"], "preview": preview})
                         if not prior or prior.get("state") != "prepared":
                             digest_value = self.policy.freeze(preview)
                             self.ledger.prepare(call, preview, digest_value)
-                        return {"pending": True, "call_id": call["id"], "preview": preview}
+                        return result
                     self.policy.validate(preview, prior, approved)
 
                 if cancellation_requested():
@@ -119,30 +122,32 @@ class ToolExecutor:
                 if descriptor.spec.awaits_input:
                     payload["answer"] = waiting["answer"]
                 if isinstance(payload, PartialToolResult):
-                    result.update(ok=False, data=dict(payload), error=payload.error)
+                    result.update(ok=False, data=dict(payload), error={
+                        "execution_state": "finished", **payload.error,
+                    })
                 result["observations"] = observations
                 if field := descriptor.spec.completion_field:
                     candidate = payload.get(field)
                     if not isinstance(candidate, str) or not candidate.strip():
                         raise ToolError("invalid_result", "完成提议需要非空文本")
                     result["completion_candidate"] = candidate
+                # 图片、引用及结果封套先通过运行时校验，之后才写入成功终态。
+                result = self._validated_result(call, result)
         except Exception as exc:  # noqa: BLE001 - ledger covers all extension failures
             self.context.runtime.logger.error('tool_error', exc, call=call)  # noqa: PLE1205 - structured RunLogger
-            call_id = call.get("id", "") if isinstance(call, dict) else ""
-            current = self.ledger.store.record.calls.get(call_id, {})
-            target = preview.get("target") if isinstance(preview, dict) else None
             if (
-                current.get("state") == "started"
-                and descriptor is not None
-                and descriptor.spec.side_effect
-                and getattr(exc, "error_type", None) not in {"command_not_found", "command_cancelled", "mcp_tool_error", "patch_conflict"}
-                and (getattr(exc, "error_type", None) in {"unknown_execution", "tool_timeout", "worker_lost", "worker_cancelled"}
-                     or (target and Path(target).exists()))
+                getattr(exc, "error_type", None) == "unknown_execution"
+                or (execution_started
+                    and descriptor is not None
+                    and descriptor.spec.side_effect
+                    and getattr(exc, "executed", None) is not False)
             ):
-                result = error_result(
+                # 无本地目标也可能存在远程副作用；错误码不能证明操作没有发生。
+                result = self._failure(
                     call,
                     "unknown_execution",
                     f"{getattr(exc, 'error_type', 'execution_error')}：操作可能已执行，请检查输出，禁止自动重放",
+                    execution_state="unknown",
                 )
                 self.ledger.unknown(call, result)
                 return result
@@ -152,7 +157,12 @@ class ToolExecutor:
                 else "execution_error"
             )
             message = self._safe_message(exc, code)
-            result = error_result(call, code, message, bool(getattr(exc, "retryable", False)))
+            result = self._failure(
+                call, code, message,
+                retryable=bool(getattr(exc, "retryable", False)),
+                execution_state="finished" if execution_started and getattr(exc, "executed", None) is not False else "not_started",
+                details=exc.details if isinstance(exc, SchemaValidationError) else None,
+            )
             if code == "duplicate_call_id":
                 return result
 
@@ -165,10 +175,11 @@ class ToolExecutor:
                 )
             except Exception:
                 if execution_started:
-                    result = error_result(
+                    result = self._failure(
                         call,
                         "unknown_execution",
                         "操作已经执行但最终状态无法保存；禁止自动重放",
+                        execution_state="unknown",
                     )
                     self.ledger.store.record.calls[call['id']] = {
                         "call": call,
@@ -185,7 +196,7 @@ class ToolExecutor:
         return result
 
     def reject(self, call: dict) -> dict:
-        result = error_result(call, "confirmation_rejected", "用户拒绝执行")
+        result = self._failure(call, "confirmation_rejected", "用户拒绝执行", execution_state="not_started")
         self.ledger.reject(call, result)
         return result
 
@@ -203,6 +214,26 @@ class ToolExecutor:
     @staticmethod
     def _can_record(call: object) -> bool:
         return isinstance(call, dict) and isinstance(call.get("id"), str) and bool(call["id"]) and isinstance(call.get("name"), str)
+
+    @staticmethod
+    def _failure(call, code, message, *, execution_state, retryable=False, details=None):
+        """错误同时说明执行事实；接口返回失败不代表没有产生副作用。"""
+        result = error_result(call, code, message, retryable)
+        result["error"]["execution_state"] = execution_state
+        if details:
+            result["error"]["details"] = details
+        return result
+
+    def _validated_result(self, call, result):
+        """所有结果在进入相应账本状态前完成校验，保留真实执行阶段。"""
+        result = self.validate_result(call, result)
+        if not isinstance(result, dict):
+            raise ToolError("invalid_result", "工具结果校验没有返回有效封套")
+        error = result.get("error") or {}
+        if error.get("code") in {"invalid_result", "unknown_execution"}:
+            raise ToolError(error["code"], error["message"],
+                            executed=False if error.get("execution_state") == "not_started" else None)
+        return result
 
     @staticmethod
     def _safe_message(exc: Exception, code: str) -> str:

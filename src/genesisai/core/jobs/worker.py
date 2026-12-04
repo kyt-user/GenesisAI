@@ -57,7 +57,7 @@ def run_operation(payload, root, info, publish, clean, *, authorization=None):
             uncertain = code == 'unknown_execution' or (payload['operation'] == 'mcp_request'
                 and code not in {'validation_error', 'unknown_tool', 'mcp_unavailable', 'cancelled'})
             outcome.update(status='unknown' if uncertain else 'failed', code=code, error=error_text(clean, exc),
-                           retryable=bool(getattr(exc, 'retryable', False)))
+                           retryable=bool(getattr(exc, 'retryable', False)), executed=getattr(exc, 'executed', None))
         finally:
             try:
                 tool_deadline.reset(token)
@@ -285,7 +285,7 @@ def _run_host(payload, root):
     except BaseException as exc:
         code = getattr(exc, 'error_type', 'job_error')
         publish(force=True, status='unknown' if code == 'unknown_execution' else 'failed', code=code,
-                error=error_text(redactor.clean, exc), finished=time.time())
+                error=error_text(redactor.clean, exc), executed=getattr(exc, 'executed', None), finished=time.time())
     finally:
         authorization.close()
         if slot:

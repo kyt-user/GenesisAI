@@ -14,6 +14,64 @@ from typing import Any
 class SchemaValidationError(Exception):
     """工具参数不满足 Schema。"""
 
+    def __init__(self, message: str, *, details: dict | None = None):
+        super().__init__(message)
+        self.details = dict(details or {})
+
+
+def _json_type(value) -> str:
+    """只描述参数类型，不把参数正文带入诊断。"""
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "boolean"
+    if isinstance(value, dict):
+        return "object"
+    if isinstance(value, list):
+        return "array"
+    if isinstance(value, str):
+        return "string"
+    if isinstance(value, int):
+        return "integer"
+    if isinstance(value, float):
+        return "number"
+    return "non_json"
+
+
+def _schema_failure(error) -> SchemaValidationError:
+    """从 Schema 规则生成安全诊断，禁止使用可能回显实参的 error.message。"""
+    schema = error.schema if isinstance(error.schema, dict) else {}
+    details = {
+        "path": error.json_path,
+        "constraint": error.validator or "schema",
+        "actual_type": _json_type(error.instance),
+    }
+    expected = schema.get("type")
+    if expected is not None:
+        details["expected"] = expected
+    bounds = {
+        name: schema[name]
+        for name in ("minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum",
+                     "minLength", "maxLength", "minItems", "maxItems")
+        if name in schema
+    }
+    if bounds:
+        details["bounds"] = bounds
+    if error.validator == "required":
+        details["missing"] = [name for name in error.validator_value if name not in error.instance]
+    message = f"字段 '{error.json_path}' 不满足 {details['constraint']} 约束"
+    if expected is not None:
+        expected_text = "/".join(expected) if isinstance(expected, list) else expected
+        message += f"；期望类型 {expected_text}，实际类型 {details['actual_type']}"
+    if error.validator in {"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"}:
+        lower = schema.get("minimum", schema.get("exclusiveMinimum", "-∞"))
+        upper = schema.get("maximum", schema.get("exclusiveMaximum", "+∞"))
+        if type(error.instance) in (int, float):
+            message += f"；实际 {error.instance}，允许范围 {lower}..{upper}"
+    if details.get("missing"):
+        message += "；缺少字段 " + ", ".join(details["missing"])
+    return SchemaValidationError(message + "；请按工具 Schema 修正参数", details=details)
+
 
 class SchemaConfigError(Exception):
     """工具 Schema 本身无效。"""
@@ -40,7 +98,11 @@ class Tool:
     def _validate_args(self, args: object) -> None:
         validator = self._validate_schema()
         if not isinstance(args, dict):
-            raise SchemaValidationError('工具参数必须是 JSON object')
+            raise SchemaValidationError(
+                f"工具参数必须是 JSON object；实际类型 {_json_type(args)}",
+                details={"path": "$", "constraint": "type", "expected": "object",
+                         "actual_type": _json_type(args)},
+            )
         try:
             json.dumps(args, allow_nan=False)
         except (ValueError, TypeError, RecursionError) as exc:
@@ -51,14 +113,7 @@ class Tool:
         except (Unresolvable, RecursionError) as exc:
             raise SchemaConfigError('工具 Schema 含不可解析或循环引用') from exc
         if error is not None:
-            # Do not echo arbitrary input values (including interactive stdin)
-            # into diagnostics. The exact path and violated rule are sufficient.
-            detail = ''
-            if error.validator in {'minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum'} and type(error.instance) in (int, float):
-                lower = error.schema.get('minimum', error.schema.get('exclusiveMinimum', '-∞'))
-                upper = error.schema.get('maximum', error.schema.get('exclusiveMaximum', '+∞'))
-                detail = f'；实际 {error.instance}，允许范围 {lower}..{upper}'
-            raise SchemaValidationError(f"字段 '{error.json_path}' 不满足 {error.validator} 约束{detail}；请按工具 Schema 修正参数")
+            raise _schema_failure(error)
 
     def _validate_schema(self):
         schema = self.parameters
@@ -204,10 +259,14 @@ class ToolDescriptor:
         if self.spec.external_schema:
             from .external_schema import validator
             if not isinstance(args, dict):
-                raise SchemaValidationError("工具参数必须是对象")
+                raise SchemaValidationError(
+                    f"工具参数必须是 JSON object；实际类型 {_json_type(args)}",
+                    details={"path": "$", "constraint": "type", "expected": "object",
+                             "actual_type": _json_type(args)},
+                )
             error = next(validator(self.spec.parameters).iter_errors(args), None)
             if error:
-                raise SchemaValidationError(f"{error.json_path}: {error.message}")
+                raise _schema_failure(error)
         else:
             Tool(name=self.name, description=self.description, parameters=self.spec.parameters)._validate_args(args)
 

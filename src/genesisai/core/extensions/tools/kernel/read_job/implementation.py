@@ -62,8 +62,12 @@ class Implementation:
                     if result['kind'] == 'builtin_tool':
                         from genesisai.core.tools.base import PartialToolResult
                         if isinstance(completed, PartialToolResult):
+                            # 会话快照只保存普通 JSON 数据，错误事实单独保留在封套中。
+                            result['result'] = dict(completed)
                             result['operation_error'] = completed.error
-                            return PartialToolResult(completed.error['code'], completed.error['message'], **result)
+                            failure = PartialToolResult(completed.error['code'], completed.error['message'], **result)
+                            failure.error = completed.error
+                            return failure
                         if error := result['operation_error']:
                             failure = PartialToolResult(error['code'], error['message'], **result)
                             failure.error = error

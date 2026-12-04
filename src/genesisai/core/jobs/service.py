@@ -175,7 +175,8 @@ class JobService:
             if info['status'] == 'unknown':
                 raise ToolError('unknown_execution', f"作业 {job_id} 执行结果未知；禁止重发，请核对实际结果：{info.get('error', '')}")
             self._pending(job_id, False)
-            raise ToolError(info.get('code', 'job_' + info['status']), info.get('error', '作业没有完成结果；请核对作业状态'), bool(info.get('retryable', False)))
+            raise ToolError(info.get('code', 'job_' + info['status']), info.get('error', '作业没有完成结果；请核对作业状态'),
+                            bool(info.get('retryable', False)), executed=info.get('executed'))
         try:
             value = load(result_path)
         except (OSError, ValueError) as exc:

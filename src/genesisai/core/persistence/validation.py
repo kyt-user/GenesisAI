@@ -265,7 +265,8 @@ def validate_record(data, expected_id=None):
 
     if "progress" in run_runtime:
         progress = run_runtime["progress"]
-        if (not isinstance(progress, dict) or set(progress) != {"epoch", "observed", "attempts"}
+        if (not isinstance(progress, dict) or not {"epoch", "observed", "attempts"} <= set(progress)
+                or set(progress) - {"epoch", "observed", "attempts", "jobs"}
                 or type(progress["epoch"]) is not int or progress["epoch"] < 0):
             raise ValueError("会话进展检查点无效")
         for field in ("observed", "attempts"):
@@ -273,6 +274,14 @@ def validate_record(data, expected_id=None):
             if not isinstance(values, dict) or any(not isinstance(k, str) or not re.fullmatch(r"[a-f0-9]{64}", k)
                    or type(v) is not int or v < 1 for k, v in values.items()):
                 raise ValueError("会话动作指纹无效")
+        if "jobs" in progress:
+            jobs = progress["jobs"]
+            if not isinstance(jobs, dict) or any(
+                not isinstance(key, str) or not re.fullmatch(r"job_[a-zA-Z0-9_-]{1,128}", key)
+                or not isinstance(value, str) or not re.fullmatch(r"[a-f0-9]{64}", value)
+                for key, value in jobs.items()
+            ):
+                raise ValueError("会话作业动作关联无效")
     limits = data.get("limits", {})
     if limits and (not isinstance(limits, dict) or set(limits) != {"rounds", "tools", "total_tokens"}
                    or any(v is not None and (type(v) is not int or v < 1) for v in limits.values())):

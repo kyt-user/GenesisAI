@@ -23,6 +23,7 @@ from genesisai.app.clipboard import read_clipboard
 from genesisai.shared.context_config import ContextConfig
 from genesisai.shared.messages import ImageAttachment, UserInput
 from genesisai.shared.ids import uid
+from genesisai.shared.run_control import RunControl
 from genesisai.app.command_input import COMMANDS
 from genesisai.app.job_input_commands import cli_input_text, execute_job_input, is_job_input
 from genesisai.shared.time_limits import DEFAULT_TASK_SECONDS, DEFAULT_MAX_ROUNDS, DEFAULT_MAX_TOOLS
@@ -571,8 +572,8 @@ def main(argv=None):
                 if runs.future is not None:
                     runs.drain(render_progress)
                     result = runs.finish()
-                    if result["status"] == "awaiting_confirmation":
-                        result = state.runner.cancel()
+                    if result["status"] in {"awaiting_confirmation", "awaiting_input"}:
+                        result = cancel_run(state.runner)
                     show(result)
                 if runs.pending and session_logger:
                     session_logger.record(
@@ -584,21 +585,36 @@ def main(argv=None):
 
             def render_progress(kind, value):
                 view.render_progress(kind, value)
-                if kind == "command_output":
-                    # Flush Rich's transcript for each displayed batch, even
-                    # while the user keeps the same input prompt open.
-                    record_console_output()
+                # 过程说明和按需展开的思考也及时记入实际界面日志。
+                record_console_output()
 
-            def run_and_show(action, message="GenesisAI 正在处理..."):
+            def cancel_run(runner):
+                """终端同步取消也绑定原收件箱，封口并告知尚未应用的补充。"""
+                run_id = runner.store.record.run_id
+                if run_id is None:
+                    return runner.cancel()
+                from genesisai.core.persistence.steering import load_steering_inbox
+                existing = runs.inbox if runs is not None else None
+                inbox = (existing if existing is not None and existing.run_id == run_id
+                         else load_steering_inbox(runner.store, run_id=run_id))
+                return RunControl(render_progress, inbox=inbox).execute(runner.cancel)
+
+            def run_and_show(action, message="GenesisAI 正在处理...", *, inbox=None):
+                from genesisai.core.persistence.steering import load_steering_inbox
+                if inbox is None:
+                    current = store.record
+                    run_id = current.run_id if current.status in {
+                        'running', 'awaiting_confirmation', 'awaiting_input', 'interrupted'} else None
+                    inbox = load_steering_inbox(store, run_id=run_id)
+                view.prepare_run(state.snapshot, store.snapshot())
                 if runs:
-                    view.prepare_run(state.snapshot, store.snapshot())
-                    runs.start(action)
+                    runs.start(action, inbox=inbox)
                     pet.update("running")
                     return
                 pet.update("running")
                 try:
                     with view.working(message):
-                        result = action()
+                        result = RunControl(view.render_progress, inbox=inbox).execute(action)
                     show(result)
                     return result
                 except Exception:
@@ -709,6 +725,59 @@ def main(argv=None):
                 else:
                     console.print(f"已排队 · 第 {len(runs.pending)} 项")
 
+            def steer(text):
+                """明确投递到当前任务；持久接收成功前不消费草稿、附件或队列项。"""
+                from genesisai.core.persistence.steering import load_steering_inbox
+                draft = text[len('/steer'):].lstrip()
+                request = attachments.request(draft)
+                queued = None
+                if not draft.strip() and not request.images and runs and runs.pending:
+                    queued = runs.pending[-1]
+                    request = UserInput(queued.text, queued.images)
+                if not request.text.strip() and not request.images:
+                    console.print('请输入 /steer 补充内容，或先用 Enter 将消息排队。')
+                    return
+                active = runs is not None and runs.future is not None
+                try:
+                    if not active:
+                        if store is None or store.record.status not in {
+                            'running', 'awaiting_input', 'awaiting_confirmation', 'interrupted'}:
+                            raise ValueError('当前任务已结束或尚未开始，不能再插入')
+                        if state is None:
+                            activate()
+                        existing = runs.inbox if runs is not None else None
+                        inbox = (existing if existing is not None
+                                 and existing.snapshot()['run_id'] == store.record.run_id
+                                 else load_steering_inbox(store, run_id=store.record.run_id))
+                    else:
+                        inbox = runs.inbox
+                    if request.images:
+                        if not state.runtime.supports_images:
+                            raise ValueError('当前模型不支持图片，附件已保留')
+                        if sum(image.storage_bytes for image in request.images) > state.runner.context_budgeter.config.max_pending_image_bytes:
+                            raise ValueError('图片超过当前附件配额，附件已保留')
+                    receipt = (runs.request_steering(request, message_id=queued.id if queued else None) if active
+                               else inbox.submit(request, message_id=queued.id if queued else None))
+                except (ValueError, RuntimeError, OSError) as exc:
+                    if queued is None:
+                        view.draft = draft
+                    retained = '原消息仍在队列中' if queued is not None else '文字草稿和附件已保留'
+                    console.print(f'未插入：{exc}；{retained}。', markup=False, highlight=False)
+                    return
+                if queued is not None:
+                    runs.pending.remove(queued)
+                else:
+                    attachments.consume(request.images)
+                    view.draft = ''
+                session_logger.record('steering_received', message_id=receipt['id'],
+                                      queue_id=queued.id if queued else None, image_count=len(request.images))
+                if active:
+                    # 控制器在唤醒模型前入队接收回执，避免回执晚于新响应。
+                    runs.drain(render_progress)
+                else:
+                    view.render_progress('steering', {'status': 'received', 'ids': [receipt['id']]})
+                    run_and_show(state.runner.steer, '正在处理任务补充...', inbox=inbox)
+
             def start_next():
                 draft = view.draft
                 item = runs.pending[0]
@@ -755,7 +824,13 @@ def main(argv=None):
                                 stop_requested
                                 and result["status"] in {"awaiting_confirmation", "awaiting_input"}
                             ):
-                                result = state.runner.cancel()
+                                result = cancel_run(state.runner)
+                            if (not stop_requested and result['status'] in {
+                                    'awaiting_confirmation', 'awaiting_input'}
+                                    and runs.inbox is not None and runs.inbox.peek()):
+                                # 输入与工作线程收尾并发时，已接收的补充优先于旧等待提示。
+                                run_and_show(state.runner.steer, '正在处理任务补充...', inbox=runs.inbox)
+                                continue
                             show(result)
                             if runs.pending:
                                 if result["status"] == "completed" and not runs.paused:
@@ -770,6 +845,9 @@ def main(argv=None):
                         command = text.casefold()
                         session_logger.record("cli_input", text=cli_input_text(raw))
                         if attachment_command(text):
+                            continue
+                        if command == '/steer' or command.startswith('/steer '):
+                            steer(text)
                             continue
                         if command == "/send":
                             enqueue("")
@@ -801,6 +879,10 @@ def main(argv=None):
                             )
                         elif command == "/pet":
                             toggle_pet()
+                        elif command == "/thinking":
+                            view.toggle_thinking()
+                        elif command == "/details":
+                            view.toggle_details()
                         elif command == "/queue":
                             print_queue()
                         elif command == "/queue clear":
@@ -808,7 +890,7 @@ def main(argv=None):
                             console.print("排队消息已清空。")
                         elif command.startswith("/"):
                             console.print(
-                                "运行中可使用 /pet、/status、/cancel、/revoke、/job-input、/queue、/queue clear 或 /exit。"
+                                "运行中可使用 /steer、/pet、/status、/thinking、/details、/cancel、/revoke、/job-input、/queue、/queue clear 或 /exit。"
                             )
                         elif text:
                             enqueue(text)
@@ -860,6 +942,9 @@ def main(argv=None):
                         if session_logger:
                             session_logger.record("cli_menu_choice", command=command)
                     if attachment_command(text):
+                        continue
+                    if command == '/steer' or command.startswith('/steer '):
+                        steer(text)
                         continue
                     if command == "/send":
                         if runs and (
@@ -1117,6 +1202,9 @@ def main(argv=None):
                     if command == "/details":
                         view.toggle_details()
                         continue
+                    if command == "/thinking":
+                        view.toggle_thinking()
+                        continue
                     if (
                         runs
                         and command == "/cancel"
@@ -1142,7 +1230,7 @@ def main(argv=None):
                                 on_event=view.render_progress,
                             )
                             try:
-                                result = local_state.runner.cancel()
+                                result = cancel_run(local_state.runner)
                                 pet.update(result["status"])
                                 pet.say(result.get("answer") or "")
                                 view.render_result(result, data)
@@ -1272,7 +1360,7 @@ def main(argv=None):
                     elif command == "/resume":
                         run_and_show(state.runner.resume, "正在恢复会话...")
                     elif command == "/cancel":
-                        show(state.runner.cancel())
+                        show(cancel_run(state.runner))
                         if runs and runs.pending:
                             runs.paused = True
                             print_queue()

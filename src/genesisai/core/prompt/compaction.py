@@ -38,12 +38,16 @@ def image_placeholder(part):
 
 
 def protected_units(units):
-    """The current request and latest tool observations remain actionable."""
+    """保留当前请求、最新工具观察及宿主纠错依据，确保下一步仍可正确执行。"""
     latest_user = max((i for i, unit in enumerate(units) if unit[0]['role'] == 'user'), default=-1)
     latest_tool = max((i for i, unit in enumerate(units) if i > latest_user and unit[0].get('tool_calls')), default=-1)
     latest_batch = max((i for i, unit in enumerate(units) if i > latest_user and any(
         image_parts(m.get('content')) or (m.get('metadata') or {}).get('image_projection') for m in unit)), default=-1)
-    return {i for i in (latest_user, latest_tool, latest_batch) if i >= 0}
+    # 基础摘要不会收录 system 内容，摘要模型也可能省略执行状态；仅保护本任务最新宿主诊断。
+    latest_recovery = max((i for i, unit in enumerate(units) if i > latest_user
+                           and unit[0]['role'] == 'system'
+                           and (unit[0].get('metadata') or {}).get('context_source') == 'recovery'), default=-1)
+    return {i for i in (latest_user, latest_tool, latest_batch, latest_recovery) if i >= 0}
 
 
 def restore_images(messages, original):

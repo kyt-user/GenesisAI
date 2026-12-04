@@ -116,7 +116,7 @@ class Implementation:
         else:
             path = context.access.workspace_path(args["path"])
             if path.exists():
-                raise ToolError("target_exists", "目标已存在；请使用补丁修改")
+                raise ToolError("target_exists", "目标已存在；请使用补丁修改", executed=False)
             atomic_write_bytes(path, payload)
             record_change(context.store, operation="create", path=path, after_sha=hashlib.sha256(payload).hexdigest())
             artifact_refs = [context.store.artifact(path, refs)] if refs else []
@@ -170,7 +170,7 @@ class Implementation:
             written = False
             try:
                 if current_sha(path) != before:
-                    raise ToolError("patch_conflict", "预览后文件已改变")
+                    raise ToolError("patch_conflict", "预览后文件已改变", executed=False)
                 backup = backup_file(context.store, path)
                 payload.seek(0)
                 atomic_write_stream(path, payload)
@@ -198,10 +198,10 @@ class Implementation:
         source = context.access.workspace_path(_require(args, "source"), must_exist=True)
         target = context.access.workspace_path(_require(args, "destination"))
         if target.exists():
-            raise ToolError("target_exists", "移动目标已经存在")
+            raise ToolError("target_exists", "移动目标已经存在", executed=False)
         digest = current_sha(source)
         if args.get("expected_sha256") and args["expected_sha256"].casefold() != digest:
-            raise ToolError("file_changed", "源文件哈希已经变化")
+            raise ToolError("file_changed", "源文件哈希已经变化", executed=False)
         return source, target, digest
 
     def _prepare_move(self, context, args):
@@ -220,7 +220,7 @@ class Implementation:
         target = context.access.workspace_path(_require(args, "path"), must_exist=True)
         digest = current_sha(target)
         if args.get("expected_sha256") and args["expected_sha256"].casefold() != digest:
-            raise ToolError("file_changed", "文件哈希已经变化")
+            raise ToolError("file_changed", "文件哈希已经变化", executed=False)
         return target, digest
 
     def _prepare_delete(self, context, args):
@@ -239,7 +239,7 @@ class Implementation:
         target = context.access.write(_require(args, "path"))
         source = context.access.read(_require(args, "source"))
         if not source.is_file():
-            raise ToolError("invalid_source", "复制来源必须是文件")
+            raise ToolError("invalid_source", "复制来源必须是文件", executed=False)
         return target, source
 
     def _prepare_copy(self, context, args):
@@ -262,7 +262,7 @@ class Implementation:
     def _mkdir_target(self, context, args):
         target = context.access.workspace_path(_require(args, "path"))
         if target.exists():
-            raise ToolError("target_exists", "目标路径已经存在")
+            raise ToolError("target_exists", "目标路径已经存在", executed=False)
         return target
 
     def _prepare_mkdir(self, context, args):

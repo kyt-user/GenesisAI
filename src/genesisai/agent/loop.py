@@ -11,6 +11,7 @@ import time
 import traceback
 from pathlib import Path
 from dataclasses import asdict
+from contextlib import nullcontext
 
 from genesisai.agent.completion import CompletionValidator
 from genesisai.agent.progress import ProgressTracker
@@ -18,13 +19,14 @@ from genesisai.shared.retry_policy import RetryPolicy
 from genesisai.shared.request_timeouts import RequestTimeouts
 from genesisai.agent.evidence import EvidenceBundle
 from genesisai.agent.recovery import RecoveryMixin, SOURCE_REF
+from genesisai.agent.steering import SteeringMixin
 from genesisai.agent.state_machine import RunStateMachine, StateTransitionError
 from genesisai.shared.budgets import (
     initial_run_runtime,
     is_recall_request,
 )
 from genesisai.shared.ids import uid
-from genesisai.shared.run_control import cancellation_requested
+from genesisai.shared.run_control import cancellation_requested, current_run, SteeringInterrupt
 from genesisai.shared.time_limits import (DEFAULT_TASK_SECONDS,
                                          DEFAULT_MAX_ROUNDS, DEFAULT_MAX_TOOLS, PROGRESS_CHECKPOINT_ROUNDS, exhausted, remaining)
 from genesisai.shared.messages import UserInput, content_text
@@ -35,7 +37,7 @@ class ContextLimitError(ValueError):
     """当前与上一轮必要上下文无法安全放入模型请求。"""
 
 
-class Runner(RecoveryMixin):
+class Runner(SteeringMixin, RecoveryMixin):
     """可持久化的单智能体 ReAct 循环。
 
     研究和完成策略由独立确定性模块约束；
@@ -115,6 +117,16 @@ class Runner(RecoveryMixin):
 
     def status(self, value, answer=None):
         """更新并持久化运行状态，同时同步状态机转换。"""
+        if value == 'completed':
+            self._seal_answer()
+        unapplied = 0
+        if value in {'partial', 'limit_reached', 'failed', 'cancelled'}:
+            inbox = self._steering_inbox()
+            if inbox is not None:
+                inbox.close()
+                unapplied = len(inbox.peek())
+                if unapplied:
+                    answer = (answer or '') + f'\n另有 {unapplied} 条补充已保存但未应用；本次运行已停止。'
         self.store.record.status = value
         if answer is not None:
             self.store.record.answer = answer
@@ -171,6 +183,7 @@ class Runner(RecoveryMixin):
             status=value,
             answer=getattr(self.store.record, "answer", ""),
             pending=self.store.record.pending,
+            unapplied_steering=unapplied,
         )
 
     @staticmethod
@@ -338,6 +351,9 @@ class Runner(RecoveryMixin):
             self.store.record = previous_data
             raise
         try:
+            control = current_run.get()
+            if control is not None:
+                control.inbox.bind(d.run_id)
             if on_registered:
                 on_registered(d.run_id)
             self.machine.restart()
@@ -374,6 +390,7 @@ class Runner(RecoveryMixin):
                 and self._can_reuse_answer(text, previous_answer)
             ):
                 # 纯文本追问不应让随机模型修改已通过来源和价格校验的事实。
+                self._seal_answer()
                 d.messages.append(
                     dict(role="assistant", content=previous_answer, tool_calls=None)
                 )
@@ -385,6 +402,8 @@ class Runner(RecoveryMixin):
                 )
                 self.store.commit()
                 return self.status(recall_status, previous_answer)
+        except SteeringInterrupt:
+            return self.drive()
         except KeyboardInterrupt:
             return self.cancel()
         except Exception as exc:
@@ -405,7 +424,7 @@ class Runner(RecoveryMixin):
         except ValueError as exc:
             raise ContextLimitError(str(exc)) from exc
 
-    def append_result(self, call, result):
+    def append_result(self, call, result, *, superseded=False):
         """记录工具执行结果到会话消息和工具活动日志。"""
         d = self.store.record
         self.run_logger.record("tool_result_delivery", call=call, result=result)
@@ -425,9 +444,10 @@ class Runner(RecoveryMixin):
         d.messages.append(
             dict(role="tool", tool_call_id=call["id"], content=self.runtime.model_content(call, result))
         )
-        d.failures = 0 if result["ok"] else d.failures + 1
-        if not ProgressTracker(d.run_runtime).observe(call, result):
-            d.run_runtime["stalled_action"] = call["name"]
+        if not superseded:
+            d.failures = 0 if result["ok"] else d.failures + 1
+            if not ProgressTracker(d.run_runtime).observe(call, result):
+                d.run_runtime["stalled_action"] = call["name"]
         d.pending.pop(0)
         if d.run_runtime.get("pending_question", {}).get("call_id") == call["id"]:
             d.run_runtime.pop("pending_question")
@@ -518,6 +538,8 @@ class Runner(RecoveryMixin):
         """从中断或确认等待状态恢复运行。"""
         d = self.store.record
         self.run_logger.record("run_resume", previous_status=d.status)
+        if self._has_steering():
+            return self.steer()
         if any(
             (
                 c["state"] in {"started", "unknown"} and (not c.get("acknowledged"))
@@ -531,6 +553,16 @@ class Runner(RecoveryMixin):
             return self.status("awaiting_input")
         if d.status not in {"interrupted", "awaiting_confirmation"}:
             raise ValueError("没有可恢复的运行")
+        inbox = self._steering_inbox()
+        if d.status == 'interrupted' and inbox is not None and inbox.closed:
+            task = self.tasks.active_task()
+            handoff = (task or {}).get('handoff') or {}
+            if (handoff.get('run_id') == d.run_id
+                    and handoff.get('outcome') in {'completed', 'partial', 'limit_reached', 'failed', 'cancelled'}):
+                # 任务账本已落盘、会话收尾未落盘时，只补齐结果，不重复模型或工具。
+                return self.status(handoff['outcome'], handoff['answer'])
+            # 封口成功但尚未记录终态时，显式恢复也要恢复接收补充的能力。
+            inbox.reopen(d.run_id)
         self.store.verify_sources()
         if d.status == "awaiting_confirmation":
             return self.status("awaiting_confirmation")
@@ -553,6 +585,8 @@ class Runner(RecoveryMixin):
 
     def answer(self, text):
         d = self.store.record
+        if self._has_steering():
+            return self.steer()
         question = d.run_runtime.get("pending_question", {})
         if d.status != "awaiting_input" or not d.pending or question.get("call_id") != d.pending[0]["id"]:
             raise ValueError("当前没有待回答的问题")
@@ -580,6 +614,8 @@ class Runner(RecoveryMixin):
             raise ValueError("没有待确认调用")
         try:
             return self._confirm(approve)
+        except SteeringInterrupt:
+            return self.drive()
         except KeyboardInterrupt:
             return self.cancel()
         except Exception as exc:
@@ -588,6 +624,8 @@ class Runner(RecoveryMixin):
     def _confirm(self, approve):
         """执行确认或拒绝操作；具体资源仍由执行器重新核对。"""
         d = self.store.record
+        if self._has_steering():
+            return self.steer()
         self._resume_clock(d)
         call = d.pending[0]
         if d.deadline and time.time() >= d.deadline:
@@ -611,6 +649,16 @@ class Runner(RecoveryMixin):
         return self.drive()
 
     def drive(self):
+        """模型插入中断只重进循环，不递归启动任务或重置预算。"""
+        while True:
+            try:
+                return self._drive()
+            except SteeringInterrupt:
+                self.on_event('steering', {'status': 'requested', 'round': self.store.record.rounds})
+                if cancellation_requested():
+                    return self.cancel()
+
+    def _drive(self):
         """执行一轮完整的 ReAct 循环。
 
         按 思考→行动→观察 迭代，直到产出最终回答或触发限制。
@@ -624,6 +672,9 @@ class Runner(RecoveryMixin):
                     return self.cancel()
                 state = d.run_runtime
                 limits = d.limits
+                outcome = self._apply_steering()
+                if outcome is not None:
+                    return outcome
                 if d.deadline and time.time() >= d.deadline:
                     return self.finish_timeout(task_expired=True)
                 if exhausted(limits.get("total_tokens"), d.usage.get("total_tokens", 0)):
@@ -665,11 +716,15 @@ class Runner(RecoveryMixin):
                     )
                 tool_definitions = self.runtime.definitions()
                 context = self.context(recovery=recovery, final=final, tools=tool_definitions)
-                response = self._call_model(context, tool_definitions)
+                control = current_run.get()
+                with control.model_scope() if control is not None else nullcontext():
+                    response = self._call_model(context, tool_definitions)
                 if cancellation_requested():
                     return self.cancel()
                 if isinstance(response, dict):
                     return response
+                if self._has_steering():
+                    continue
                 calls = [asdict(call) for call in response.tool_calls or []]
                 if not calls and self._serialized_tool_markup(response.content):
                     outcome = self._recover_serialized_tool_output()
@@ -692,7 +747,7 @@ class Runner(RecoveryMixin):
                     continue
                 invalid = self._invalid_calls(calls, tool_definitions)
                 if invalid:
-                    outcome = self._recover_tool_protocol(invalid)
+                    outcome = self._recover_tool_protocol(invalid, calls)
                     if outcome is not None:
                         return outcome
                     continue
@@ -713,6 +768,7 @@ class Runner(RecoveryMixin):
                     )
                     d.pending = [dict(call) for call in calls]
                     self.store.commit()
+                    self._emit_assistant_progress(response.content, calls)
                     continue
                 if not response.content:
                     continue
@@ -730,10 +786,20 @@ class Runner(RecoveryMixin):
     def _serialized_tool_markup(text):
         return re.search(r"<[^>\n]{0,40}DSML[^>\n]{0,40}(?:calls|invoke|parameter)", text or "", re.I)
 
+    def _emit_assistant_progress(self, text, calls):
+        """交付合法工具批次附带的过程说明，不将其视为最终验收结果。"""
+        if (not text or text.lstrip().startswith('[[PARTIAL]]') or self._serialized_tool_markup(text)
+                or not self._answer_refs_valid(text) or self._unsupported_price_claims(text)):
+            return
+        # 过程说明仍检查引用和价格依据；不回显工具参数，不触发额外模型请求。
+        self.on_event('assistant_progress', {**getattr(self, '_model_event_details', {}),
+                      'text': text, 'tools': list(dict.fromkeys(call['name'] for call in calls))})
+
     def _finish_answer(self, answer_text, *, terminal=False, reasoning=None):
-        """Validate every proposed final answer against the same evidence and task gates."""
+        """所有拟交付回答使用相同证据和任务验收规则，校验期间仅显示状态。"""
         d = self.store.record
         state = d.run_runtime
+        self.on_event('answer_validation', {**getattr(self, '_model_event_details', {}), 'status': 'started'})
         self.store.refresh_local_files()
         if terminal:
             # Exhausted recovery budgets must not deliver unchecked drafts or
@@ -775,6 +841,13 @@ class Runner(RecoveryMixin):
             return self._price_gap()
         self.store.verify_artifacts(current_run_only=True)
         EvidenceBundle(self.store).verify()
+        if terminal:
+            # 硬预算结束时保留未应用消息，不为补充启动额外模型调用。
+            inbox = self._steering_inbox()
+            if inbox is not None:
+                inbox.close()
+        else:
+            self._seal_answer()
         d.messages.append(
             dict(role="assistant", content=answer_text, reasoning=reasoning or "", tool_calls=None)
         )
@@ -821,10 +894,14 @@ class Runner(RecoveryMixin):
         )
 
     def _execute_tool_call(self, call, approved=None):
+        if self._has_steering():
+            raise SteeringInterrupt
         batch = next((message['tool_calls'] for message in reversed(self.store.record.messages)
                       if message.get('role') == 'assistant' and message.get('tool_calls')
                       and any(item.get('id') == call['id'] for item in message['tool_calls'])), [call])
-        with self.runtime.submission_batch(batch):
+        control = current_run.get()
+        # 批次准备完成后才原子领取执行权；此前到达的补充能撤回整个未执行调用。
+        with self.runtime.submission_batch(batch), control.tool_scope() if control is not None else nullcontext():
             return self.runtime.execute(call, approved=approved)
 
     def _execute_pending(self, limits):

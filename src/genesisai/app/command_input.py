@@ -36,6 +36,7 @@ COMMANDS = [
     ('/logs', '查看完整日志路径', '诊断'),
     ('/trace', '查看执行摘要', '诊断'),
     ('/details', '展开或收起工具输出', '诊断'),
+    ('/thinking', '展开或收起最近一轮模型思考', '诊断'),
     ('/diff', '查看本轮文件变更', '项目'),
     ('/project', '查看项目任务记录', '项目'),
     ('/project rebuild', '重建项目结构索引', '项目'),
@@ -51,6 +52,7 @@ COMMANDS = [
     ('/permissions user', '用户审批，范围授权内执行，范围外逐次确认', '模型与权限'),
     ('/permissions auto', '自动审批，允许读写宿主文件', '模型与权限'),
     ('/answer', '回答当前问题，可输入选项编号或自由文本', '运行'),
+    ('/steer', '补充当前任务；不带内容时插入最新排队消息', '运行'),
     ('/approve', '允许当前操作一次', '运行'),
     ('/reject', '拒绝当前操作', '运行'),
     ('/resume', '继续中断的运行', '运行'),
@@ -79,9 +81,17 @@ class CommandCompleter(Completer):
                                  display_meta=f'{group} · {description}')
 
 
-def input_bindings(palette=False, recent=False, *, paste=None, has_attachments=None,
+def input_bindings(palette=False, recent=False, *, steering=False, paste=None, has_attachments=None,
                    remove_attachment=None, clear_attachments=None):
     bindings = KeyBindings()
+
+    def submit_steering(event):
+        event.app.exit(result='/steer ' + event.current_buffer.text)
+
+    if steering:
+        # CSI-u 与 modifyOtherKeys 的 Ctrl+Enter 分开识别；普通 Enter 仍走原提交路径。
+        bindings.add('escape', '[', '1', '3', ';', '5', 'u')(submit_steering)
+        bindings.add('c-s')(submit_steering)
 
     if paste is not None:
         @bindings.add('c-v')
@@ -110,6 +120,9 @@ def input_bindings(palette=False, recent=False, *, paste=None, has_attachments=N
 
     @bindings.add('enter')
     def submit(event):
+        if steering and event.key_sequence[-1].data == '\x1b[27;5;13~':
+            submit_steering(event)
+            return
         buffer = event.current_buffer
         if buffer.complete_state:
             completion = buffer.complete_state.current_completion
@@ -260,9 +273,9 @@ class TaskInput:
         app.erase_when_done = True
         try:
             result = self.session.prompt(
-                prompt, default=draft, key_bindings=self._bindings(), prompt_continuation='  ',
+                prompt, default=draft, key_bindings=self._bindings(steering=True), prompt_continuation='  ',
                 bottom_toolbar=lambda: self._toolbar(
-                    f'{runs.stage} · 排队 {len(runs.pending)}', 'Enter 排队 · /cancel 取消'),
+                    f'{runs.stage} · 排队 {len(runs.pending)}', 'Enter 排队 · Ctrl+Enter / Ctrl+S 插入当前任务 · /cancel 取消'),
                 pre_run=lambda: app.create_background_task(refresh()),
             )
         finally:
@@ -271,13 +284,14 @@ class TaskInput:
             write_output()
         return result, self.session.default_buffer.text if result is None else ''
 
-    def read(self, status='', *, default='', recent=False):
+    def read(self, status='', *, default='', recent=False, steering=False):
         self._paste_message = ''
         return self.session.prompt(
             self._input_prompt, default=default,
             prompt_continuation='  ',
-            key_bindings=self._bindings(palette=default == '/', recent=recent),
+            key_bindings=self._bindings(palette=default == '/', recent=recent, steering=steering),
             bottom_toolbar=lambda: self._toolbar(
-                status, 'Enter 发送 · Alt+Enter 换行 · / 操作 · Ctrl+C 清空或退出'),
+                status, ('Enter 发送 · Ctrl+Enter / Ctrl+S 补充任务 · Alt+Enter 换行' if steering else
+                         'Enter 发送 · Alt+Enter 换行 · / 操作 · Ctrl+C 清空或退出')),
             pre_run=(lambda: self.session.default_buffer.start_completion()) if default == '/' else None,
         )

@@ -80,6 +80,28 @@ def test_under_budget_keeps_full_nested_tool_results(tmp_path):
     assert [{k:v for k,v in m.items() if k!='metadata'} for m in b.working_messages()] == before
 
 
+@pytest.mark.parametrize('fraction, folded', [(0.55, False), (0.62, True)])
+def test_400k_history_compacts_at_configured_ratio_instead_of_32k(tmp_path, fraction, folded):
+    """较早材料可超过 32k；总请求跨过约六成窗口后才自动压缩。"""
+    _, store, b = budgeter(tmp_path, {'strategy': 'basic'})
+    store.record.messages = history(count=12, size=int(400000 * 3 * fraction / 12))
+    original = copy.deepcopy(store.record.messages)
+    b.prepare(b.build('local_files'), [])
+    report = store.record.run_runtime['context_report']
+    assert report['history_tokens'] == 400000
+    assert report['trigger_tokens'] == int(b.config.input_limit * 0.6)
+    assert bool(store.record.context_checkpoint) is folded
+    assert report['folded'] is folded
+    assert store.record.messages == original
+    message_units(b.working_messages())
+
+
+@pytest.mark.parametrize('ratio', [0, 1, -0.1, 1.1, True, '0.6', float('nan')])
+def test_compaction_ratio_rejects_invalid_configuration(ratio):
+    with pytest.raises(ValueError, match='compaction_trigger_ratio'):
+        ContextConfig.parse({'compaction_trigger_ratio': ratio})
+
+
 def test_system_tools_and_recovery_overhead_cannot_be_silently_dropped(tmp_path):
     _, store, b = budgeter(tmp_path)
     store.record.messages = history(1, 20)
@@ -244,7 +266,8 @@ def test_user_constraints_are_never_silently_discarded(tmp_path):
     store.record.messages = [{'role': 'user', 'content': 'constraint' * 10000}]
     before = copy.deepcopy(store.record.messages)
     projected = b.prepare(b.build('local_files'), [])
-    view = json.loads(next(m.content for m in reversed(projected) if m.role == 'user'))
+    view = json.loads(next(m.content for m in projected
+                           if m.role == 'user' and (m.metadata or {}).get('input_projection')))
     assert view['omitted_range'][1] > view['omitted_range'][0]
     assert view['read_more']['tool'] == 'memory_read' and view['read_more']['view'] == 'content'
     from genesisai.core.memory.service import MemoryService

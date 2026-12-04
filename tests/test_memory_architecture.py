@@ -36,11 +36,12 @@ def library(tmp_path):
         runtime.close()
 
 
-def test_400k_capacity_is_distinct_from_working_history():
+def test_400k_capacity_uses_sixty_percent_compaction_trigger():
     config = ContextConfig.parse()
     assert config.context_window == config.max_input_tokens == 400000
     assert config.input_limit == 394880
-    assert config.history_tokens == 32000
+    assert config.history_tokens == 400000
+    assert config.compaction_trigger_ratio == 0.6
 
 
 def test_project_context_prioritizes_tail_match_and_keeps_exact_reference(library):
@@ -86,7 +87,8 @@ def test_long_current_input_uses_window_and_keeps_history_bounded(library):
     session.commit()
     request = "current material " * 7000
     model = FakeModel(Response(content="已收到"))
-    model.context_config = {"strategy": "basic"}
+    # 单独覆盖显式的小历史预算；默认 400k 与六成阈值由容量边界用例验证。
+    model.context_config = {"strategy": "basic", "history_tokens": 32000}
     result = Runner(model, runtime).start(request)
     assert result["status"] == "completed"
     messages = model.contexts[0]

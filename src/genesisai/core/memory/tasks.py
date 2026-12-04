@@ -7,7 +7,7 @@ import time
 from genesisai.core.persistence.database import encode
 from genesisai.core.memory import task_plan
 from genesisai.shared.ids import uid, sha
-from genesisai.shared.security import ToolError
+from genesisai.shared.security import ToolError, digest
 
 
 TERMINAL = {'completed', 'cancelled', 'superseded'}
@@ -20,7 +20,8 @@ class TaskService:
         self.database = session.database
 
     def active_task(self):
-        rows = self.database.rows('SELECT payload FROM tasks WHERE session_id=? ORDER BY updated DESC LIMIT 1', (self.session.id,))
+        # 同一时钟刻度内可能先替换旧任务再创建新任务；时间相同时以插入顺序裁决。
+        rows = self.database.rows('SELECT payload FROM tasks WHERE session_id=? ORDER BY updated DESC, rowid DESC LIMIT 1', (self.session.id,))
         if not rows:
             return None
         task = json.loads(rows[0]['payload'])
@@ -42,8 +43,40 @@ class TaskService:
                     raise ToolError('task_revision_conflict', '任务状态已被另一执行器更新，请重新读取')
         return task
 
+    @staticmethod
+    def _constraint_changes(changes):
+        """先校验整批显式约束，避免无效补充留下部分状态。"""
+        if changes is None:
+            return []
+        if not isinstance(changes, list):
+            raise ValueError('用户约束必须为列表')
+        normalized = []
+        for change in changes:
+            if (not isinstance(change, dict) or not {'key', 'value'} <= change.keys()
+                    or change.keys() - {'key', 'value', 'scope'}):
+                raise ValueError('用户约束字段、值或作用域无效')
+            key, value, scope = change['key'], change['value'], change.get('scope', 'task')
+            if (not isinstance(key, str) or key not in {'read_only', 'network_forbidden'}
+                    or type(value) is not bool or not isinstance(scope, str) or scope not in {'task', 'turn'}):
+                raise ValueError('用户约束字段、值或作用域无效')
+            normalized.append({'key': key, 'value': value, 'scope': scope})
+        return normalized
+
+    @staticmethod
+    def _record_constraints(task, source, changes):
+        """约束只替换同键同作用域的活动项，并保留撤销来源。"""
+        for change in changes:
+            key, value, scope = change['key'], change['value'], change['scope']
+            for old in task['constraints']:
+                if old['key'] == key and old['scope'] == scope and old['status'] == 'active':
+                    old.update(status='revoked', revoked_by=source['id'], revoked_at=source['created_at'])
+            task['constraints'].append(dict(id=uid('constraint'), key=key, value=value, scope=scope,
+                expires='task_end' if scope == 'task' else 'turn_end', status='active',
+                source_id=source['id'], source_run_id=source['run_id']))
+
     def begin_task(self, objective, *, run_id=None, instruction=None, new_task=False,
                    constraint_changes=None, execution_requested=True):
+        changes = self._constraint_changes(constraint_changes)
         self.reconcile()
         task = self.active_task()
         if task and new_task and task['status'] not in TERMINAL:
@@ -52,7 +85,7 @@ class TaskService:
         if not task or task['status'] in TERMINAL or new_task:
             task = dict(schema_version=2, id=uid('task'), revision=0, objective=str(objective), status='planning',
                         run_ids=[], instructions=[], constraints=[], execution_requested=bool(execution_requested),
-                        plan_revision=0, nodes=[], non_goals=[], plan_ready=False,
+                        plan_revision=0, nodes=[], non_goals=[], plan_ready=False, plan_review_required=False,
                         verification_passed=False, verification_required=False, verification_revision=-1,
                         observed_files={}, changed_files={}, drifted_files=[],
                         last_write_at=None, last_verification_at=None, change_revision=0,
@@ -64,20 +97,53 @@ class TaskService:
             source = {'id': uid('instruction'), 'run_id': run_id, 'text': instruction if instruction is not None else str(objective),
                       'created_at': time.time()}
             task['instructions'].append(source)
-            for change in constraint_changes or []:
-                key, value, scope = change['key'], change['value'], change.get('scope', 'task')
-                if key not in {'read_only', 'network_forbidden'} or type(value) is not bool or scope not in {'task', 'turn'}:
-                    raise ValueError('用户约束字段、值或作用域无效')
-                for old in task['constraints']:
-                    if old['key'] == key and old['scope'] == scope and old['status'] == 'active':
-                        old.update(status='revoked', revoked_by=source['id'], revoked_at=time.time())
-                task['constraints'].append(dict(id=uid('constraint'), key=key, value=value, scope=scope,
-                                                expires='task_end' if scope == 'task' else 'turn_end', status='active',
-                                                source_id=source['id'], source_run_id=run_id))
+            self._record_constraints(task, source, changes)
         task['execution_requested'] |= bool(execution_requested)
         if execution_requested or task['revision'] == 0:
             task['execution_context'].update({key: self.session.record.run_runtime[key] for key in INTENT_FIELDS
                                               if key in self.session.record.run_runtime})
+        return self._put(task)
+
+    def add_instruction(self, instruction, *, instruction_id, run_id, constraint_changes=None, capability_goal=None):
+        """向当前逻辑运行追加可重放的用户补充，不重建任务或清除执行事实。"""
+        if not isinstance(instruction, str) or not instruction.strip():
+            raise ValueError('用户补充必须为非空文本')
+        if (not isinstance(instruction_id, str) or not instruction_id.strip()
+                or instruction_id != instruction_id.strip()):
+            raise ValueError('用户补充需要有效的 instruction_id')
+        changes = self._constraint_changes(constraint_changes)
+        if capability_goal is not None and (not isinstance(capability_goal, str)
+                or capability_goal not in {'draft', 'tested', 'registered'}):
+            raise ValueError('能力验收目标必须为 draft、tested 或 registered')
+        task = self.active_task()
+        if not task or task['status'] in TERMINAL:
+            raise ToolError('project_task_missing', '补充要求需要当前活动任务')
+        if (not isinstance(run_id, str) or not run_id or run_id != self.session.record.run_id
+                or run_id not in task['run_ids']):
+            raise ToolError('task_run_mismatch', '补充要求只能登记到当前任务已有的同一逻辑运行')
+        fingerprint = digest({'text': instruction, 'run_id': run_id, 'constraint_changes': changes,
+                              'capability_goal': capability_goal})
+        previous = next((item for item in task['instructions'] if item['id'] == instruction_id), None)
+        if previous is not None:
+            # 对原始请求取摘要，脱敏后的文本仍可正确识别崩溃重放与 ID 冲突。
+            if previous.get('source') != 'steering' or previous.get('request_sha256') != fingerprint:
+                raise ToolError('instruction_conflict', '补充编号已用于不同的要求，请勿复用')
+            return task
+        source = dict(id=instruction_id, run_id=run_id, source='steering', text=instruction,
+                      created_at=time.time(), constraint_changes=changes, request_sha256=fingerprint)
+        task['instructions'].append(source)
+        self._record_constraints(task, source, changes)
+        if capability_goal is not None:
+            # 新目标和补充记录一起落库，崩溃重放不会复活原来的注册要求。
+            source['capability_goal'] = capability_goal
+            task['execution_context']['capability_goal'] = capability_goal
+        if task['plan_revision'] or task['nodes']:
+            # 旧计划需要明确复核，但已有完成证据和验证失败均继续保留。
+            task['plan_ready'] = False
+            task['plan_review_required'] = True
+            task['plan_revision'] += 1
+            if task['status'] not in {'needs_verification', 'blocked'}:
+                task['status'] = 'planning'
         return self._put(task)
 
     @staticmethod
@@ -121,7 +187,9 @@ class TaskService:
             raise ToolError('project_task_missing', '当前没有可更新的活动任务')
         task = task_plan.update(self.session, task, expected_revision=expected_revision, upsert=upsert,
                                remove=remove, non_goals=non_goals)
-        task['status'] = 'in_progress' if task['last_write_at'] else 'planned'
+        task['plan_review_required'] = False
+        task['status'] = ('needs_verification' if task['verification_required']
+                          else 'in_progress' if task['last_write_at'] else 'planned')
         task = self._put(task)
         self.session.get_logger().record('task_plan_update', task_id=task['id'], plan_revision=task['plan_revision'],
                                          upsert=upsert or [], remove=remove or [], non_goals=non_goals)
@@ -202,6 +270,8 @@ class TaskService:
             return None
         if task['verification_required']:
             return '当前修改或测试仍有未通过的验证，请修复并按实际结果验证；上一轮失败不会因新消息自动清除。'
+        if task.get('plan_review_required'):
+            return '已收到新的用户补充，请先用 plan 读取并复核计划，再提交更新；保留已验证事实，不得直接沿用旧完成状态交付。'
         if not task['plan_revision']:
             return None
         if not task['plan_ready']:
@@ -234,8 +304,9 @@ class TaskService:
         elif status == 'completed':
             valid = not task['verification_required'] and not task['drifted_files']
             discussion = task['execution_requested'] and not self.session.record.run_runtime.get('execution_requested')
-            task['status'] = ('completed' if valid and not discussion and not task_plan.unfinished(task)
-                              else 'in_progress' if valid else 'needs_verification')
+            review = task.get('plan_review_required', False)
+            task['status'] = ('completed' if valid and not review and not discussion and not task_plan.unfinished(task)
+                              else 'needs_verification' if not valid else 'planning' if review else 'in_progress')
         elif status == 'failed':
             task['status'] = 'blocked'
         task['handoff'] = {'run_id': self.session.record.run_id, 'outcome': status, 'answer': answer,
@@ -252,6 +323,7 @@ class TaskService:
         if not task:
             raise ToolError('project_task_missing', '当前没有活动任务')
         metadata = {key: task[key] for key in ('id', 'status', 'plan_revision', 'plan_ready')}
+        metadata['plan_review_required'] = bool(task.get('plan_review_required'))
         metadata['objective_chars'] = len(task['objective'])
         metadata['objective_read'] = {'operation': 'read', 'section': 'objective'}
         if section in {'objective', 'handoff'}:
@@ -275,6 +347,8 @@ class TaskService:
         pending = task_plan.unfinished(task)
         return {key: task[key] for key in ('id', 'objective', 'status', 'plan_revision', 'non_goals', 'drifted_files')} | {
             'participating': self.session.record.run_id in task['run_ids'],
+            'plan_ready': task['plan_ready'],
+            'plan_review_required': bool(task.get('plan_review_required')),
             'constraints': [item for item in task['constraints'] if task['status'] not in TERMINAL
                             and item['status'] == 'active' and (item['scope'] == 'task'
                             or item['source_run_id'] == self.session.record.run_id)],

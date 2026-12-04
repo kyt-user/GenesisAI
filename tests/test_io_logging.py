@@ -256,16 +256,20 @@ def test_cancel_started_command_reports_side_effect_once(runtime_factory, ask):
     runner = Runner(FakeModel(response(cmd)), rt)
     control = RunControl(lambda kind, _: control.cancel() if kind == 'command_output' else None)
     if ask:
-        assert runner.start('run test')['status'] == 'awaiting_confirmation'
+        # 审批前后沿用同一运行控制器，收件箱不会误绑到其他任务。
+        assert control.execute(lambda: runner.start('run test'))['status'] == 'awaiting_confirmation'
         result = control.execute(lambda: runner.confirm(True))
     else:
         result = control.execute(lambda: runner.start('run test'))
     assert result['status'] == 'cancelled' and (ws / 'marker').read_text() == 'ran'
     entry = rt.store.record.calls[cmd['id']]
-    assert entry['executed'] and entry['state'] == 'failed'
+    # 用户取消不会撤销已写入的文件，整体操作效果应保留为未知。
+    assert entry['executed'] and entry['state'] == 'unknown'
+    assert entry['acknowledged'] is True
     delivered, = [json.loads(m['content']) for m in rt.store.record.messages if m['role'] == 'tool']
-    assert delivered['error']['code'] == 'command_cancelled'
-    assert '可能已产生部分修改' in delivered['error']['message']
+    assert delivered['error']['code'] == 'unknown_execution'
+    assert delivered['error']['execution_state'] == 'unknown'
+    assert '操作可能已执行' in delivered['error']['message']
     assert not rt.store.record.pending
     Runner.check_available(rt.store.record)
 

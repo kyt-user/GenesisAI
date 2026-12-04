@@ -1,14 +1,15 @@
-"""Explicit request-capacity configuration; defaults are application policy."""
+"""显式请求容量与压缩阈值；默认值是应用策略，不代表供应商规格。"""
 from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class ContextConfig:
-    # Conservative application defaults, NOT claims about a provider's model capacity.
+    # 总窗口与历史额度共同受实际输入预算约束，提前压缩由比例控制。
     max_input_tokens: int = 400000
     context_window: int = 400000
     output_reserve_tokens: int = 4096
     safety_margin_tokens: int = 1024
-    history_tokens: int = 32000
+    history_tokens: int = 400000
+    compaction_trigger_ratio: float = 0.6
     preserve_recent_tokens: int = 20000
     summary_max_tokens: int = 2048
     project_context_tokens: int = 8000
@@ -29,6 +30,10 @@ class ContextConfig:
         for key in cls.__dataclass_fields__:
             item = getattr(config, key)
             if key == 'max_images' and item is None:
+                continue
+            if key == 'compaction_trigger_ratio':
+                if type(item) not in (int, float) or not 0 < item < 1:
+                    raise ValueError('context.compaction_trigger_ratio 必须大于 0 且小于 1')
                 continue
             if key != 'strategy' and (type(item) is not int or item < 1):
                 raise ValueError(f'context.{key} 必须为正整数')

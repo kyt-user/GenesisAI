@@ -49,14 +49,14 @@ def test_discover_new_tool_mid_run_and_reset_next_task(env):
     names = lambda turn: {t["function"]["name"] for t in model.tool_definitions[turn]}
     assert "external_measure" not in names(0)
     assert "xlsx_create" not in names(0)
-    assert names(0) == names(1)
+    assert "external_measure" in names(1)
     def system_prompt(turn):
         return "\n".join(m.content for m in model.contexts[turn] if m.role == "system")
 
     issue = system_prompt(1)
-    assert "当前请求未提供的工具：external_measure" in issue and "请先用 discover_tools 查找" in issue
+    assert "已加载工具定义：external_measure" in issue and "本批调用均未执行" in issue
     assert "external_measure" in names(2)
-    assert "当前请求未提供的工具：external_measure" not in system_prompt(2)
+    assert not store.record.run_runtime.get("response_issue")
     assert "premature" not in store.record.calls
     assert store.record.calls["measure"]["result"]["data"]["value"] == 42
     assert runner.start("你好")["status"] == "completed"

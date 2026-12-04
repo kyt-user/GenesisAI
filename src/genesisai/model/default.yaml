@@ -24,7 +24,9 @@ context:
   context_window: 400000
   output_reserve_tokens: 4096
   safety_margin_tokens: 1024
-  history_tokens: 32000
+  history_tokens: 400000
+  # 使用约六成输入容量时开始压缩，不再由 32k 历史额度提前触发。
+  compaction_trigger_ratio: 0.6
   preserve_recent_tokens: 20000
   summary_max_tokens: 2048
   strategy: agentic
