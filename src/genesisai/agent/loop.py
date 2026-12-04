@@ -28,6 +28,7 @@ from genesisai.shared.run_control import cancellation_requested
 from genesisai.shared.time_limits import (DEFAULT_TASK_SECONDS,
                                          DEFAULT_MAX_ROUNDS, DEFAULT_MAX_TOOLS, PROGRESS_CHECKPOINT_ROUNDS, exhausted, remaining)
 from genesisai.shared.messages import UserInput, content_text
+from genesisai.model.capabilities import ImageCapability
 
 
 class ContextLimitError(ValueError):
@@ -207,8 +208,9 @@ class Runner(RecoveryMixin):
         content = text
         if request.images:
             if not self.runtime.supports_images:
+                capability = getattr(self.model, 'image_capability', ImageCapability())
                 raise ValueError(
-                    "当前模型尚未确认支持图片；请通过 /model 选择图片模型，附件已保留"
+                    capability.reason + "；请通过 /model 查看或切换模型，附件已保留"
                 )
             config = self.context_budgeter.config
             if sum(p.storage_bytes for p in request.images) > config.max_pending_image_bytes:

@@ -42,9 +42,17 @@ python -m venv .venv
 .venv\Scripts\genesis.exe
 ```
 
-Linux 另需系统 GStreamer 与 PyGObject（Ubuntu／Debian：`sudo apt install python3-gi gstreamer1.0-plugins-good gstreamer1.0-plugins-bad`），动画解码依赖其中的 VP9 透明解码元件。
+Windows 与 Linux 使用同一套透明动画解码：`.[pet]` 会安装 Qt、农历库及带 FFmpeg 的 `imageio-ffmpeg`，无需另装 `gi`、PyGObject 或 GStreamer。Linux 安装命令为 `.venv/bin/python -m pip install -e ".[pet]"`，图形桌面仍需具备 Qt 所需的系统显示库；Wayland 会话默认通过 XWayland 显示桌宠，已设置的 `QT_QPA_PLATFORM` 会保留。
+
+Windows 更新安装前请退出正在运行的 GenesisAI 和桌宠，避免 `genesis.exe`／`genesisai.exe` 被占用而出现 `WinError 5`。
 
 在 Genesis 输入 `/pet` 打开蓝色大肥鱼，再次输入关闭。启动时她行屈膝礼并按时间问候；左键拖动、单击有专门回应，右键菜单可关闭，关闭时行礼道别。待机时呼吸、哼歌、小憩轮换，并不定时表演日常动作；执行任务时写代码，等待回答或确认时思考冒泡，完成后雀跃庆祝，失败时垂头叹气。会话状态与 agent 回复会显示在奶油色气泡里逐字吐出。批准或拒绝操作仍在终端输入。退出 CLI 时桌宠自动关闭。
+
+### 粘贴图片
+
+截图或复制图片后，在 Genesis 输入区按 **Alt+V**，输入行会显示 `[Image #1]`，多张图片依次编号。可继续输入说明，按 Enter 一起发送，也可以直接按 Enter 只发图片。提交后标记从输入区消失，并显示简短的“已提交”回执；运行中的新消息显示“已排队”。光标在文字起点时按 Backspace 移除最后一张图片，Ctrl+C 清空草稿，或用 `/attachments clear` 移除全部待发图片。无需先保存文件或输入路径。
+
+终端能透传按键时也支持 Ctrl+V；Windows Terminal 等终端可能自行处理 Ctrl+V，此时用 Alt+V。普通文字粘贴保持原有行为。发送前请用 `/model` 选择支持图片的模型。
 
 ## 模型配置
 
@@ -73,6 +81,10 @@ DEEPSEEK_API_KEY=replace_me
 模型 API Key 的优先级为 **进程环境变量 > 工作区 `.env` > GenesisAI 根目录 `.env` > 终端保存的 Key**（空值和纯空格视为未配置）。`--env-file` 指定文件时替代两个自动查找的 `.env`。按当前选定的提供商读取 `DEEPSEEK_API_KEY`、`DASHSCOPE_API_KEY` 或 `QWEN_TOKEN_PLAN`。
 
 阿里云 Token Plan 用户在 `.env` 中填写 `QWEN_TOKEN_PLAN=套餐专属密钥`，然后运行 `genesis --auth` 或在会话中输入 `/auth`，选择「阿里云 Token Plan」及模型。默认模型为 `qwen3.8-flash`，支持自定义模型 ID。套餐使用 `https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1` 和 `sk-sp-` 开头的专属密钥。模型 YAML 对应 `provider: qwen_token_plan`。套餐接入与可用模型以[官方文档](https://platform.qianwenai.com/docs/token-plan/personal/token-plan-personal-quickstart)为准。
+
+模型菜单和图片输入能力自动匹配 [models.dev](https://models.dev/) 目录，用户只需选择提供商与模型，无需声明能力。菜单可输入名称搜索；自定义输入优先匹配实际模型 ID，输入展示名时确认对应 ID 后保存。匹配同时核对当前接口地址，区分地区、按量与套餐服务。目录未收录的模型仍可配置，图片能力显示“未确认”，文字请求不因此被阻止；明确不支持文字输入、文字输出或工具调用的专用模型不进入任务模型菜单。
+
+随安装包提供一份目录快照；查询时资料超过 24 小时或模型未命中，会尝试更新并缓存到 `~/.genesisai/cache/model-catalog.json`（随 `GENESISAI_HOME` 变化）。联网失败继续使用本地资料，更新尝试间隔至少 5 分钟。设置 `GENESISAI_MODEL_CATALOG_OFFLINE=1` 可只使用本地目录。目录更新不会改变已配置的模型 ID、接口、密钥或上下文预算。
 
 环境和终端配置都没有可用 Key 时，交互模式首次提交任务时才提示输入；有环境 Key 时首次启动也不要求终端配置。`--auth` 或 `/auth` 仍可选择提供商和模型，但有对应环境 Key 时跳过密钥输入，且不将环境 Key 复制到 `~/.genesisai/config.json`。原有终端 Key 保留作回退。修改 `.env` 后重启程序生效；配置界面会显示实际使用的密钥来源。
 
@@ -143,7 +155,7 @@ genesis --workspace .
 
 ### 会话与工作区
 
-普通启动先进入本地首页。直接输入第一条任务开始新会话，空输入框按 ↑ 选择当前工作区最近的五段对话，或用 `/sessions` 浏览所有工作区的历史。打开后按原顺序显示最近三轮，`/history` 显示当前对话全文。仅浏览历史无需模型密钥，也不会创建空会话。
+在交互终端运行 `genesis` 时，会先清屏再进入本地首页；`--help`、单次执行和输出重定向不会清屏。直接输入第一条任务开始新会话，空输入框按 ↑ 选择当前工作区最近的五段对话，或用 `/sessions` 浏览所有工作区的历史。打开后按原顺序显示最近三轮，`/history` 显示当前对话全文。仅浏览历史无需模型密钥，也不会创建空会话。
 
 默认工作区是 `~/.genesisai/workspace`（Windows 为 `%USERPROFILE%\.genesisai\workspace`），首次启动自动创建。设置 `GENESISAI_HOME` 后，默认工作区随应用目录变为 `GENESISAI_HOME/workspace`。交互式和 `--prompt` 模式共用这个默认值，也可以用 `--workspace "E:\my-project"` 指定其他任务目录。提交任务时，所选模型会收到本次请求的会话上下文和相关工具结果，任务记录和工程索引由应用维护。
 

@@ -1,4 +1,4 @@
-"""Terminal input and the shared command catalogue."""
+"""终端输入与共用命令目录。"""
 import asyncio
 from collections import deque
 from prompt_toolkit import PromptSession
@@ -13,6 +13,7 @@ from rich.cells import chop_cells
 from genesisai.app.run_queue import PREVIEW_ROWS
 from genesisai.app.terminal_text import terminal_text
 from genesisai.app.job_input_commands import is_job_input
+from genesisai.shared.messages import ImageAttachment
 
 
 COMMANDS = [
@@ -78,15 +79,34 @@ class CommandCompleter(Completer):
                                  display_meta=f'{group} · {description}')
 
 
-def input_bindings(palette=False, recent=False):
+def input_bindings(palette=False, recent=False, *, paste=None, has_attachments=None,
+                   remove_attachment=None, clear_attachments=None):
     bindings = KeyBindings()
+
+    if paste is not None:
+        @bindings.add('c-v')
+        @bindings.add('escape', 'v')
+        def paste_clipboard(event):
+            paste(event)
 
     if recent:
         from prompt_toolkit.application.current import get_app
 
-        @bindings.add('up', filter=Condition(lambda: not get_app().current_buffer.text))
+        @bindings.add('up', filter=Condition(lambda: not get_app().current_buffer.text
+                                            and not (has_attachments and has_attachments())))
         def select_recent(event):
             event.app.exit(result='/recent')
+
+    if remove_attachment is not None:
+        from prompt_toolkit.application.current import get_app
+
+        @bindings.add('backspace', filter=Condition(
+            lambda: get_app().current_buffer.cursor_position == 0
+            and get_app().current_buffer.selection_state is None
+            and bool(has_attachments and has_attachments())))
+        def remove_image(event):
+            remove_attachment()
+            event.app.invalidate()
 
     @bindings.add('enter')
     def submit(event):
@@ -97,6 +117,9 @@ def input_bindings(palette=False, recent=False):
                 completion = buffer.complete_state.completions[0]
             if completion is not None:
                 buffer.apply_completion(completion)
+        if not buffer.text.strip() and has_attachments is not None and has_attachments():
+            event.app.exit(result='/send')
+            return
         buffer.validate_and_handle()
 
     @bindings.add('escape', 'enter')
@@ -122,8 +145,11 @@ def input_bindings(palette=False, recent=False):
 
     @bindings.add('c-c')
     def clear_or_exit(event):
-        if event.current_buffer.text:
+        if event.current_buffer.text or (has_attachments and has_attachments()):
             event.current_buffer.reset()
+            if clear_attachments:
+                clear_attachments()
+            event.app.invalidate()
         else:
             event.app.exit(exception=KeyboardInterrupt())
 
@@ -140,20 +166,66 @@ class CommandHistory(InMemoryHistory):
 
 
 class TaskInput:
-    def __init__(self, history=(), *, input=None, output=None):
+    def __init__(self, history=(), *, input=None, output=None, paste=None, attachments=None,
+                 remove_attachment=None):
+        self._paste = paste
+        self._attachments = attachments or (lambda: [])
+        self._remove_attachment = remove_attachment
+        self._paste_message = ''
         self.session = PromptSession(
             history=CommandHistory(history), completer=CommandCompleter(),
             complete_while_typing=True, multiline=True,
-            key_bindings=input_bindings(), reserve_space_for_menu=7,
+            key_bindings=self._bindings(), reserve_space_for_menu=7,
             input=input, output=output,
             style=Style.from_dict({
                 'prompt': 'ansicyan bold',
+                'image-marker': 'ansicyan bold',
                 'bottom-toolbar': 'noreverse',
                 'completion-menu.completion.current': 'reverse bold',
             }),
+            refresh_interval=.1,
         )
 
+    def _bindings(self, **options):
+        return input_bindings(**options, paste=self._paste_clipboard if self._paste else None,
+                              has_attachments=lambda: bool(self._attachments()),
+                              remove_attachment=self._remove_attachment,
+                              clear_attachments=self._clear_attachments)
+
+    def _clear_attachments(self):
+        if self._remove_attachment:
+            for _ in self._attachments():
+                self._remove_attachment()
+        self._paste_message = ''
+
+    def _input_prompt(self):
+        markers = ''.join(f'[Image #{index}] ' for index, _ in enumerate(self._attachments(), 1))
+        return [('class:prompt', '› '), ('class:image-marker', markers)]
+
+    def _paste_clipboard(self, event):
+        try:
+            content = self._paste()
+            if isinstance(content, ImageAttachment):
+                self._paste_message = ''
+            elif isinstance(content, str) and content:
+                # 与终端的 bracketed paste 一样，只编辑草稿，不执行粘贴的命令。
+                event.current_buffer.insert_text(content.replace('\r\n', '\n').replace('\r', '\n'))
+                self._paste_message = ''
+            else:
+                self._paste_message = '剪贴板中没有图片或可粘贴文字；请先复制图片或截图'
+        except (ValueError, OSError, RuntimeError) as exc:
+            self._paste_message = '粘贴失败：' + terminal_text(str(exc)).replace('\n', ' ')[:240]
+        event.app.invalidate()
+
+    def _toolbar(self, status, hints):
+        rows = [status] if status else []
+        if self._paste_message:
+            rows.append(self._paste_message)
+        rows.append(hints + (' · Alt+V 粘贴图片' if self._paste else ''))
+        return '\n'.join(rows)
+
     def read_running(self, runs, render, draft):
+        self._paste_message = ''
         app = self.session.app
         output = deque()
 
@@ -183,26 +255,29 @@ class TaskInput:
                 rows.extend(chop_cells(line.expandtabs(), width) or [''])
             rows = rows[-PREVIEW_ROWS:]
             rows.extend([''] * (PREVIEW_ROWS - len(rows)))
-            return [('', '\n'.join(rows) + '\n'), ('class:prompt', '› ')]
+            return [('', '\n'.join(rows) + '\n'), *self._input_prompt()]
 
         app.erase_when_done = True
         try:
             result = self.session.prompt(
-                prompt, default=draft, key_bindings=input_bindings(),
-                bottom_toolbar=lambda: f'{runs.stage} · 排队 {len(runs.pending)} · Enter 排队 · /cancel 取消',
+                prompt, default=draft, key_bindings=self._bindings(), prompt_continuation='  ',
+                bottom_toolbar=lambda: self._toolbar(
+                    f'{runs.stage} · 排队 {len(runs.pending)}', 'Enter 排队 · /cancel 取消'),
                 pre_run=lambda: app.create_background_task(refresh()),
             )
         finally:
             app.erase_when_done = False
-            # Enter or Ctrl+C can close the prompt while a scrollback write is pending.
+            # 写入终端历史输出尚未完成时，Enter 或 Ctrl+C 也可能先关闭输入提示。
             write_output()
         return result, self.session.default_buffer.text if result is None else ''
 
     def read(self, status='', *, default='', recent=False):
+        self._paste_message = ''
         return self.session.prompt(
-            [('class:prompt', '› ')], default=default,
+            self._input_prompt, default=default,
             prompt_continuation='  ',
-            key_bindings=input_bindings(palette=default == '/', recent=recent),
-            bottom_toolbar=lambda: status + '\nEnter 发送 · Alt+Enter 换行 · / 操作 · Ctrl+C 清空或退出',
+            key_bindings=self._bindings(palette=default == '/', recent=recent),
+            bottom_toolbar=lambda: self._toolbar(
+                status, 'Enter 发送 · Alt+Enter 换行 · / 操作 · Ctrl+C 清空或退出'),
             pre_run=(lambda: self.session.default_buffer.start_completion()) if default == '/' else None,
         )

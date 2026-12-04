@@ -154,7 +154,7 @@ def _arrow_select(console, title, rows_all, index, footer):
 def _searchable_select(console, title, rows_all, index, footer):
     query: list[str] = []
     filtered = list(range(len(rows_all)))
-    cursor = 0
+    cursor = max(0, min(index, len(filtered) - 1))
 
     def refine():
         text = "".join(query).lower()

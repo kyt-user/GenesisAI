@@ -1,13 +1,6 @@
 import socket
-import sys
-from pathlib import Path
 
 import pytest
-
-# 桌宠进程内测试需要系统 PyGObject；venv 不含 gi，借用同 ABI 的 dist-packages。
-for _system in ('/usr/lib/python3/dist-packages', '/usr/lib64/python3/dist-packages'):
-    if Path(_system).is_dir() and _system not in sys.path:
-        sys.path.append(_system)
 
 
 @pytest.fixture(autouse=True)
@@ -19,7 +12,7 @@ def no_network(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _isolated_home(tmp_path, monkeypatch):
-    """Exercise real path resolution without touching the user's history."""
+    """使用真实路径解析逻辑，但不接触用户已有的历史记录。"""
     from pathlib import Path as _Path
     monkeypatch.delenv("GENESISAI_HOME", raising=False)
     monkeypatch.setattr(_Path, 'home', classmethod(lambda cls: tmp_path / 'home'))
@@ -27,5 +20,6 @@ def _isolated_home(tmp_path, monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _isolated_model_config(tmp_path, monkeypatch):
-    """Keep CLI-managed model config out of the developer's real user directory."""
+    """将终端管理的模型配置隔离到临时目录，不写入开发者的真实用户目录。"""
     monkeypatch.setenv('GENESISAI_CONFIG_DIR', str(tmp_path / 'genesisai-config'))
+    monkeypatch.setenv('GENESISAI_MODEL_CATALOG_OFFLINE', '1')

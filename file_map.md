@@ -15,7 +15,9 @@ src/genesisai/
 │   └── context_config.py  request_timeouts.py  run_control.py
 ├── model/                         # L2 模型协议、配置与凭据
 │   ├── base.py  config.py  settings.py  credentials.py
-│   ├── capabilities.py            # 明确的端点/模型图片能力
+│   ├── capabilities.py            # 按实际端点与模型 ID 匹配图片能力
+│   ├── model_catalog.py           # models.dev 目录下载、校验与缓存
+│   ├── models.dev.json            # 随包离线目录快照及同名许可文件
 │   ├── openai_compatible.py       # 流式与非流式模型调用
 │   └── providers/                 # deepseek / qwen / qwen_token_plan
 ├── agent/                         # L3 单 Agent 循环及端口

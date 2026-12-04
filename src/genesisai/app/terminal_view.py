@@ -75,6 +75,9 @@ class CliView:
         self._reasoning_active = False
         self.show_details = False
         self._last_tool_result = None
+        self.paste_clipboard = None
+        self.attachment_summary = None
+        self.remove_attachment = None
 
     @staticmethod
     def _value(value, pending="未启用") -> str:
@@ -114,7 +117,12 @@ class CliView:
         if getattr(self, '_input', None) is None:
             history = [content_text(m.get('content')) for m in getattr(self, 'session_data', {}).get('messages', [])
                        if m.get('role') == 'user' and content_text(m.get('content'))]
-            self._input = TaskInput(history)
+            self._input = TaskInput(
+                history,
+                paste=lambda: self.paste_clipboard() if self.paste_clipboard else None,
+                attachments=lambda: self.attachment_summary() if self.attachment_summary else [],
+                remove_attachment=lambda: self.remove_attachment() if self.remove_attachment else None,
+            )
         return self._input
 
     def request_consent(self, purpose, title):
@@ -133,7 +141,8 @@ class CliView:
 
     def render_model_settings(self, settings, *, path: str | None = None) -> None:
         """展示 CLI 当前生效的提供商、模型、密钥与写入位置。"""
-        from genesisai.model.providers.catalog import get_provider
+        from genesisai.model.providers.catalog import get_provider, effective_base_url
+        from genesisai.model.capabilities import image_capability
         from genesisai.model.settings import settings_path
         from genesisai.model.credentials import environment_key, resolve_api_key
 
@@ -144,8 +153,14 @@ class CliView:
         body.append(label, style="bold cyan")
         body.append("\n模型    ", style="dim")
         body.append(settings.model, style="bold white")
+        endpoint = effective_base_url(provider, settings.base_url) if provider else settings.base_url
         body.append("\n接口    ", style="dim")
-        body.append(settings.base_url or "默认", style="white")
+        body.append(endpoint or "默认", style="white")
+        capability = image_capability(settings.provider, settings.model, endpoint)
+        body.append("\n图片    ", style="dim")
+        body.append(capability.reason, style="white")
+        if capability.source:
+            body.append(f" · {capability.source}", style="dim")
         body.append("\n密钥    ", style="dim")
         effective = resolve_api_key(settings.provider, settings.api_key)
         body.append(replace(settings, api_key=effective).masked_key(), style="green")
@@ -337,7 +352,14 @@ class CliView:
         self.console.print(Text(path, overflow='fold'))
         self.console.print(Text('每行一个事件；正文不截断，认证信息脱敏。', style='dim'))
 
+    def render_image_receipt(self, count: int, *, queued=False) -> None:
+        labels = ' '.join(f'[Image #{number}]' for number in range(1, count + 1))
+        self.console.print(Text(f"{'已排队' if queued else '已提交'} {labels}"), highlight=False)
+
     def render_progress(self, kind: str, value: dict) -> None:
+        if kind == 'image_submitted':
+            self.render_image_receipt(value['count'])
+            return
         if kind == 'assistant_message':
             self._print_answer(value['text'])
             return

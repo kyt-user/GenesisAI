@@ -1,17 +1,17 @@
-"""蓝色大肥鱼桌宠：GStreamer 透明动画、气泡与会话状态机。"""
+"""蓝色大肥鱼桌宠：FFmpeg 透明动画、气泡与会话状态机。"""
 
+import math
 import random
+import subprocess
+import tempfile
 import threading
+import time
 from datetime import datetime
 from pathlib import Path
 
-import gi
-gi.require_version('Gst', '1.0')
-from gi.repository import Gst
+from imageio_ffmpeg import get_ffmpeg_exe
 
-Gst.init(None)
-
-from PySide6.QtCore import QObject, Qt, QTimer, Signal
+from PySide6.QtCore import QObject, Qt, QTimer, Signal, Slot
 from PySide6.QtGui import (QColor, QFont, QFontDatabase, QImage, QPainter, QPainterPath, QPen,
                            QPixmap, QTextBlockFormat, QTextCharFormat, QTextCursor, QTextDocument)
 from PySide6.QtWidgets import QApplication, QLabel, QMenu, QPushButton, QWidget
@@ -24,6 +24,7 @@ SPRITE_WIDTH = 498
 SPRITE_HEIGHT = 280
 DECODE_WIDTH = 640
 DECODE_HEIGHT = 360
+DECODE_FPS = 60
 EVENT_INTERVAL_SECONDS = 40
 BUBBLE_DWELL_SECONDS = 30
 BUBBLE_LINE_HEIGHT = 22
@@ -50,94 +51,127 @@ CREAM = QColor('#FFFBF4')
 
 
 class VideoPlayer(QObject):
-    """GStreamer 解码透明 WebM，帧经信号送 UI 线程；移植自 LinuxVideoPlayer。"""
+    """随 pet 依赖安装的 FFmpeg 解码 RGBA；Qt 线程只呈现当前动画。"""
 
     frame = Signal(QImage)
     finished = Signal()
     failed = Signal(str)
+    _decoded = Signal(int, QImage)
+    _ended = Signal(int, str)
 
     def __init__(self):
         super().__init__()
         self._lock = threading.Lock()
         self._generation = 0
-        self._pipeline = None
+        self._cancel = threading.Event()
+        self._process = None
+        self._thread = None
+        self._decoded.connect(self._present_frame)
+        self._ended.connect(self._finish)
 
     def play(self, path, rate=1.0, loop=False):
-        with self._lock:
-            self._invalidate()
-            self._generation += 1
-            generation = self._generation
-        threading.Thread(target=self._decode, args=(str(path), rate, loop, generation),
-                         daemon=True).start()
+        if not math.isfinite(rate) or rate <= 0:
+            raise ValueError('动画播放速度必须为有限正数。')
+        self.stop()
+        self._cancel = threading.Event()
+        self._thread = threading.Thread(
+            target=self._decode, args=(Path(path), rate, loop, self._generation, self._cancel),
+            name='GenesisPetVideo', daemon=True)
+        self._thread.start()
 
     def stop(self):
         with self._lock:
-            self._invalidate()
             self._generation += 1
+            self._cancel.set()
+            if self._process is not None and self._process.poll() is None:
+                self._process.kill()
+        # kill 会解除管道读取的阻塞；工作线程负责 wait 和关闭句柄。
+        if self._thread is not None:
+            self._thread.join(timeout=2)
+            self._thread = None
 
-    def _invalidate(self):
-        if self._pipeline is not None:
-            self._pipeline.set_state(Gst.State.NULL)
-            self._pipeline = None
-
-    def _decode(self, path, rate, loop, generation):
-        text = (f'filesrc location="{path}" ! matroskademux ! vp9parse ! vp9alphadecodebin '
-                f'! videoconvertscale ! video/x-raw,format=RGBA,width={DECODE_WIDTH},height={DECODE_HEIGHT} '
-                f'! appsink name=frames sync=true max-buffers=1 drop=true')
-        try:
-            pipeline = Gst.parse_launch(text)
-        except Exception as exc:
-            self.failed.emit(str(exc))
-            return
-        with self._lock:
-            if generation != self._generation:
-                pipeline.set_state(Gst.State.NULL)
-                return
-            self._pipeline = pipeline
-        sink = pipeline.get_by_name('frames')
-        pipeline.set_state(Gst.State.PLAYING)
-        pipeline.get_state(2 * Gst.SECOND)
-        if rate != 1.0:
-            pipeline.seek(rate, Gst.Format.TIME,
-                          Gst.SeekFlags.FLUSH | Gst.SeekFlags.ACCURATE,
-                          Gst.SeekType.SET, 0, Gst.SeekType.NONE, 0)
-        count = 0
-        error = None
-        while True:
-            with self._lock:
-                if generation != self._generation:
-                    break
-            sample = sink.emit('pull-sample')
-            if sample is None:
-                break
-            buffer = sample.get_buffer()
-            ok, info = buffer.map(Gst.MapFlags.READ)
-            if not ok:
-                continue
-            image = QImage(info.data, DECODE_WIDTH, DECODE_HEIGHT, DECODE_WIDTH * 4,
-                           QImage.Format.Format_RGBA8888).copy()
-            buffer.unmap(info)
-            count += 1
+    @Slot(int, QImage)
+    def _present_frame(self, generation, image):
+        if generation == self._generation:
             self.frame.emit(image)
-        message = pipeline.get_bus().timed_pop_filtered(
-            2 * Gst.SECOND, Gst.MessageType.EOS | Gst.MessageType.ERROR)
-        if message is not None and message.type == Gst.MessageType.ERROR:
-            error = str(message.parse_error()[0])
-        with self._lock:
-            stale = generation != self._generation
-            if self._pipeline is pipeline:
-                self._pipeline = None
-        pipeline.set_state(Gst.State.NULL)
-        if stale:
-            return
-        if error is not None:
-            self.failed.emit(error)
-        elif loop:
-            self.play(path, rate, loop)
-        elif count == 0:
-            self.failed.emit('动画没有生成可显示的帧。')
-        else:
-            self.finished.emit()
+
+    @Slot(int, str)
+    def _finish(self, generation, error):
+        if generation == self._generation:
+            if error:
+                self.failed.emit(error)
+            else:
+                self.finished.emit()
+
+    def _decode(self, path, rate, loop, generation, cancel):
+        error = ''
+        try:
+            while not cancel.is_set():
+                self._decode_clip(path, rate, generation, cancel)
+                if not loop:
+                    break
+        except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
+            error = str(exc)
+        if not cancel.is_set():
+            self._ended.emit(generation, error)
+
+    def _decode_clip(self, path, rate, generation, cancel):
+        if not path.is_file():
+            raise FileNotFoundError(f'找不到桌宠动画：{path}')
+        # 原生 vp9 解码器会丢弃 alpha，必须在输入前选择 libvpx-vp9。
+        command = [
+            get_ffmpeg_exe(), '-hide_banner', '-loglevel', 'error', '-nostdin',
+            '-c:v', 'libvpx-vp9', '-threads', '2', '-i', str(path),
+            '-map', '0:v:0', '-an', '-sn', '-dn', '-filter_threads', '1',
+            '-vf', f'setpts=(PTS-STARTPTS)/{rate},fps={DECODE_FPS},scale={DECODE_WIDTH}:{DECODE_HEIGHT}',
+            '-c:v', 'rawvideo', '-threads', '1', '-pix_fmt', 'rgba', '-f', 'rawvideo', 'pipe:1',
+        ]
+        frame_size = DECODE_WIDTH * DECODE_HEIGHT * 4
+        # stderr 写入临时文件，避免错误输出填满管道后卡住解码进程。
+        with tempfile.TemporaryFile() as errors:
+            process = subprocess.Popen(
+                command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=errors,
+                creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+            try:
+                with self._lock:
+                    if cancel.is_set():
+                        process.kill()
+                    else:
+                        self._process = process
+                count = 0
+                started = None
+                while not cancel.is_set():
+                    data = process.stdout.read(frame_size)
+                    if not data:
+                        break
+                    if len(data) != frame_size:
+                        raise RuntimeError('桌宠动画解码帧不完整。')
+                    if started is None:
+                        started = time.monotonic()
+                    if cancel.wait(max(0, started + count / DECODE_FPS - time.monotonic())):
+                        return
+                    image = QImage(data, DECODE_WIDTH, DECODE_HEIGHT, DECODE_WIDTH * 4,
+                                   QImage.Format.Format_RGBA8888).copy()
+                    self._decoded.emit(generation, image)
+                    count += 1
+                if cancel.is_set():
+                    return
+                result = process.wait(timeout=2)
+                if result:
+                    errors.seek(0)
+                    detail = errors.read(4000).decode('utf-8', errors='replace').strip()
+                    raise RuntimeError(f'桌宠动画解码失败（{result}）：{detail}')
+                if not count:
+                    raise RuntimeError('动画没有生成可显示的帧。')
+                cancel.wait(max(0, started + count / DECODE_FPS - time.monotonic()))
+            finally:
+                with self._lock:
+                    if process.poll() is None:
+                        process.kill()
+                    if self._process is process:
+                        self._process = None
+                process.wait()
+                process.stdout.close()
 
 
 class BubbleWindow(QWidget):
@@ -306,7 +340,7 @@ class FishPetWindow(QWidget):
             QApplication.quit()
         elif self.failures >= 3:
             self.phase = 'broken'
-            self.bubble.show_text('主人，动画解码失败了，请检查系统 GStreamer 插件哦~', immediate=True)
+            self.bubble.show_text('主人，动画没能播放，请检查动画文件或重新安装桌宠依赖哦~', immediate=True)
         else:
             self._clip_finished()
 
@@ -447,7 +481,11 @@ def run_window(channel):
     timer = QTimer(window)
     timer.timeout.connect(receive)
     timer.start(80)
-    window.show()
-    window.start()
-    channel.send(None)
-    app.exec()
+    try:
+        window.show()
+        window.start()
+        channel.send(None)
+        app.exec()
+    finally:
+        timer.stop()
+        window.player.stop()

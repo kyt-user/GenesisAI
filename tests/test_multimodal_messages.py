@@ -8,12 +8,13 @@ import pytest
 
 from genesisai.model.capabilities import image_capability
 from genesisai.model.providers.qwen import QwenClient
+from genesisai.model.providers.deepseek import DeepSeekClient
 from genesisai.shared.messages import Message, ToolCall
 from test_image_assets import SPRITE, image_runtime
 
 
-def client_for(runtime, handler, monkeypatch):
-    model = QwenClient('qwen3-vl-plus', api_key='fixture-key', base_url='https://dashscope.aliyuncs.com/compatible-mode/v1')
+def client_for(runtime, handler, monkeypatch, model=None):
+    model = model or QwenClient('qwen3-vl-plus', api_key='fixture-key', base_url='https://dashscope.aliyuncs.com/compatible-mode/v1')
     from model_transport import mock_model_http
     mock_model_http(monkeypatch, handler)
     model.image_resolver = runtime.images.data_url
@@ -30,7 +31,8 @@ def completion(body, content='seen'):
                                    'choices': [{'index': 0, 'message': {'role': 'assistant', 'content': content}, 'finish_reason': 'stop'}]})
 
 
-def test_sync_and_stream_deliver_real_pixels_and_log_only_refs(tmp_path, monkeypatch):
+@pytest.mark.parametrize('deepseek_model', [None, 'deepseek-v4-flash', 'deepseek-flash'])
+def test_sync_and_stream_deliver_real_pixels_and_log_only_refs(tmp_path, monkeypatch, deepseek_model):
     store, runtime = image_runtime(tmp_path)
     part = runtime.images.read(path=SPRITE)['images'][0]
     requests = []
@@ -38,12 +40,14 @@ def test_sync_and_stream_deliver_real_pixels_and_log_only_refs(tmp_path, monkeyp
         body = json.loads(request.content)
         requests.append(body)
         return completion(body)
-    model = client_for(runtime, handle, monkeypatch)
+    selected = DeepSeekClient(deepseek_model, api_key='fixture-key') if deepseek_model else None
+    model = client_for(runtime, handle, monkeypatch, selected)
     model.bind_logging(runtime.logger)
     messages = [Message('user', [{'type': 'text', 'text': 'describe'}, part])]
     assert model.chat(messages).content == 'seen'
     assert list(model.stream_chat(messages))[-1].content == 'seen'
     assert requests[0]['messages'] == requests[1]['messages']
+    assert all(request['model'] == model.model for request in requests)
     url = requests[0]['messages'][0]['content'][1]['image_url']['url']
     with Image.open(io.BytesIO(base64.b64decode(url.split(',', 1)[1]))) as image:
         assert image.size == (1260, 1536)
@@ -82,3 +86,24 @@ def test_capabilities_are_bound_to_provider_model_and_endpoint():
     assert image_capability('qwen_token_plan', 'qwen3.8-flash', endpoint).supported is True
     assert image_capability('qwen_token_plan', 'auto', endpoint).supported is None
     assert image_capability('qwen', 'qwen3-vl-plus', 'https://unverified.example/v1').supported is None
+
+
+@pytest.mark.parametrize('model', ['deepseek-v4-flash', 'deepseek-flash'])
+@pytest.mark.parametrize('endpoint', ['https://api.deepseek.com', 'https://api.deepseek.com/v1/'])
+def test_deepseek_flash_vision_on_official_chat_endpoint(model, endpoint):
+    assert image_capability('deepseek', model, endpoint).supported is True
+    from genesisai.model.providers.catalog import get_provider, image_support_label
+    assert image_support_label(get_provider('deepseek'), model) == '支持图片'
+
+
+@pytest.mark.parametrize('endpoint', [
+    'https://unverified.example/v1', 'http://api.deepseek.com',
+    'https://api.deepseek.com:8443', 'https://api.deepseek.com/anthropic',
+])
+def test_flash_name_does_not_enable_vision_on_unverified_endpoints(endpoint):
+    assert image_capability('deepseek', 'deepseek-v4-flash', endpoint).supported is None
+
+
+def test_deepseek_pro_is_text_only_and_unknown_models_stay_unconfirmed():
+    assert image_capability('deepseek', 'deepseek-v4-pro', 'https://api.deepseek.com').supported is False
+    assert image_capability('deepseek', 'unknown', 'https://api.deepseek.com').supported is None

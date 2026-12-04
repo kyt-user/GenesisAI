@@ -10,6 +10,7 @@ from rich.console import Console
 
 from genesisai.app.terminal_view import CliSnapshot, CliView
 from genesisai.model.config import build_model, load_model_config
+from genesisai.model.capabilities import ImageCapability
 from genesisai.model.settings import load_settings
 from genesisai.model.providers.catalog import PROVIDERS
 from genesisai.app import onboarding
@@ -18,7 +19,9 @@ from genesisai.app.session_picker import choose_session, session_entries
 from genesisai.app.select import is_interactive, select
 from genesisai.app.run_queue import QueueItem, RunQueue
 from genesisai.app.attachments import Attachments
-from genesisai.shared.messages import UserInput
+from genesisai.app.clipboard import read_clipboard
+from genesisai.shared.context_config import ContextConfig
+from genesisai.shared.messages import ImageAttachment, UserInput
 from genesisai.shared.ids import uid
 from genesisai.app.command_input import COMMANDS
 from genesisai.app.job_input_commands import cli_input_text, execute_job_input, is_job_input
@@ -243,6 +246,8 @@ def main(argv=None):
     except (ValueError, OSError) as exc:
         view.render_error(str(exc), title="工作区错误")
         return 2
+    if interactive and is_interactive(console):
+        console.clear()
     if args.auth:
         load_environment(args.env_file, actual_workspace)
         configured = onboarding.run_onboarding(console, directory=args.config_dir)
@@ -293,6 +298,17 @@ def main(argv=None):
             mode = args.permissions or "user"
             staged_skills = {}
             attachments = Attachments()
+
+            def paste_clipboard():
+                config = state.runner.context_budgeter.config if state else ContextConfig()
+                content = read_clipboard(config)
+                if isinstance(content, ImageAttachment):
+                    attachments.add_image(content, config)
+                return content
+
+            view.paste_clipboard = paste_clipboard
+            view.attachment_summary = attachments.summary
+            view.remove_attachment = attachments.remove_last
 
             def restore_environment():
                 for key in environment_from_files:
@@ -484,8 +500,9 @@ def main(argv=None):
                 activate()
                 if request.images:
                     if not state.runtime.supports_images:
+                        capability = getattr(state.runner.model, 'image_capability', ImageCapability())
                         raise ValueError(
-                            "当前模型尚未确认支持图片，请使用 /model 切换；待发附件已保留"
+                            capability.reason + "；请使用 /model 查看或切换模型，待发附件已保留"
                         )
                     config = state.runner.context_budgeter.config
                     if sum(p.storage_bytes for p in request.images) > config.max_pending_image_bytes:
@@ -493,18 +510,43 @@ def main(argv=None):
                 if new:
                     session_logger.record("cli_input", text=text)
                 view.draft = ""
+                draft_pending = images is None and bool(request.images)
+                if draft_pending:
+                    attachments.consume(request.images, reserve=True)
+
+                def finish_draft(*, restore=False):
+                    nonlocal draft_pending
+                    if draft_pending:
+                        draft_pending = False
+                        attachments.finish_submission(request.images, restore=restore)
 
                 def registered(run_id):
-                    if images is None:
-                        attachments.consume(request.images)
+                    finish_draft()
+                    if request.images:
+                        if runs:
+                            runs.emit('image_submitted', {'count': len(request.images)})
+                        else:
+                            view.render_image_receipt(len(request.images))
                     if on_registered:
                         on_registered(run_id)
 
-                # Text remains a first-class input; no separate legacy path.
+                # 纯文字沿用统一输入流程，含图时再携带附件。
                 payload = request if request.images else text
-                return run_and_show(
-                    lambda: state.runner.start(payload, on_registered=registered)
-                )
+                runner = state.runner
+
+                def start():
+                    try:
+                        return runner.start(payload, on_registered=registered)
+                    except BaseException:
+                        finish_draft(restore=True)
+                        raise
+
+                try:
+                    return run_and_show(start)
+                except BaseException:
+                    if not runs or runs.future is None:
+                        finish_draft(restore=True)
+                    raise
 
             if args.session:
                 open_session(args.session, startup=True)
@@ -662,7 +704,10 @@ def main(argv=None):
                     text=text,
                     images=request.images,
                 )
-                console.print(f"已排队 · 第 {len(runs.pending)} 项")
+                if request.images:
+                    view.render_image_receipt(len(request.images), queued=True)
+                else:
+                    console.print(f"已排队 · 第 {len(runs.pending)} 项")
 
             def start_next():
                 draft = view.draft

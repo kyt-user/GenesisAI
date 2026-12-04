@@ -398,6 +398,6 @@ modules = ["genesisai.shared"]
 
 - `shared/messages.py` 定义文字块、图片引用、冻结的附件与用户输入对象。持久化消息只含引用，不内嵌媒体字节；回答仍为文字。
 - `core/media/images.py` 负责受控读取、解码、方向校正、缩放及不可变快照，CLI、`read_image` 与 MCP 复用。图片资产登记为 `sources.kind=image`，沿用现有会话 JSON，不添加历史迁移逻辑。
-- `app/attachments.py` 管理待发附件；入队后像素保持固定，成功登记前保留草稿。`agent` 仅协调运行和图片内容交付，不导入 core 图像库。
-- `model/capabilities.py` 明确绑定端点与模型能力。公共适配器将内部图片引用解析成请求图片；工具文本结果成对返回后，再附带标注工具来源的图片观察消息。此传输消息不作为真实用户指令写入会话。
+- `app/attachments.py` 管理待发附件；提交或入队后移出输入草稿，像素保持固定，登记前失败时恢复。`agent` 仅协调运行和图片内容交付，不导入 core 图像库。
+- `model/capabilities.py` 按实际端点与模型 ID 匹配 models.dev 图片能力；`model_catalog.py` 管理目录更新、缓存与随包快照，未知记录不会被判为不支持。公共适配器将内部图片引用解析成请求图片；工具文本结果成对返回后，再附带标注工具来源的图片观察消息。此传输消息不作为真实用户指令写入会话。
 - `core/prompt` 负责图片预算及历史卸载，保留可重载的引用；`core/state/io_journal.py` 记录载荷摘要。模型层通过注入解析器获取图片，不反向依赖 core。
