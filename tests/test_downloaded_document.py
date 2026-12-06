@@ -41,6 +41,9 @@ def test_download_requires_current_session_and_exact_body(runtime):
 
 
 def test_downloaded_pdf_ocr_runs_through_job(runtime):
+    # 此用例运行真实 OCR 作业，基础服务器安装不要求包含 OCR 附加依赖。
+    for dependency in ('pypdfium2', 'rapidocr', 'onnxruntime'):
+        pytest.importorskip(dependency)
     ref, path = downloaded(runtime)
     from test_scoped_authorizations import invoke
     from test_private_resources import completed

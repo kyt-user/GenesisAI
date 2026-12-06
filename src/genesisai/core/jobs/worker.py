@@ -8,7 +8,7 @@ import sys
 import threading
 import time
 
-from genesisai.core.jobs.storage import LogWriter, Slot, SlotBusy, save
+from genesisai.core.jobs.storage import LogQuotaExceeded, LogWriter, Slot, SlotBusy, save
 from genesisai.core.state.io_journal import IOJournal
 from genesisai.shared.process_tree import owned_process
 from genesisai.shared.run_control import RunControl
@@ -109,11 +109,19 @@ def run_command(payload, root, info, publish, clean, *, authorization=None):
         if not text:
             return
         with lock:
-            writer.write(text)
-            channels[name].write(text)
-            tail.append(text[-128_000:])
-            while len(tail) > 1 and sum(map(len, tail)) > 128_000:
-                tail.pop(0)
+            quota_error = None
+            try:
+                writer.write(text)
+            except LogQuotaExceeded as exc:
+                # 合并日志已保留的前缀也必须进入结果和实时输出使用的分流日志。
+                text, quota_error = exc.written_text, exc
+            if text:
+                channels[name].write(text)
+                tail.append(text[-128_000:])
+                while len(tail) > 1 and sum(map(len, tail)) > 128_000:
+                    tail.pop(0)
+            if quota_error is not None:
+                raise quota_error
 
     def capture(pipe, name):
         output = StreamOutput(clean)

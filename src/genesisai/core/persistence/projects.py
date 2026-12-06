@@ -1,4 +1,4 @@
-"""Stable local project identities and worktree bindings."""
+"""维护稳定的本地项目标识与工作树绑定。"""
 
 import os
 from pathlib import Path
@@ -19,7 +19,6 @@ def repository_anchor(workspace):
                 "-C",
                 str(workspace),
                 "rev-parse",
-                "--path-format=absolute",
                 "--git-common-dir",
             ],
             capture_output=True,
@@ -37,7 +36,8 @@ def repository_anchor(workspace):
     except (OSError, subprocess.TimeoutExpired):
         return canonical(workspace)
     return (
-        canonical(result.stdout.strip())
+        # git -C 的相对输出基于工作区解析，不能使用启动 CLI 时的当前目录。
+        canonical(Path(workspace) / result.stdout.strip())
         if result.returncode == 0
         else canonical(workspace)
     )

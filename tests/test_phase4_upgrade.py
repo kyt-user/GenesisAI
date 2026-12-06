@@ -86,7 +86,9 @@ class TestStreamingRendering:
         assert view._reasoning_active is False
         assert view._streaming is True
         output = stream.getvalue()
-        assert "思考结束" in output
+        # 简洁进度直接转入正文，默认不展开推理内容。
+        assert "答案是" in output
+        assert "分析中" not in output
 
     def test_tool_start_ends_streaming(self):
         view, stream = _view_and_stream()

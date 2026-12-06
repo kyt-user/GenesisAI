@@ -81,10 +81,27 @@ def test_price_followup_can_search_without_magic_words(runtime_env, prompt):
 
 @pytest.mark.parametrize('payload', [None, [], 'oops', {'ok': True, 'error': []}, {'ok': False, 'error': None}, {'ok': False, 'error': 'oops'}])
 def test_invalid_outer_results_are_protocol_errors(runtime_env, monkeypatch, payload):
-    _, runtime = runtime_env
-    monkeypatch.setattr(runtime.executor, 'execute', lambda *a: payload)
-    result = runtime.execute(call('list_files', {'path': '.'}, 'invalid'))
-    assert result['error']['code'] == 'invalid_result'
+    store, runtime = runtime_env
+    checked = []
+
+    def validate_invalid_envelope(invocation, result):
+        # 在真实校验之前注入坏封套，保留执行器及其落账顺序，避免绕过被测校验。
+        assert result['ok'] is True
+        assert store.record.calls[invocation['id']]['state'] == 'started'
+        checked.append(invocation['id'])
+        return runtime._validate_result(invocation, payload)
+
+    monkeypatch.setattr(runtime.executor, 'validate_result', validate_invalid_envelope)
+    invocation = call('discover_tools', {'query': 'list_files', 'activate': False}, 'invalid')
+    result = runtime.execute(invocation)
+    assert result['ok'] is False
+    assert result['error']['code'] == 'invalid_result', result
+    assert result['error']['execution_state'] == 'finished'
+    record = store.record.calls['invalid']
+    assert record['state'] == 'failed' and record['executed'] is True
+    assert record['result'] == result
+    assert runtime.execute(invocation) == result
+    assert checked == ['invalid']
 
 
 def query_provider(runtime):

@@ -20,6 +20,7 @@ from genesisai.core.prompt.context_budgeter import ContextBudgeter
 from genesisai.shared.context_config import ContextConfig
 from genesisai.shared.messages import Response, UserInput, content_text, image_parts, image_tokens
 from genesisai.shared.security import ToolError
+from context_helpers import latest_user_input
 from test_acceptance import call, response
 from test_image_assets import image_runtime
 from test_multimodal_runtime import visual_model
@@ -65,7 +66,7 @@ def test_omitted_reference_read_is_prioritized_over_original_batch(tmp_path):
     attachments = tuple(prepare_image(picture(color=(i, 40, 90)), f'{i}.png', runtime.images.config) for i in range(6))
     requested = {}
     def request_more(messages):
-        user = next(m for m in reversed(messages) if m.role == 'user')
+        user = latest_user_input(messages)
         assert len(image_parts(user.content)) == 2
         remaining = user.metadata['image_projection']
         assert len(remaining) == 4
@@ -140,7 +141,7 @@ def test_combined_text_and_image_projection_recovers_original_slots(tmp_path):
     small = ContextBudgeter(store, PromptComposer(), config={'max_input_tokens': 12000, 'max_images': 2, 'strategy': 'basic'})
     try:
         first = small.prepare(small.build('direct_answer'), [])
-        user = next(m for m in reversed(first) if m.role == 'user')
+        user = latest_user_input(first)
         assert user.metadata['input_projection'] and user.metadata['image_projection']
         store.record.context_checkpoint = {'source_count': 1, 'source_hash': fingerprint(store.record.messages),
                                            'messages': [asdict(user)]}
@@ -148,7 +149,7 @@ def test_combined_text_and_image_projection_recovers_original_slots(tmp_path):
         reopened = Session(store.root, store.id)
         large = ContextBudgeter(reopened, PromptComposer(), config={'max_input_tokens': 100000})
         second = large.prepare(large.build('direct_answer'), [])
-        assert next(m.content for m in reversed(second) if m.role == 'user') == content
+        assert latest_user_input(second).content == content
     finally:
         runtime.close()
 

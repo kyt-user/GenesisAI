@@ -18,6 +18,9 @@ from test_acceptance import FakeModel, call, response
 
 def configure_cli(monkeypatch, model):
     import genesisai.app.cli as cli
+    # 模拟模型也会经过交互凭据检查，显式提供测试值，避免依赖其他用例留下的环境。
+    monkeypatch.setenv('DEEPSEEK_API_KEY', 'offline-steering-fixture')
+    monkeypatch.setattr(cli, 'load_environment', lambda *args: None)
     sink = StringIO()
     console = Console(file=sink, width=160, force_terminal=False)
     view = CliView(console)
@@ -270,6 +273,8 @@ def test_cancel_restored_session_closes_pending_inbox_without_model_credentials(
     def forbidden_credentials(*args, **kwargs):
         pytest.fail('本地取消不能依赖模型或凭据')
     monkeypatch.setattr(cli, 'build_model', forbidden_credentials)
+    monkeypatch.delenv('DEEPSEEK_API_KEY')
+    assert not cli.onboarding.env_key('deepseek')
     commands = iter(['/cancel', '/exit'])
     assert cli.main(['--workspace', str(workspace), '--session', data['id']]) == 0
     final, = persisted_sessions()

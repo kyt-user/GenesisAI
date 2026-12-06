@@ -5,7 +5,12 @@ import pytest
 
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch):
-    def denied(*args, **kwargs):
+    connect = socket.socket.connect
+
+    def denied(connection, address, *args, **kwargs):
+        # Unix socket 仅用于本机作业输入，不属于外网；Linux 的真实 pipe/PTY 测试需要它。
+        if hasattr(socket, 'AF_UNIX') and connection.family == socket.AF_UNIX:
+            return connect(connection, address, *args, **kwargs)
         raise AssertionError('Offline tests must not access network')
     monkeypatch.setattr(socket.socket, 'connect', denied)
 

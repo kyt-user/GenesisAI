@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import queue
 import secrets
+import sys
 import threading
 import time
 
@@ -43,7 +44,13 @@ def interaction(value):
 def create_control(root, session_id, job_id):
     root = Path(root)
     family = 'AF_PIPE' if os.name == 'nt' else 'AF_UNIX'
-    address = r'\\.\pipe\genesisai-' + secrets.token_hex(16) if os.name == 'nt' else str(root / 'control.sock')
+    if os.name == 'nt':
+        address = r'\\.\pipe\genesisai-' + secrets.token_hex(16)
+    elif sys.platform == 'linux':
+        # 使用独立短目录，既避开状态路径长度限制，也保留 Unix socket 的访问权限约束。
+        address = '/tmp/genesisai-' + secrets.token_hex(16) + '/control.sock'
+    else:
+        address = str(root / 'control.sock')
     value = {'family': family, 'address': address, 'key': secrets.token_hex(32),
              'session_id': session_id, 'job_id': job_id}
     save(root / 'control.json', value)
@@ -163,16 +170,26 @@ class InputServer:
         self.fault = None
         self.listener = None
         self.thread = self.writer = None
+        self._control_directory = None
 
     def start(self):
         (self.root / 'inputs').mkdir(exist_ok=True)
-        self.listener = Listener(self.control['address'], family=self.control['family'],
-                                 authkey=bytes.fromhex(self.control['key']))
-        self.writer = threading.Thread(target=self._write_loop, daemon=True)
-        self.thread = threading.Thread(target=self._serve, daemon=True)
-        self.writer.start()
-        self.thread.start()
-        return self
+        if sys.platform == 'linux' and self.control['family'] == 'AF_UNIX':
+            directory = Path(self.control['address']).parent
+            # 不接受预先存在的目录；只有成功独占创建后，才拥有结束时移除它的权限。
+            directory.mkdir(mode=0o700)
+            self._control_directory = directory
+        try:
+            self.listener = Listener(self.control['address'], family=self.control['family'],
+                                     authkey=bytes.fromhex(self.control['key']))
+            self.writer = threading.Thread(target=self._write_loop, daemon=True)
+            self.thread = threading.Thread(target=self._serve, daemon=True)
+            self.writer.start()
+            self.thread.start()
+            return self
+        except BaseException:
+            self.close()
+            raise
 
     def _serve(self):
         while not self.closed.is_set():
@@ -299,8 +316,17 @@ class InputServer:
     def close(self):
         self.closed.set()
         self.queue.put(None)
-        if self.listener is not None:
-            self.listener.close()
-        for thread in (self.thread, self.writer):
-            if thread:
-                thread.join(.2)
+        directory, self._control_directory = self._control_directory, None
+        try:
+            if self.listener is not None:
+                self.listener.close()
+        finally:
+            for thread in (self.thread, self.writer):
+                if thread and thread.ident is not None:
+                    thread.join(.2)
+            if directory is not None:
+                try:
+                    # Listener 已清除自己的 socket；不递归清理，也不删除额外出现的文件。
+                    directory.rmdir()
+                except OSError:
+                    pass

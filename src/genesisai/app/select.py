@@ -7,6 +7,7 @@ Windows 使用 ``msvcrt``，POSIX 使用 ``termios``/``tty``。
 
 from __future__ import annotations
 
+import codecs
 import os
 import sys
 
@@ -56,24 +57,49 @@ def _read_key() -> str:
         if char == "\t":
             return "tab"
         return char
+    import select as _select
+
     fd = sys.stdin.fileno()
     old = termios.tcgetattr(fd)
     try:
-        tty.setraw(fd)
+        # 保留已经到达的后续按键，避免粘贴和连续输入在切换终端模式时丢失。
+        tty.setraw(fd, when=termios.TCSANOW)
         char = os.read(fd, 1)
+        if not char:
+            return "esc"
         if char == b"\x1b":
-            import select as _select
-
+            keys = {
+                b"[A": "up", b"[B": "down", b"[C": "right", b"[D": "left",
+                b"[H": "home", b"[F": "end", b"[1~": "home", b"[4~": "end",
+            }
             sequence = b""
             while True:
                 ready, _, _ = _select.select([fd], [], [], 0.02)
                 if not ready:
                     break
-                sequence += os.read(fd, 1)
-            return {
-                b"[A": "up", b"[B": "down", b"[C": "right", b"[D": "left",
-                b"[H": "home", b"[F": "end", b"[1~": "home", b"[4~": "end",
-            }.get(sequence, "esc")
+                piece = os.read(fd, 1)
+                if not piece:
+                    break
+                sequence += piece
+                if sequence in keys:
+                    return keys[sequence]
+            return "esc"
+        if char[0] >= 0x80:
+            # 一个 UTF-8 字符可能分多次到达；只补齐当前字符，不吞掉下一个按键。
+            decoder = codecs.getincrementaldecoder("utf-8")()
+            try:
+                decoded = decoder.decode(char)
+                while not decoded:
+                    ready, _, _ = _select.select([fd], [], [], 0.1)
+                    if not ready:
+                        return ""
+                    piece = os.read(fd, 1)
+                    if not piece:
+                        return "esc"
+                    decoded = decoder.decode(piece)
+                return decoded
+            except UnicodeDecodeError:
+                return ""
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, old)
     if char in (b"\r", b"\n"):

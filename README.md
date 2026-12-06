@@ -33,6 +33,39 @@ python -m venv .venv
 .venv\Scripts\python.exe -m pip install -e .
 ```
 
+### Linux / WSL / SSH（无桌面）
+
+使用普通用户账号，在 Linux 的仓库副本根目录安装。先确认 `python3 --version` 为 **3.11 或更高**；若系统自带版本较旧，下面的 `python3` 换成已安装的新版解释器，例如 `python3.12`，无需替换系统 Python。
+
+WSL 建议将 Linux 副本和虚拟环境放在 Linux 文件系统中，例如 `~/projects/GenesisAI`。Windows 与 Linux 的虚拟环境不能复用；若两边共用同一个源码目录，将 Linux 环境建在源码目录之外，例如 `$HOME/.venvs/genesisai-linux`，并将本节命令中的 `.venv` 相应替换为该绝对路径，保留 Windows 原有的 `.venv`。这样也避免把 Linux 环境内的依赖识别成项目源码。
+
+```bash
+python3 --version
+python3 -m venv .venv
+.venv/bin/python -m pip install -e .
+.venv/bin/genesis --help
+```
+
+基础 CLI 不需要桌面、Qt、`.[pet]` 或 `.[terminal]`；Linux PTY 使用标准库。办公处理需要时再安装 `.[office]`。桌宠和图片剪贴板需要相应图形会话；仅通过 SSH 连接服务器时，可用 `--image /绝对路径/图片.png` 附加服务器上已有的图片。
+
+首次为服务器账号设置独立状态目录时，可在启动 shell 中使用下列配置；`umask 077` 约束后续新建文件的权限，不改变已有文件权限。以后每次启动均使用相同的 `GENESISAI_HOME`，才能读取同一份历史。
+
+```bash
+umask 077
+export GENESISAI_HOME="$HOME/.genesisai-server"
+mkdir -p "$GENESISAI_HOME"
+.venv/bin/genesis --workspace /绝对路径/待维护项目
+```
+
+按下文“模型配置”准备密钥后，可以通过 SSH 交互操作，也可以执行一次任务后退出：
+
+```bash
+.venv/bin/genesis --workspace /绝对路径/待维护项目 --prompt "检查项目并报告需要维护的事项"
+.venv/bin/genesis --session session_替换为实际会话编号
+```
+
+`--prompt` 在任务完成时返回退出码 `0`，未完成或需要确认时返回 `2` 并保留会话。用 `--session` 重新打开会话后，可处理审批或输入 `/resume` 继续；恢复会话使用原工作目录，无需再次传 `--workspace`。
+
 ### 桌宠（蓝色大肥鱼）
 
 在仓库根目录安装桌宠依赖并启动 Genesis。

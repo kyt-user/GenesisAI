@@ -5,7 +5,10 @@ import sys
 import time
 from types import SimpleNamespace
 
+import pytest
+
 from genesisai.core.jobs.service import JobService
+from genesisai.shared.run_control import RunControl
 
 
 def store(root):
@@ -90,3 +93,34 @@ def test_explicit_log_quota_is_a_visible_failure_and_preserves_output(tmp_path):
     assert result["status"] == "resource_exhausted"
     assert "配额" in result["error"]
     assert "before" in jobs.output(job)["text"]
+
+
+@pytest.mark.parametrize('stream', ['stdout', 'stderr'])
+@pytest.mark.parametrize(('quota', 'output', 'expected'), [
+    (2000, 'before:' + 'x' * 3000, 'before:' + 'x' * 1993),
+    (6, '中🙂AB', '中'),
+    (8, '中🙂AB', '中🙂A'),
+])
+def test_log_quota_prefix_reaches_result_and_live_output(tmp_path, stream, quota, output, expected):
+    jobs = JobService(store(tmp_path), str)
+    jobs.settings.parent.mkdir(parents=True)
+    jobs.settings.write_text(json.dumps({"log_max_bytes": quota}), encoding="utf-8")
+    # 单次写入保证配额检查面对完整超额块，避免测试依赖管道如何合并多次输出。
+    descriptor = 1 if stream == 'stdout' else 2
+    command = f'import os; os.write({descriptor}, ' + repr(output.encode('utf-8')) + ')'
+    job = jobs.start([sys.executable, "-u", "-c", command], tmp_path)["job_id"]
+    events = []
+    control = RunControl(lambda event, detail: events.append((event, detail)))
+    result = control.execute(lambda: jobs.wait(job, 5, emit_output=True))
+    assert result["status"] == "resource_exhausted"
+    assert "配额" in result["error"]
+    combined = jobs.output(job)
+    separated = jobs.result(job)
+    assert combined['text'] == separated[stream] == expected
+    other_stream = 'stderr' if stream == 'stdout' else 'stdout'
+    assert separated[other_stream] == ''
+    assert combined['output_bytes'] == separated['output_refs'][stream]['size'] == len(expected.encode('utf-8'))
+    assert result['log_bytes'] == len(expected.encode('utf-8')) <= quota
+    delivered = [detail for event, detail in events if event == 'command_output']
+    assert ''.join(detail['text'] for detail in delivered) == expected
+    assert all(detail['stream'] == stream and detail['job_id'] == job for detail in delivered)

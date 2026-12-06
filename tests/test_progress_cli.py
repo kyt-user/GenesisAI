@@ -17,6 +17,9 @@ from session_helpers import persisted_sessions
 @pytest.mark.parametrize('expand_thinking', [False, True])
 def test_running_display_commands_do_not_queue_tasks_or_call_model(tmp_path, monkeypatch, expand_thinking):
     import genesisai.app.cli as cli
+    # 本用例只验证运行时展示，凭据和环境文件不依赖宿主或其他测试。
+    monkeypatch.setenv('DEEPSEEK_API_KEY', 'offline-progress-fixture')
+    monkeypatch.setattr(cli, 'load_environment', lambda *args: None)
 
     sink = StringIO()
     console = Console(file=sink, width=110, force_terminal=False)

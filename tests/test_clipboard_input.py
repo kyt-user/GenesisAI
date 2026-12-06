@@ -15,6 +15,7 @@ from genesisai.core.media.images import prepare_image
 from genesisai.shared.context_config import ContextConfig
 from genesisai.shared.messages import Response, content_text, image_parts
 from genesisai.shared.paths import application_home
+from context_helpers import latest_user_input
 from session_helpers import persisted_sessions
 from test_multimodal_runtime import visual_model
 
@@ -53,7 +54,7 @@ def test_pasted_image_reaches_model_and_is_consumed_after_registration(tmp_path,
     monkeypatch.setattr(cli.CliView, 'prompt', prompt)
     assert cli.main(['--workspace', str(tmp_path)]) == 0
     assert len(model.contexts) == 1
-    message = model.contexts[0][-1]
+    message = latest_user_input(model.contexts[0])
     part, = image_parts(message.content)
     assert model.image_resolver(part) == 'data:image/png;base64,' + base64.b64encode(image.data).decode()
     if text:
@@ -108,7 +109,10 @@ def test_model_activation_failure_retains_pasted_image_and_text_for_retry(tmp_pa
     assert cli.main(['--workspace', str(tmp_path)]) == 0
     assert len(attempts) == 2
     assert len(model.contexts) == 1
-    assert len(image_parts(model.contexts[0][-1].content)) == 1
+    message = latest_user_input(model.contexts[0])
+    assert content_text(message.content) == 'inspect screenshot'
+    part, = image_parts(message.content)
+    assert model.image_resolver(part) == 'data:image/png;base64,' + base64.b64encode(image.data).decode()
 
 
 def test_new_session_clears_unsent_clipboard_draft(tmp_path, monkeypatch):
@@ -209,7 +213,9 @@ def test_running_clipboard_image_is_frozen_in_queue_while_new_draft_remains(tmp_
         release.set()
     assert len(model.contexts) == 2
     assert receipts == [(1, True), (1, False)]
-    part, = image_parts(model.contexts[-1][-1].content)
+    message = latest_user_input(model.contexts[-1])
+    assert content_text(message.content) == 'describe queued screenshot'
+    part, = image_parts(message.content)
     assert model.image_resolver(part) == 'data:image/png;base64,' + base64.b64encode(first_image.data).decode()
 
 

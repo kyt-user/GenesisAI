@@ -115,6 +115,7 @@ def test_followup_reuses_previous_answer_and_web_tools(tmp_path):
         message.content
         for message in model.contexts[0]
         if message.role in {"user", "assistant"} and message.content is not None
+        and not (message.metadata or {}).get('context_source')
     ][-3:] == [
         "苹果发布会有什么产品",
         "Apple Watch 已发布",
@@ -212,7 +213,9 @@ def test_session_restore_keeps_messages_for_followup(tmp_path):
     result = Runner(model, restored).start("继续解释它")
 
     assert result["status"] == "completed"
-    assert [message.content for message in model.contexts[0] if message.role in {"user", "assistant"}][-3:] == [
+    assert [message.content for message in model.contexts[0]
+            if message.role in {"user", "assistant"}
+            and not (message.metadata or {}).get('context_source')][-3:] == [
         "原问题",
         "原回答",
         "继续解释它",

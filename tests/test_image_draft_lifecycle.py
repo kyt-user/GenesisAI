@@ -1,5 +1,6 @@
 """图片草稿在登记前移出输入区，仅在登记失败时恢复。"""
 
+import base64
 import io
 from concurrent.futures import wait
 from threading import Event, current_thread, main_thread
@@ -13,6 +14,7 @@ from genesisai.app.attachments import Attachments
 from genesisai.app.terminal_view import CliView
 from genesisai.shared.context_config import ContextConfig
 from genesisai.shared.messages import Response, content_text, image_parts
+from context_helpers import latest_user_input
 from test_clipboard_input import picture
 from test_multimodal_runtime import visual_model
 
@@ -90,8 +92,10 @@ def test_async_submission_preserves_new_draft_and_restores_only_unregistered_ima
         release.set()
     assert receipts == [(1, False)]
     assert len(model.contexts) == 1
-    assert len(image_parts(model.contexts[0][-1].content)) == 1
-    assert '[Image #' not in content_text(model.contexts[0][-1].content)
+    message = latest_user_input(model.contexts[0])
+    part, = image_parts(message.content)
+    assert base64.b64decode(model.image_resolver(part).split(',', 1)[1]) == sent.data
+    assert '[Image #' not in content_text(message.content)
 
 
 def test_pending_registration_does_not_attach_same_image_to_next_queue_item(
@@ -143,7 +147,9 @@ def test_pending_registration_does_not_attach_same_image_to_next_queue_item(
     assert len(starts) == 2
     assert starts[0].images == (image,)
     assert starts[1] == 'followup text only'
-    assert not image_parts(model.contexts[-1][-1].content)
+    message = latest_user_input(model.contexts[-1])
+    assert content_text(message.content) == 'followup text only'
+    assert not image_parts(message.content)
 
 
 def test_preparing_worker_failure_returns_image_to_input(tmp_path, monkeypatch, interactive_cli):
