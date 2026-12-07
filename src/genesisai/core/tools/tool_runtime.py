@@ -253,11 +253,11 @@ class ToolRuntime:
             self.context.hosted_providers = True
 
     def completion_issue(self):
-        """Check host-owned acceptance facts before delivering a completed task."""
+        """按当前任务的实际证据验收；只读限制写入，不免除计划完成要求。"""
         state = self.store.record.run_runtime
         if state.get("pending_execution_jobs"):
             return "仍有未收取或结果未知的作业，请用 read_job 等待并核对：" + ", ".join(state["pending_execution_jobs"])
-        if state.get("constraints", {}).get("read_only") or not state.get("execution_requested"):
+        if not state.get("execution_requested"):
             return None
         issue = self.tasks.completion_issue()
         if issue:
@@ -275,7 +275,7 @@ class ToolRuntime:
         elif not self.tasks.has_execution_evidence() and not any(item.get("ok") and item.get("tool") not in {"plan", "discover_tools", "search_skills", "use_skill", "inspect_capabilities"}
                      and not (item.get("tool") in self.registry and self.registry.get(item["tool"]).spec.completion_field)
                      for item in state.get("tool_activity", [])):
-            return "实际执行任务尚无工具事实。请先检查或执行；若无需修改，应取得当前项目状态支持该结论。"
+            return "实际执行任务尚无工具事实。请先读取、检查或执行；无需修改时，用相关资料或当前状态支持结论。"
         return None
 
     def definitions(self, *, names=None) -> list[dict]:

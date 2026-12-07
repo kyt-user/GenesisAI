@@ -1,7 +1,54 @@
 """Validate the current typed session boundary."""
 
+import math
 import re
 from genesisai.shared.messages import validate_content, image_parts
+
+
+def _validate_history_recall(recall):
+    """核实状态只保存引用和读取区间，损坏的范围不能成为回答依据。"""
+    required = {'required', 'query', 'generation', 'visible_evidence', 'read_evidence',
+                'search_refs', 'snapshot', 'search_attempts', 'stagnant_attempts', 'repair_attempts', 'exhausted'}
+    if not isinstance(recall, dict) or set(recall) != required:
+        raise ValueError('历史核实状态字段无效')
+    if any(type(recall[key]) is not bool for key in ('required', 'exhausted')) or not isinstance(recall['query'], str):
+        raise ValueError('历史核实目标无效')
+    if recall['snapshot'] is not None and (type(recall['snapshot']) is not int or recall['snapshot'] < 0):
+        raise ValueError('历史检索快照无效')
+    for key in ('generation', 'search_attempts', 'stagnant_attempts', 'repair_attempts'):
+        if type(recall[key]) is not int or recall[key] < 0:
+            raise ValueError('历史核实计数无效')
+    if not isinstance(recall['search_refs'], list) or any(
+        not isinstance(ref, str) or not re.fullmatch(r'event_[a-f0-9]{16}', ref) for ref in recall['search_refs']
+    ):
+        raise ValueError('历史搜索引用无效')
+    for key in ('visible_evidence', 'read_evidence'):
+        if not isinstance(recall[key], list):
+            raise ValueError('历史读取证据必须为列表')
+        for item in recall[key]:
+            if not isinstance(item, dict) or not isinstance(item.get('ref'), str) or not re.fullmatch(r'event_[a-f0-9]{16}', item['ref']):
+                raise ValueError('历史原文引用无效')
+            if item.get('view') not in {'record', 'content', 'conversation', 'visible'}:
+                raise ValueError('历史读取视图无效')
+            if any(type(item.get(name)) is not int or item[name] < 0 for name in ('offset', 'end_offset', 'total_chars')):
+                raise ValueError('历史读取区间无效')
+            if not item['offset'] < item['end_offset'] <= item['total_chars']:
+                raise ValueError('历史读取区间超出原文')
+            if 'generation' in item and (type(item['generation']) is not int or item['generation'] < 0):
+                raise ValueError('历史证据所属核实代次无效')
+            if key == 'read_evidence' and not {'session_id', 'seq', 'run_id', 'created'} <= set(item):
+                raise ValueError('历史读取证据缺少所属记录')
+            if 'session_id' in item and (not isinstance(item['session_id'], str) or not re.fullmatch(r'session_[a-f0-9]{16}', item['session_id'])):
+                raise ValueError('历史证据所属会话无效')
+            if 'seq' in item and (type(item['seq']) is not int or item['seq'] < 1):
+                raise ValueError('历史证据序号无效')
+            if 'run_id' in item and item['run_id'] is not None and (not isinstance(item['run_id'], str) or not re.fullmatch(r'run_[a-f0-9]{16}', item['run_id'])):
+                raise ValueError('历史证据所属运行无效')
+            if 'created' in item and (type(item['created']) not in (int, float) or not math.isfinite(item['created'])):
+                raise ValueError('历史证据时间无效')
+            for name in ('role', 'excerpt'):
+                if name in item and not isinstance(item[name], str):
+                    raise ValueError('历史证据说明无效')
 
 
 def validate_record(data, expected_id=None):
@@ -154,6 +201,8 @@ def validate_record(data, expected_id=None):
            for name, stage in tool_runtime['active_skills'].items()):
         raise ValueError("会话字段 active_skills 无效")
     run_runtime = data["run_runtime"]
+    if 'history_recall' in run_runtime:
+        _validate_history_recall(run_runtime['history_recall'])
     required_runtime = {
         "profile",
         "phase",

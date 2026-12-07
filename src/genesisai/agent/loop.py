@@ -19,6 +19,7 @@ from genesisai.shared.retry_policy import RetryPolicy
 from genesisai.shared.request_timeouts import RequestTimeouts
 from genesisai.agent.evidence import EvidenceBundle
 from genesisai.agent.recovery import RecoveryMixin, SOURCE_REF
+from genesisai.agent.recall import RecallMixin
 from genesisai.agent.steering import SteeringMixin
 from genesisai.agent.state_machine import RunStateMachine, StateTransitionError
 from genesisai.shared.budgets import (
@@ -37,7 +38,7 @@ class ContextLimitError(ValueError):
     """当前与上一轮必要上下文无法安全放入模型请求。"""
 
 
-class Runner(SteeringMixin, RecoveryMixin):
+class Runner(SteeringMixin, RecoveryMixin, RecallMixin):
     """可持久化的单智能体 ReAct 循环。
 
     研究和完成策略由独立确定性模块约束；
@@ -270,28 +271,26 @@ class Runner(SteeringMixin, RecoveryMixin):
         except (OSError, ValueError) as exc:
             self.run_logger.error("project_index_failed", exc)
         route = self.prompt.route(text, active_task, previous_runtime)
-        continuation = route["development_continuation"]
+        continuation = route["task_continuation"]
         profile = route["profile"]
         d.run_runtime = initial_run_runtime(profile)
         d.run_runtime.update(route)
         protocols = route["protocols"]
         if continuation:
-            inherited = previous_runtime.get("protocols") or []
-            protocols = list(dict.fromkeys([*inherited, *protocols, "coding"]))
             d.run_runtime["pending_intent"] = {
-                "kind": "continue_development",
+                "kind": "continue_task",
                 "task_id": active_task["id"],
                 "objective": active_task["objective"],
                 "task_status": active_task["status"],
                 "current_phase": active_task["status"],
                 "default_plan_confirmed": self.prompt.accepts_default_plan(text),
                 "next_action": (
-                    "write_plan_and_implement"
+                    "prepare_plan_and_execute"
                     if not active_task.get("plan_ready")
                     else (
-                        "verify_changes"
+                        "verify_results"
                         if active_task["status"] == "needs_verification"
-                        else "implement_next_step"
+                        else "execute_next_step"
                     )
                 ),
                 "awaiting_confirmation": False,
@@ -345,6 +344,7 @@ class Runner(SteeringMixin, RecoveryMixin):
         d.messages.append(dict(role="user", content=content))
         self.store.record = d
         d = self.store.record
+        self._start_history_recall(text)
         try:
             self.store.commit()
         except BaseException:
@@ -372,8 +372,6 @@ class Runner(SteeringMixin, RecoveryMixin):
                         verification_succeeded=task['verification_passed'], verification_required=task['verification_required'],
                         change_revision=task['change_revision'], verified_revision=task['verification_revision'],
                         changed_files=dict(task['changed_files']))
-                    if d.run_runtime['constraints'].get('read_only'):
-                        d.run_runtime['execution_requested'] = False
                     d.run_runtime["project_task_id"] = task["id"]
                     d.run_runtime["project_task_status"] = task["status"]
                 except Exception as exc:
@@ -413,6 +411,7 @@ class Runner(SteeringMixin, RecoveryMixin):
     def context(self, *, recovery=False, final=False, tools=None):
         """构建当前轮次的模型上下文。"""
         try:
+            self._capture_visible_history(self.context_budgeter.working_messages())
             if tools is None:
                 tools = self.runtime.definitions()
             self.store.record.run_runtime["capabilities"] = {
@@ -441,9 +440,10 @@ class Runner(SteeringMixin, RecoveryMixin):
                 "executed": executed,
             }
         )
-        d.messages.append(
-            dict(role="tool", tool_call_id=call["id"], content=self.runtime.model_content(call, result))
-        )
+        delivered_content = self.runtime.model_content(call, result)
+        d.messages.append(dict(role="tool", tool_call_id=call["id"], content=delivered_content))
+        if not superseded:
+            self._observe_history_result(call, delivered_content)
         if not superseded:
             d.failures = 0 if result["ok"] else d.failures + 1
             if not ProgressTracker(d.run_runtime).observe(call, result):
@@ -686,6 +686,8 @@ class Runner(SteeringMixin, RecoveryMixin):
                     if outcome is not None:
                         return outcome
                     continue
+                if self._recall_state()['exhausted']:
+                    return self.stop('partial', self._history_gap_message(), 'history_evidence_gap')
                 proposal = state.pop("completion_candidate", None)
                 if proposal:
                     outcome = self._finish_answer(proposal)
@@ -788,6 +790,10 @@ class Runner(SteeringMixin, RecoveryMixin):
 
     def _emit_assistant_progress(self, text, calls):
         """交付合法工具批次附带的过程说明，不将其视为最终验收结果。"""
+        for call in calls:
+            self._activate_history_call(call)
+        if self._recall_state()['required']:
+            return
         if (not text or text.lstrip().startswith('[[PARTIAL]]') or self._serialized_tool_markup(text)
                 or not self._answer_refs_valid(text) or self._unsupported_price_claims(text)):
             return
@@ -800,6 +806,10 @@ class Runner(SteeringMixin, RecoveryMixin):
         d = self.store.record
         state = d.run_runtime
         self.on_event('answer_validation', {**getattr(self, '_model_event_details', {}), 'status': 'started'})
+        history_issue = self._history_answer_issue(answer_text)
+        if history_issue:
+            return self._repair_history_answer(history_issue, terminal=terminal,
+                                               partial=answer_text.lstrip().startswith('[[PARTIAL]]'))
         self.store.refresh_local_files()
         if terminal:
             # Exhausted recovery budgets must not deliver unchecked drafts or
@@ -816,6 +826,10 @@ class Runner(SteeringMixin, RecoveryMixin):
             if not self._answer_refs_valid(answer_text) or self._unsupported_price_claims(answer_text):
                 answer_text = self._evidence_fallback('输出恢复已到上限，未能形成通过校验的完整回答。')
             answer_text = '[[PARTIAL]] ' + answer_text.lstrip().removeprefix('[[PARTIAL]]').strip()
+            # 裁剪或替换可能移除历史引用；硬预算结束时只能交付重新核实过的正文或缺口。
+            history_issue = self._history_answer_issue(answer_text)
+            if history_issue:
+                return self._repair_history_answer(history_issue, terminal=True, partial=True)
         if self._serialized_tool_markup(answer_text):
             return self._recover_serialized_tool_output()
         # 使用项目验证器；未注册时由模型按风险选择验证方法。

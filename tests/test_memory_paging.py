@@ -132,3 +132,58 @@ def test_latest_page_is_delivered_even_when_larger_than_history_allowance(runtim
         'max_input_tokens': 100000, 'history_tokens': 1000, 'strategy': 'basic'})
     again = resumed.prepare(resumed.build('direct_answer'), [])
     assert json.loads(next(m.content for m in reversed(again) if m.role == 'tool'))['data'] == result['data']
+
+
+def test_history_tools_deliver_evidence_only_after_original_read(runtime):
+    """检索片段不是证据；实际工具消息完整保留已交付原文的范围。"""
+    ref = user_source(runtime, '召回验收的原始参数为 317。')
+    search = call('memory_search', {'corpus': 'history', 'session_id': runtime.store.id}, 'locate_history')
+    result = runtime.execute(search)
+    assert result['ok'], result
+    hit = result['data']['matches'][0]
+    assert hit['ref'] == ref and hit['session_id'] == runtime.store.id
+    assert 'history_evidence' not in result['data']
+    read = call('memory_read', {'ref': ref, 'view': 'conversation', 'before': 0, 'after': 0}, 'read_history')
+    result = runtime.execute(read)
+    assert result['ok'], result
+    data = json.loads(runtime.model_content(read, result))['data']
+    assert data == result['data']
+    assert data['history_evidence'][0]['ref'] == ref
+    assert data['history_evidence'][0]['view'] == 'record'
+    assert json.loads(data['records'][0]['text'])['content'] == '召回验收的原始参数为 317。'
+    assert ContextBudgeter.request_tokens([Message('tool', runtime.model_content(read, result), tool_call_id=read['id'])], []) <= runtime.context_budgeter.read_page_tokens()
+
+
+def test_history_tool_rejects_date_filter_on_unrelated_corpus(runtime):
+    """无关语料不能静默接受日期筛选，错误通过正式工具接口返回。"""
+    search = call('memory_search', {'query': '参数', 'corpus': 'code',
+                                  'start_time': '2026-12-06T00:00:00+08:00'}, 'invalid_history_filter')
+    result = runtime.execute(search)
+    assert not result['ok']
+    assert 'history' in result['error']['message']
+
+
+@pytest.mark.parametrize('corpus', ['history', 'all'])
+def test_history_tool_snapshot_excludes_own_call_and_reuses_recall_boundary(runtime, corpus):
+    """首次水位位于当前调用之前，后续改词不能搜到自己的检索输出。"""
+    store = runtime.store
+    ref = user_source(runtime, 'needle 原始参数仍属于当前长任务。')
+    search = call('memory_search', {'corpus': corpus, 'query': 'needle'}, 'capture_history')
+    store.record.messages.append({'role': 'assistant', 'content': None, 'tool_calls': [search]})
+    store.commit()
+    call_ref = store.history_projection()[-1]['metadata']['history_ref']
+    first = runtime.execute(search)
+    assert first['ok'], first
+    data = first['data']
+    assert [item['ref'] for item in data['matches']] == [ref]
+    assert data['snapshot'] < store.database.rows('SELECT rowid AS position FROM events WHERE id=?', (call_ref,))[0]['position']
+    store.record.messages.append({'role': 'tool', 'tool_call_id': search['id'], 'content': json.dumps(first)})
+    store.commit()
+    store.record.run_runtime['history_recall']['snapshot'] = data['snapshot']
+    again = runtime.execute(call('memory_search', {'corpus': corpus, 'query': '原始参数'}, 'recall_again'))
+    assert again['ok'], again
+    assert again['data']['snapshot'] == data['snapshot']
+    assert [item['ref'] for item in again['data']['matches']] == [ref]
+    rejected = runtime.execute(call('memory_search', {'corpus': corpus, 'query': 'needle',
+                                                    'snapshot': data['snapshot'] + 1}, 'changed_snapshot'))
+    assert not rejected['ok']

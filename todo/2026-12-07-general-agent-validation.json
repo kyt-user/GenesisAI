@@ -1,0 +1,176 @@
+{
+  "date": "2026-12-07",
+  "status": "first_stage_implemented_and_validated",
+  "positioning": "以编程与工具执行为核心能力、围绕用户目标交付结果的通用任务智能体，能力按实际需求扩展。",
+  "environment": {
+    "os": "Windows",
+    "python": "3.11.9",
+    "pytest_basetemp": "temp/ga-final-1207-b",
+    "matlab_command_detected_on_path": false
+  },
+  "final_run": {
+    "path": "temp/general-agent-final-verified.xml",
+    "sha256": "1dd8940b657f30c5e8de869f93e10bed378cca73f26943dded35ee93a38e52f8",
+    "counts": {
+      "passed": 658,
+      "failed": 0,
+      "error": 0,
+      "skipped": 0
+    },
+    "files": 39,
+    "seconds": 467.881,
+    "failed_cases": []
+  },
+  "earlier_runs": [
+    {
+      "path": "temp/general-agent-final.xml",
+      "sha256": "6cdd7621674f057dcdb0d886f763976a2d07d14fa3d4e8e412e7b946f724ce49",
+      "counts": {
+        "passed": 604,
+        "failed": 6,
+        "error": 0,
+        "skipped": 0
+      },
+      "files": 38,
+      "seconds": 449.242,
+      "failed_cases": [
+        "tests.test_steering_safety::test_steering_received_before_submission_dispatch_withdraws_unstarted_call",
+        "tests.test_persistent_task_progress::test_runner_continues_past_old_round_and_tool_budgets",
+        "tests.test_persistent_task_progress::test_truncated_tool_arguments_are_not_executed_and_tools_remain_available",
+        "tests.test_tool_runtime::test_file_agent_gets_full_tool_set_and_reads",
+        "tests.test_tool_runtime::test_permission_switch_does_not_unfreeze_prepared_call",
+        "tests.test_tool_runtime::test_disabled_tool_cannot_execute_after_confirmation"
+      ]
+    },
+    {
+      "path": "temp/general-data-final.xml",
+      "sha256": "6c5eaf06257e0c9b6e32203ac5a7e721b209de049d09df62912d40bcd7db537c",
+      "counts": {
+        "passed": 0,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0
+      },
+      "files": 1,
+      "seconds": 10.119,
+      "failed_cases": [
+        "tests.test_general_task_acceptance::test_python_csv_cleaning_runs_and_checks_real_outputs_without_project_test"
+      ]
+    },
+    {
+      "path": "temp/general-data-product-final.xml",
+      "sha256": "dfadd36f1f5a9d89ba199964bccbe4805ee1f63a809c5e2ff6cdbe362458d0fe",
+      "counts": {
+        "passed": 56,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0
+      },
+      "files": 5,
+      "seconds": 83.697,
+      "failed_cases": []
+    },
+    {
+      "path": "temp/general-routing-permission-final.xml",
+      "sha256": "646ae7c5c93ce6b3342ee4e30436b97e6f9ca71d85e6b22a455b46189548d5ff",
+      "counts": {
+        "passed": 82,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0
+      },
+      "files": 4,
+      "seconds": 67.017,
+      "failed_cases": []
+    },
+    {
+      "path": "temp/general-routing-source-final.xml",
+      "sha256": "b6cc8c55031b0fabe8e8f3c7f33444c53e177e39f6affbf8d8ae29ac75fba938",
+      "counts": {
+        "passed": 102,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0
+      },
+      "files": 4,
+      "seconds": 83.967,
+      "failed_cases": []
+    },
+    {
+      "path": "temp/general-runtime-final.xml",
+      "sha256": "16406f4300c87e42d2e5a9704913f47da804ec393f92a9b8f854de6f494ef497",
+      "counts": {
+        "passed": 84,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0
+      },
+      "files": 6,
+      "seconds": 118.759,
+      "failed_cases": []
+    }
+  ],
+  "counting_note": "最终658项为同一次39文件零失败运行；专项和前次运行重叠，不累加，也不与上一轮历史召回480项累加。",
+  "programmatic_statistics": {
+    "workspace": "temp\\ga-final-1207-b\\test_python_csv_cleaning_runs_0\\workspace",
+    "model_control": "offline_scripted_responses",
+    "real_program_execution": true,
+    "verification_label": null,
+    "no_project_test_required": true,
+    "input_rows": 5,
+    "report": {
+      "accepted": 3,
+      "rejected": 2,
+      "total": "35.00"
+    },
+    "summary_rows": [
+      {
+        "region": "华东",
+        "total": "15.00"
+      },
+      {
+        "region": "华北",
+        "total": "20.00"
+      }
+    ],
+    "input_unchanged_checked_by_test": true,
+    "outputs_read_back_by_tool": true,
+    "files": {
+      "orders.csv": {
+        "path": "temp\\ga-final-1207-b\\test_python_csv_cleaning_runs_0\\workspace\\orders.csv",
+        "sha256": "5f9fb4334560f4d67ad006fde7054838f2981bf2291709194bf3ee8518eb9272"
+      },
+      "summarize.py": {
+        "path": "temp\\ga-final-1207-b\\test_python_csv_cleaning_runs_0\\workspace\\summarize.py",
+        "sha256": "bda0163f55e6da28394c6c38d55e2a7f353465bccd83f13b7b2575385cbd32f9"
+      },
+      "summary.csv": {
+        "path": "temp\\ga-final-1207-b\\test_python_csv_cleaning_runs_0\\workspace\\summary.csv",
+        "sha256": "b57be8f772e022793f87c8880357d7260288d73089eca99013b328cf47b6c021"
+      },
+      "report.json": {
+        "path": "temp\\ga-final-1207-b\\test_python_csv_cleaning_runs_0\\workspace\\report.json",
+        "sha256": "441770d1af2fdf292cc14fc3c21edc42bf3c996d7f7c26b804dd2e99423f0abe"
+      }
+    }
+  },
+  "checks": {
+    "prompt_combinations_parsed": 18,
+    "import_linter": {
+      "kept": 2,
+      "broken": 0
+    },
+    "git_diff_check": "passed"
+  },
+  "boundaries": {
+    "paid_model_calls": 0,
+    "matlab_executed": false,
+    "all_domains_or_languages_validated": false,
+    "notes": [
+      "测试中模型决策受控，工具、程序、作业、文件与账本实际执行。",
+      "路由为任务启动入口，覆盖已测试的表达，不是完整自然语言理解证明。",
+      "任务事实和验收节点不自动证明所有领域的语义正确性。",
+      "未增加桌面控制或保证未安装的解释器可运行。"
+    ]
+  }
+}

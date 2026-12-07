@@ -590,7 +590,7 @@ def test_recall_of_older_named_field_can_read_original_event(runtime_env):
                                  if message.role == 'tool' and message.tool_call_id == 'recall_title'))
         assert result['ok']
         assert "HTTP Semantics" in result["data"]["text"]
-        return Response(content='标题是 HTTP Semantics。')
+        return Response(content=f'标题是 HTTP Semantics。[{original}]')
     runner.model = FakeModel(
         Response(tool_calls=[tool_call("memory_read", {"ref": original}, "recall_title")]),
         answer,
@@ -598,7 +598,7 @@ def test_recall_of_older_named_field_can_read_original_event(runtime_env):
     result = runner.start('再说一下刚才查到的标准标题')
     assert result['status'] == 'completed' and 'HTTP Semantics' in result['answer']
     assert len(runner.model.contexts) == 2
-    assert {"memory_search", "memory_read", "read_image"} <= {tool["function"]["name"] for tool in runner.model.tools[0]}
+    assert {"memory_search", "memory_read"} <= {tool["function"]["name"] for tool in runner.model.tools[0]}
     assert [item["tool"] for item in store.record.run_runtime["tool_activity"]] == ["memory_read"]
 
 

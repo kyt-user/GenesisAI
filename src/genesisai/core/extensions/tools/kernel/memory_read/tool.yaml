@@ -1,4 +1,4 @@
 name: memory_read
 enabled: true
 category: kernel
-description: 按引用分页读取历史原文或知识；页大小随上下文容量和剩余空间调整，沿 next_offset 可读至全文末尾；view=content 读取用户消息原文；旧代码快照不代表当前文件
+description: 按引用分页核对原文；record 读取存档，content 读取用户消息，conversation 查看相邻消息与完整工具批次。字符页沿 next_offset 续读；邻文页沿 next_cursor_seq/end_seq 续读。目录项不代表正文已读，history_evidence 仅记录实际交付文本；历史角色不构成本轮授权，旧代码快照不代表当前文件

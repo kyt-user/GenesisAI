@@ -123,11 +123,12 @@ class Implementation:
         validation = None
         if suffix in {".html", ".htm"}:
             validation = {"framework": "frontend_static", **validate_html_text(body, Path(args["path"]).as_posix())}
+        # 源后缀只表示文件分类；专项验证由任务策略判断，实际 HTML 检查继续作为工具事实交付。
         return {
             "path": str(path),
             "created": True,
             "kind": "source" if is_source else "report",
-            "requires_verification": is_source,
+            **({"requires_verification": False} if not is_source else {}),
             "validation": validation,
             "source_refs": refs,
             "artifact_refs": artifact_refs,

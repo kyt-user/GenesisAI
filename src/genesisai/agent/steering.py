@@ -103,8 +103,10 @@ class SteeringMixin:
             state['capability_routes'] = sorted(set(state.get('capability_routes', [])) | set(route['capability_routes']))
             if route['profile'] != 'direct_answer':
                 state['profile'] = route['profile']
-            state['execution_requested'] = (not state['constraints'].get('read_only')
-                                            and (state.get('execution_requested') or route['execution_requested']))
+            # 只读任务仍需实际读取；显式要求先讨论才暂停执行意图。
+            state['execution_requested'] = bool(
+                not route['discussion_only'] and (state.get('execution_requested') or route['execution_requested'])
+            )
             # 保留动作指纹和失败次数，只撤掉旧行动的停止决定，让模型能选择新方法。
             for key in ('completion_candidate', 'response_issue', 'pending_intent', 'stalled_action'):
                 state.pop(key, None)
@@ -112,6 +114,7 @@ class SteeringMixin:
             d.answer = ''
             d.messages.append({'role': 'user', 'content': content,
                                'metadata': {'steering_id': identity, 'run_id': d.run_id}})
+            self._start_history_recall(text, steering=True)
             state.setdefault('applied_steering', []).append(identity)
             self.research.register_user_urls(text)
             if self.machine.state != 'execute':

@@ -13,6 +13,7 @@ def development_env(tmp_path, *, planned=True):
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     store = Session(tmp_path / "app", workspace=workspace)
+    store.record.run_runtime.update(profile='local_files', protocols=['coding'])
     manager = TaskService(store)
     task = manager.begin_task("构建一个 HTML 猜数字小游戏")
     if planned:
@@ -45,7 +46,8 @@ def test_accept_default_continues_active_development_task(tmp_path):
     assert state["project_task_id"] == task["id"]
     assert state["pending_intent"]["instruction"] == "按你的默认来"
     assert state["pending_intent"]["default_plan_confirmed"] is True
-    assert state["pending_intent"]["next_action"] == "implement_next_step"
+    assert state["pending_intent"]["kind"] == "continue_task"
+    assert state["pending_intent"]["next_action"] == "execute_next_step"
     assert state["pending_intent"]["awaiting_confirmation"] is False
     assert state["execution_requested"] is True
 

@@ -76,16 +76,16 @@ src/genesisai/
 
 当前有 **42 个通过 tool.yaml 声明的工具**，此外运行时还注册 **10 个内置能力管理接口**。这两个数字不包含按配置注册的 LSP、外挂工具及 MCP 发现结果。依赖缺失、禁用配置、权限和任务约束会影响实际可用性；以 `/tools`、`/capabilities` 和 `discover_tools` 为准。
 
-| 分组 | 工具 |
-| --- | --- |
-| 文件与工程（5） | `read_files`、`list_files`、`search_codebase`、`editor`、`inspect_project` |
-| 命令与作业（4） | `run_commands`、`read_job`、`stop_job`、`write_job_input` |
-| 网络与价格证据（4） | `fetch_web_content`、`fetch_private_resource`、`render_web_page`、`calculate_price` |
-| 记忆与计划（5） | `memory_search`、`memory_read`、`memory_write`、`memory_maintenance`、`plan` |
-| 交互、发现与图片（5） | `ask_user`、`attempt_completion`、`discover_tools`、`use_skill`、`read_image` |
-| Office（11） | `docx_read/create/edit`、`xlsx_read/create/edit`、`pptx_read/create`、`pdf_read/create/ocr`（斜杠表示同前缀的多个工具） |
-| 本地媒体（4） | `media_probe`、`video_frames`、`media_audio`、`audio_transcribe` |
-| 长篇内容（4） | `chapter_list`、`chapter_read`、`chapter_outline`、`consistency_check` |
+| 分组                  | 工具                                                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 文件与工程（5）       | `read_files`、`list_files`、`search_codebase`、`editor`、`inspect_project`                                            |
+| 命令与作业（4）       | `run_commands`、`read_job`、`stop_job`、`write_job_input`                                                               |
+| 网络与价格证据（4）   | `fetch_web_content`、`fetch_private_resource`、`render_web_page`、`calculate_price`                                     |
+| 记忆与计划（5）       | `memory_search`、`memory_read`、`memory_write`、`memory_maintenance`、`plan`                                          |
+| 交互、发现与图片（5） | `ask_user`、`attempt_completion`、`discover_tools`、`use_skill`、`read_image`                                         |
+| Office（11）          | `docx_read/create/edit`、`xlsx_read/create/edit`、`pptx_read/create`、`pdf_read/create/ocr`（斜杠表示同前缀的多个工具） |
+| 本地媒体（4）         | `media_probe`、`video_frames`、`media_audio`、`audio_transcribe`                                                        |
+| 长篇内容（4）         | `chapter_list`、`chapter_read`、`chapter_outline`、`consistency_check`                                                  |
 
 能力管理接口由 [core/capabilities/tools.py](src/genesisai/core/capabilities/tools.py) 注册：
 
@@ -95,18 +95,19 @@ LSP 配置有效时注册 `lsp_query`、`read_lsp_result`、`cancel_lsp_query`�
 
 ## 四、建议阅读顺序
 
-| 关注点 | 入口 | 重点 |
-| --- | --- | --- |
-| 契约与配置 | [shared/messages.py](src/genesisai/shared/messages.py)、[model/config.py](src/genesisai/model/config.py)、[agent/ports.py](src/genesisai/agent/ports.py) | 消息、模型及循环依赖的服务 |
-| 主循环 | [agent/loop.py](src/genesisai/agent/loop.py)、[recovery.py](src/genesisai/agent/recovery.py) | 开始、取消、确认、恢复、真实进展 |
-| 完成与验收 | [agent/completion.py](src/genesisai/agent/completion.py)、[core/development/policy.py](src/genesisai/core/development/policy.py)、[memory/tasks.py](src/genesisai/core/memory/tasks.py) | 修改版本、实际验证、未完成项 |
-| 工具管线 | [tools/tool_runtime.py](src/genesisai/core/tools/tool_runtime.py)、[tools/executor.py](src/genesisai/core/tools/executor.py) | 组装、授权、账本与结果交付 |
-| 后台任务 | [jobs/service.py](src/genesisai/core/jobs/service.py)、[jobs/write_coordination.py](src/genesisai/core/jobs/write_coordination.py) | 独立宿主、取消、未知状态与写入竞争 |
-| 上下文与规则 | [prompt/context_budgeter.py](src/genesisai/core/prompt/context_budgeter.py)、[extensions/rules/](src/genesisai/core/extensions/rules/) | 完整原文、预算、来源及目录作用域 |
-| 持久化与记忆 | [persistence/session.py](src/genesisai/core/persistence/session.py)、[memory/service.py](src/genesisai/core/memory/service.py) | SQLite 事务、来源失效、检索和分页 |
-| 外挂生命周期 | [capabilities/service.py](src/genesisai/core/capabilities/service.py)、[capabilities/test_suite.py](src/genesisai/core/capabilities/test_suite.py) | 草稿、冻结、真实测试、用户验收 |
-| 实际工具 | [kernel/editor/](src/genesisai/core/extensions/tools/kernel/editor/)、[kernel/run_commands/](src/genesisai/core/extensions/tools/kernel/run_commands/) | YAML、Spec、实现及标准观察 |
-| 验证 | [tests/](tests/)、[app/evals/](src/genesisai/app/evals/) | 单元/集成回归、离线仿真和显式真实模型验收 |
+| 关注点       | 入口                                                                                                                                                                                 | 重点                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| 契约与配置   | [shared/messages.py](src/genesisai/shared/messages.py)、[model/config.py](src/genesisai/model/config.py)、[agent/ports.py](src/genesisai/agent/ports.py)                                | 消息、模型及循环依赖的服务                                 |
+| 主循环       | [agent/loop.py](src/genesisai/agent/loop.py)、[recovery.py](src/genesisai/agent/recovery.py)                                                                                           | 开始、取消、确认、恢复、真实进展                           |
+| 历史核实     | [agent/recall.py](src/genesisai/agent/recall.py)、[memory/history.py](src/genesisai/core/memory/history.py)                                                                            | 历史依赖、已读范围、回答核实、时间与任务定位、相邻原文分页 |
+| 完成与验收   | [agent/completion.py](src/genesisai/agent/completion.py)、[core/development/policy.py](src/genesisai/core/development/policy.py)、[memory/tasks.py](src/genesisai/core/memory/tasks.py) | 修改版本、实际验证、未完成项                               |
+| 工具管线     | [tools/tool_runtime.py](src/genesisai/core/tools/tool_runtime.py)、[tools/executor.py](src/genesisai/core/tools/executor.py)                                                           | 组装、授权、账本与结果交付                                 |
+| 后台任务     | [jobs/service.py](src/genesisai/core/jobs/service.py)、[jobs/write_coordination.py](src/genesisai/core/jobs/write_coordination.py)                                                     | 独立宿主、取消、未知状态与写入竞争                         |
+| 上下文与规则 | [prompt/context_budgeter.py](src/genesisai/core/prompt/context_budgeter.py)、[extensions/rules/](src/genesisai/core/extensions/rules/)                                                 | 完整原文、预算、来源及目录作用域                           |
+| 持久化与记忆 | [persistence/session.py](src/genesisai/core/persistence/session.py)、[memory/service.py](src/genesisai/core/memory/service.py)                                                         | SQLite 事务、来源失效、检索和分页                          |
+| 外挂生命周期 | [capabilities/service.py](src/genesisai/core/capabilities/service.py)、[capabilities/test_suite.py](src/genesisai/core/capabilities/test_suite.py)                                     | 草稿、冻结、真实测试、用户验收                             |
+| 实际工具     | [kernel/editor/](src/genesisai/core/extensions/tools/kernel/editor/)、[kernel/run_commands/](src/genesisai/core/extensions/tools/kernel/run_commands/)                                 | YAML、Spec、实现及标准观察                                 |
+| 验证         | [tests/](tests/)、[app/evals/](src/genesisai/app/evals/)                                                                                                                               | 单元/集成回归、离线仿真和显式真实模型验收                  |
 
 ## 五、修改文档时的核对点
 

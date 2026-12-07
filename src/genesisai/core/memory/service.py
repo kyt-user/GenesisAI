@@ -6,6 +6,7 @@ import re
 from genesisai.core.persistence.database import Database, encode
 from genesisai.core.memory.invalidation import invalidate_sources
 from genesisai.core.memory.scope import CodeScope
+from genesisai.core.memory import history
 from genesisai.shared.messages import content_text
 
 class MemoryService:
@@ -18,16 +19,30 @@ class MemoryService:
             session.workspace, [*session.record.grants, session.record.output]
         )
 
-    def search(self, query, *, corpus="all", limit=8, offset=0):
-        if not isinstance(query, str) or not query.strip():
-            raise ValueError("搜索词不能为空")
+    def search(self, query=None, *, corpus="all", limit=8, offset=0, start_time=None,
+               end_time=None, session_id=None, run_id=None, task_id=None, current_session_first=True, snapshot=None):
+        if query is not None and (not isinstance(query, str) or len(query) > 4000):
+            raise ValueError("搜索词必须是最多 4000 字符的文本")
+        filtered = any(value is not None for value in (start_time, end_time, session_id, run_id, task_id))
+        if filtered and corpus != "history":
+            raise ValueError("日期、会话、运行和任务筛选仅用于 corpus=history")
+        if snapshot is not None and corpus not in {"all", "history"}:
+            raise ValueError("snapshot 仅用于 all 或 history 中的历史部分")
+        if snapshot is not None and (type(snapshot) is not int or snapshot < 0):
+            raise ValueError("snapshot 必须是非负整数历史水位")
+        if not (query or "").strip() and not filtered:
+            raise ValueError("必须提供搜索词或历史筛选条件")
         if corpus not in {"all", "history", "project", "code"}:
             raise ValueError("Unknown search corpus")
         if type(limit) is not int or not 1 <= limit <= 101 or type(offset) is not int or offset < 0:
             raise ValueError('Invalid search range')
-        fetch_limit = offset + limit
+        if type(current_session_first) is not bool:
+            raise ValueError("current_session_first 必须是布尔值")
         scopes = "d.project_id=? AND (d.workspace_id=? OR d.workspace_id IS NULL)"
         args = [self.project_id, self.workspace_id]
+        # 历史索引必须与当前权威事件及其会话范围一致，不能只相信派生索引。
+        scopes += " AND (d.kind != 'history' OR (e.kind='message' AND s.project_id=? AND s.workspace_id=?))"
+        args.extend((self.project_id, self.workspace_id))
         if corpus in {"all", "code"} and not self.code_scope.unrestricted:
             allowed, paths = self.code_scope.sql("d.title")
             scopes += f" AND (d.kind != 'code' OR ({allowed}))"
@@ -35,43 +50,55 @@ class MemoryService:
         if corpus != "all":
             scopes += " AND d.kind=?"
             args.append({"project": "note"}.get(corpus, corpus))
-        terms = re.findall(r"[A-Za-z0-9_./\\-]+|[\u3400-\u9fff]+", query)
+        conditions, values = history.filters(self, start_time=start_time, end_time=end_time,
+                                            session_id=session_id, run_id=run_id, task_id=task_id)
+        for condition in conditions:
+            scopes += " AND " + condition
+        args.extend(values)
+        if snapshot is not None:
+            scopes += " AND (d.kind!='history' OR e.rowid<=?)"
+            args.append(snapshot)
+        terms = re.findall(r"[A-Za-z0-9_./\\-]+|[\u3400-\u9fff]+", query or "")
         long = [t for t in terms if len(t) >= 3]
-        # Chinese queries also recall neighboring character triples.
+        # 中文长词同时检索相邻三字片段。
         for term in list(long):
             if re.fullmatch(r"[\u3400-\u9fff]+", term) and len(term) > 3:
                 long.extend(
                     term[i : i + 3] for i in range(0, len(term) - 2, 2)
                 )
-        found = []
+        joins = " LEFT JOIN events e ON d.kind='history' AND e.id=d.id LEFT JOIN sessions s ON s.id=e.session_id "
+        leading = []
+        rank = "(0+0)"
         if long:
             expression = " OR ".join(
                 '"' + t.replace('"', '""') + '"' for t in dict.fromkeys(long)
             )
-            found = self.database.rows(
-                "SELECT d.*,bm25(search_fts) AS rank FROM search_fts JOIN search_documents d ON d.id=search_fts.id WHERE search_fts MATCH ? AND "
-                + scopes
-                + " ORDER BY rank,d.id LIMIT ?",
-                (expression, *args, fetch_limit),
-            )
-        # Literal matching is an intentional short-token search path, including two-character Chinese.
-        if len(found) < fetch_limit and terms:
+            joins += " LEFT JOIN (SELECT id,bm25(search_fts) AS score FROM search_fts WHERE search_fts MATCH ?) f ON f.id=d.id "
+            leading.append(expression)
+            rank = "COALESCE(f.score,1000000)"
+        if terms:
             predicates = " OR ".join(
                 "(instr(lower(d.title),lower(?))>0 OR instr(lower(d.body),lower(?))>0)"
                 for _ in terms
             )
             values = [value for term in terms for value in (term, term)]
-            found += self.database.rows(
-                "SELECT d.* FROM search_documents d WHERE "
-                + scopes
-                + " AND ("
-                + predicates
-                + ") ORDER BY d.id LIMIT ?",
-                (*args, *values, fetch_limit),
-            )
-        unique = {row["id"]: row for row in found}
+            scopes += " AND (" + ("f.id IS NOT NULL OR " if long else "") + predicates + ")"
+            args.extend(values)
+        elif (query or "").strip():
+            raise ValueError("搜索词需要包含可检索的文字、数字或路径")
+        ordering = []
+        if current_session_first:
+            ordering.append("CASE WHEN e.session_id=? THEN 0 ELSE 1 END")
+            args.append(self.session.id)
+        ordering.extend((rank, "COALESCE(e.created,0) DESC", "COALESCE(e.seq,0) DESC", "d.id"))
+        # 全文与短词命中先合并到同一条 SQL，再排序分页，避免重复结果挤占页数。
+        found = self.database.rows(
+            "SELECT d.*,e.session_id,e.run_id,e.seq,e.created,e.payload AS event_payload FROM search_documents d "
+            + joins + " WHERE " + scopes + " ORDER BY " + ",".join(ordering) + " LIMIT ? OFFSET ?",
+            (*leading, *args, limit, offset),
+        )
         results = []
-        for row in list(unique.values())[offset:offset + limit]:
+        for row in found:
             item = dict(
                 ref=row["id"],
                 kind=row["kind"],
@@ -79,6 +106,9 @@ class MemoryService:
                 excerpt=self._excerpt(row["body"], terms),
                 workspace_id=row["workspace_id"],
             )
+            if row["kind"] == "history":
+                item.update({key: row[key] for key in ("session_id", "run_id", "seq", "created")})
+                item["role"] = json.loads(row["event_payload"]).get("role")
             if row["kind"] == "note":
                 note = self.database.rows(
                     "SELECT status,revision FROM notes WHERE id=?", (row["id"],)
@@ -94,9 +124,18 @@ class MemoryService:
         start = max(0, min((p for p in positions if p >= 0), default=0) - 120)
         return body[start : start + 1200]
 
-    def read(self, ref, *, offset=0, limit=200000, revision=None, view='record', page_tokens=None):
+    def read(self, ref, *, offset=0, limit=200000, revision=None, view='record', page_tokens=None,
+             before=None, after=None, cursor_seq=None, end_seq=None):
+        if view == 'conversation':
+            if revision is not None or offset != 0 or limit != 200000:
+                raise ValueError('conversation 使用消息游标，不接受 revision、offset 或 limit')
+            return history.conversation(self, ref, before=2 if before is None else before,
+                                        after=2 if after is None else after, cursor_seq=cursor_seq,
+                                        end_seq=end_seq, page_tokens=page_tokens)
         if view not in {'record', 'content'}:
-            raise ValueError('memory_read view 必须为 record 或 content')
+            raise ValueError('memory_read view 必须为 record、content 或 conversation')
+        if any(value is not None for value in (before, after, cursor_seq, end_seq)):
+            raise ValueError('相邻消息参数仅用于 view=conversation')
         if (
             type(offset) is not int
             or offset < 0
@@ -149,6 +188,7 @@ class MemoryService:
             event = events[0]
             body = event["payload"]
             metadata = {k: event[k] for k in ("session_id", "seq", "run_id", "created")}
+            metadata.update(kind='history', view=view)
             if view == 'content':
                 message = json.loads(body)
                 if event['kind'] != 'message' or message.get('role') != 'user':
@@ -177,9 +217,12 @@ class MemoryService:
         if view == 'content' and not events:
             raise ValueError('content 视图只读取用户消息原文')
         def page(count):
-            return {**metadata, 'ref': ref, 'text': body[offset:offset + count], 'offset': offset,
+            value = {**metadata, 'ref': ref, 'text': body[offset:offset + count], 'offset': offset,
                     'next_offset': offset + count if len(body) > offset + count else None,
                     'total_chars': len(body)}
+            if events:
+                value['history_evidence'] = history.evidence(event, view, offset, offset + count, len(body))
+            return value
         count = min(limit, max(0, len(body) - offset))
         if page_tokens is not None:
             # The page is JSON inside tool-message JSON. Count both escaping

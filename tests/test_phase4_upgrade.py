@@ -323,8 +323,8 @@ class TestSelfVerification:
         runner._needs_verification = True
         assert runner._needs_verification is True
 
-    def test_should_auto_verify_respects_profile(self, tmp_path):
-        """_should_auto_verify returns True only for coding/local_files profiles."""
+    def test_should_auto_verify_respects_task_requirement(self, tmp_path):
+        """只按代码协议或实际验证要求升级，不把本地文件路由等同项目测试。"""
         from genesisai.agent.loop import Runner
         from genesisai.shared.messages import Response
 
@@ -339,15 +339,15 @@ class TestSelfVerification:
 
         runner = Runner(MinimalModel(), runtime, max_rounds=5, seconds=60)
 
-        # local_files profile should auto-verify
-        assert runner.development.should_auto_verify({"profile": "local_files", "protocols": [], "verification_rounds": 0})
-        # coding protocol should auto-verify
+        # 本地文件路由本身不要求项目验证。
+        assert not runner.development.should_auto_verify({"profile": "local_files", "protocols": [], "verification_rounds": 0})
+        # 代码协议仍触发验证。
         assert runner.development.should_auto_verify({"profile": "direct_answer", "protocols": ["coding"], "verification_rounds": 0})
-        # direct_answer without coding should NOT auto-verify
+        # 普通回答没有代码协议时不触发验证。
         assert not runner.development.should_auto_verify({"profile": "direct_answer", "protocols": [], "verification_rounds": 0})
-        # New changes require verification regardless of the number of prior rounds.
-        assert runner.development.should_auto_verify({"profile": "local_files", "protocols": [], "verification_rounds": 100, "change_revision": 4, "verified_revision": 3})
-        assert not runner.development.should_auto_verify({"profile": "local_files", "protocols": [], "verification_rounds": 100, "change_revision": 4, "verified_revision": 4})
+        # 显式验证要求只验收未核实的新版本，不依据此前轮数跳过。
+        assert runner.development.should_auto_verify({"profile": "local_files", "protocols": [], "verification_required": True, "verification_rounds": 100, "change_revision": 4, "verified_revision": 3})
+        assert not runner.development.should_auto_verify({"profile": "local_files", "protocols": [], "verification_required": True, "verification_rounds": 100, "change_revision": 4, "verified_revision": 4})
 
     def test_verification_rounds_tracked_in_state(self, tmp_path):
         """verification_rounds field is properly initialized and tracked."""

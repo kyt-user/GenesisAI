@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "genesisai"
 version = "0.1.0"
-description = "Single-agent coding CLI with persistent sessions and tool execution"
+description = "General-purpose CLI agent powered by programming, tools, and persistent sessions"
 readme = "README.md"
 license = "LicenseRef-GenesisAI-Apache-2.0-with-Commons-Clause-1.0"
 license-files = ["LICENSE", "docs/商业使用说明.md"]

@@ -1,4 +1,4 @@
-"""Tool Runtime 与 Runner 的全量下发、恢复和完整链路。"""
+"""Tool Runtime 与 Runner 的按需工具下发、恢复和完整链路。"""
 
 from genesisai.core.extensions.tools.web.contracts import SearchPage
 import dataclasses
@@ -37,10 +37,11 @@ def names(definitions):
     return [item["function"]["name"] for item in definitions]
 
 
-def test_file_agent_gets_full_tool_set_and_reads(tmp_path):
+def test_file_agent_reads_with_task_tools_and_discovers_web_when_needed(tmp_path):
     _, _, store, runtime = make_runtime(tmp_path)
     model = FakeModel(
         response(call("read_files", {"path": "note.md"}, "read")),
+        response(call("discover_tools", {"query": "fetch_web_content"}, "discover_web")),
         Response(content="done"),
     )
 
@@ -48,8 +49,11 @@ def test_file_agent_gets_full_tool_set_and_reads(tmp_path):
 
     assert result["status"] == "completed"
     offered = names(model.tool_definitions[0])
-    assert {"read_files", "editor", "fetch_web_content"}.issubset(offered)
+    assert {"read_files", "editor", "discover_tools"}.issubset(offered)
+    assert "fetch_web_content" not in offered
+    assert "fetch_web_content" in names(model.tool_definitions[2])
     assert store.record.calls['read']['state'] == 'succeeded'
+    assert store.record.calls['discover_web']['state'] == 'succeeded'
     assert any((value['kind'] == 'file' for value in store.record.sources.values()))
 
 
@@ -267,7 +271,7 @@ def test_permission_switch_does_not_unfreeze_prepared_call(tmp_path):
     inputs, output, store, runtime = make_runtime(tmp_path, permission_mode="user")
     model = FakeModel(
         response(call("editor", {"operation": "copy", "source": "note.md", "path": "copy.md"}, "frozen_copy")),
-        Response(content="handled"),
+        Response(content="[[PARTIAL]] 复制未执行，源文件在确认前已变化。"),
     )
     runner = Runner(model, runtime)
     assert runner.start("复制文件")["status"] == "awaiting_confirmation"
@@ -276,9 +280,10 @@ def test_permission_switch_does_not_unfreeze_prepared_call(tmp_path):
     (inputs / "note.md").write_text("CHANGED", encoding="utf-8")
     result = runner.confirm(True)
 
-    assert result["status"] == "completed"
+    assert result["status"] == "partial"
     assert not (output / "copy.md").exists()
     assert store.record.calls['frozen_copy']['result']['error']['code'] == 'confirmation_invalid'
+    assert store.record.calls['frozen_copy']['result']['error']['execution_state'] == 'not_started'
 
 
 def test_unknown_tool_is_unavailable_and_not_offered(tmp_path):
@@ -309,7 +314,7 @@ def test_disabled_tool_cannot_execute_after_confirmation(tmp_path, monkeypatch):
     _, output, store, runtime = make_runtime(tmp_path, permission_mode="user")
     model = FakeModel(
         response(call("editor", {"operation": "create", "path": "blocked.md", "content": "x", "source_refs": []}, "write_disabled")),
-        Response(content="handled"),
+        Response(content="[[PARTIAL]] 工具已禁用，文件未创建。"),
     )
     runner = Runner(model, runtime)
     assert runner.start("创建文件")["status"] == "awaiting_confirmation"
@@ -323,9 +328,10 @@ def test_disabled_tool_cannot_execute_after_confirmation(tmp_path, monkeypatch):
 
     result = runner.confirm(True)
 
-    assert result["status"] == "completed"
+    assert result["status"] == "partial"
     assert not (output / "blocked.md").exists()
     assert store.record.calls['write_disabled']['result']['error']['code'] == 'tool_unavailable'
+    assert store.record.calls['write_disabled']['result']['error']['execution_state'] == 'not_started'
 
 
 def test_final_ledger_failure_marks_completed_write_unknown(tmp_path, monkeypatch):

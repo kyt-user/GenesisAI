@@ -91,13 +91,15 @@ def test_runner_continues_past_old_round_and_tool_budgets(tmp_path, monkeypatch)
     from test_development_continuation import development_env
     from test_p11_agent_runtime import FakeModel
 
-    _, _, _, store, runtime = development_env(tmp_path)
+    _, manager, previous_task, store, runtime = development_env(tmp_path)
     calls = [ToolCall(f"call_{i}", "read_files", json.dumps({"path": f"part_{i}.txt"})) for i in range(183)]
     responses = [Response(tool_calls=calls[i:i + 3], finish_reason="tool_calls") for i in range(0, len(calls), 3)]
     model = FakeModel(*responses, Response(content="所有分段已读取。"))
     monkeypatch.setattr(runtime, "execute", lambda c, approved=None: {"ok": True, "data": {"text": c["arguments"]}, "observations": []})
-    result = Runner(model, runtime).start("逐段读取本地资料")
+    # 此用例验证读取任务的预算，不继续夹具中尚未完成的 HTML 开发计划。
+    result = Runner(model, runtime).start("新任务：逐段读取本地资料")
     assert result["status"] == "completed", result
+    assert manager.active_task()['id'] != previous_task['id']
     assert store.record.rounds == 62
     assert store.record.tool_count == 183
     assert store.record.deadline == 0
@@ -112,7 +114,7 @@ def test_truncated_tool_arguments_are_not_executed_and_tools_remain_available(tm
     from test_development_continuation import development_env
     from test_p11_agent_runtime import FakeModel
 
-    _, _, _, store, runtime = development_env(tmp_path)
+    _, manager, previous_task, store, runtime = development_env(tmp_path)
     model = FakeModel(
         Response(tool_calls=[ToolCall("broken", "read_files", '{"path":')], finish_reason="length"),
         Response(tool_calls=[ToolCall("valid", "read_files", '{"path":"notes.txt"}')], finish_reason="tool_calls"),
@@ -123,8 +125,9 @@ def test_truncated_tool_arguments_are_not_executed_and_tools_remain_available(tm
         executed.append(c["id"])
         return {"ok": True, "data": {"text": "notes"}, "observations": []}
     monkeypatch.setattr(runtime, "execute", execute)
-    result = Runner(model, runtime).start("读取本地资料")
+    result = Runner(model, runtime).start("新任务：读取本地资料")
     assert result["status"] == "completed", result
+    assert manager.active_task()['id'] != previous_task['id']
     assert executed == ["valid"]
     assert "read_files" in {t["function"]["name"] for t in model.tools[1]}
     assert "当前请求禁止调用任何工具" not in str(model.contexts[1])

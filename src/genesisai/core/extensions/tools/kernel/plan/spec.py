@@ -2,7 +2,7 @@ from genesisai.core.tools.base import ToolSpec, object_schema
 
 
 SPEC = ToolSpec(
-    routes=('coding', 'capability_builder'),
+    routes=('task', 'coding', 'capability_builder'),
     parameters=object_schema(
         ['operation'],
         operation={'type': 'string', 'enum': ['read', 'update']},
@@ -27,8 +27,7 @@ SPEC = ToolSpec(
         non_goals={'type': 'array', 'items': {'type': 'string', 'minLength': 1}},
     ),
     permission="core",
-    # Task bookkeeping, like loading a Skill, is available during discussion.
-    # It cannot modify project files or grant permissions.
+    # 任务账本在只读分析或讨论时仍可维护，不修改项目文件或授予权限。
     side_effect=False,
     max_output_chars=8000,
 )

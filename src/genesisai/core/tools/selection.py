@@ -27,9 +27,12 @@ def allowed_by_constraints(item, state):
 def task_routes(state):
     profile = state.get("profile", "direct_answer")
     routes = {"base", profile, *state.get("protocols", []), *state.get("capability_routes", [])}
+    # 任务计划服务于所有实际执行流程，不需要借用 coding 协议。
+    if state.get("execution_requested") or state.get("task_continuation"):
+        routes.add("task")
     if profile.startswith("web") or state.get("reuse_evidence"):
         routes.add("web")
-    if state.get("history_lookup"):
+    if state.get("history_lookup") or state.get("history_recall", {}).get("required"):
         routes.add("memory")
     if state.get("background_jobs"):
         routes.add("jobs")
@@ -46,7 +49,11 @@ def select_tools(available, state, skill_tools=(), *, token_budget):
     if state.get("explicit_discovery"):
         protected.add(state["explicit_discovery"])
     protected.update(item.get("tool") for item in state.get("tool_activity", []) if item.get("tool") != "discover_tools")
-    protected.update(item.name for item in available if "base" in item.spec.routes or (state.get("history_lookup") and item.spec.history_lookup))
+    protected.update(item.name for item in available if "base" in item.spec.routes or (
+        state.get("history_lookup") and not state.get("history_recall", {}).get("required") and item.spec.history_lookup))
+    # 历史核实仅保留检索和读取入口，不把维护或图片工具一并设成必需。
+    if state.get("history_recall", {}).get("required"):
+        protected.update(item.name for item in available if item.name in {"memory_search", "memory_read"})
     words = set(re.findall(r"[a-z][a-z0-9_]+", str(state.get("objective", "")).lower()))
     discovered = list(reversed(state.get("discovered_tools", ())))
     ranks = {name: i for i, name in enumerate(discovered)}

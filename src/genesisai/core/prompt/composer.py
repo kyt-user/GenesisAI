@@ -130,7 +130,9 @@ class PromptComposer:
         now = datetime.now().astimezone()
         runtime = {
             "当前日期": now.date().isoformat(),
+            "当前时间": now.isoformat(),
             "时区": str(now.tzinfo),
+            "时间范围规则": "默认采用运行环境本地时区；用户明确指定时区时据此换算。历史查询使用带时区的 ISO8601 时间，开始包含、结束不包含。",
             "profile": profile,
             "phase": "recover"
             if recovery
@@ -145,10 +147,22 @@ class PromptComposer:
             "沿用证据": state.get("reuse_evidence", False),
             "工具能力状态": state.get("capabilities", {}),
             "输出恢复要求": state.get("response_issue"),
-            "开发任务延续": bool(state.get("pending_intent")),
+            "任务延续": bool(state.get("pending_intent")),
             "已要求实际执行": state.get("execution_requested", False),
-            "本轮已产生项目变更": state.get("project_changed", False),
+            "已记录文件或产物变更": state.get("project_changed", False),
         }
+        recall = state.get('history_recall', {})
+        if recall.get('required'):
+            runtime['历史核实'] = {
+                '问题': recall.get('query', '')[:2000],
+                '已读取原文区间': recall.get('read_evidence', [])[-24:],
+                '本轮原文候选': recall.get('visible_evidence', [])[-24:],
+                '候选说明': '仅当相应原文实际包含在当前请求中时才能引用；已折叠或省略的内容必须重新 memory_read。曾读过某段不保证摘要保留了所问细节。',
+                '搜索次数': recall.get('search_attempts', 0),
+                '连续无新证据次数': recall.get('stagnant_attempts', 0),
+                '检索已停止': recall.get('exhausted', False),
+                '引用规则': '具体历史结论使用实际读取或当前可见的 [event_...] 引用，核对与本问题的关联及后续修改。不能用搜索片段或模型猜测补全细节。',
+            }
         parts.append(
             "## 可信运行状态\n```json\n"
             + json.dumps(runtime, ensure_ascii=False, indent=2)

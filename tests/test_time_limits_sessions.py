@@ -66,6 +66,8 @@ def test_verified_work_gets_recorded_summary_on_request_timeout(tmp_path):
     result = runner.finish_timeout(task_expired=False)
     assert result['status'] == 'completed'
     assert '最终说明请求超时' in result['answer']
+    assert '已有验证通过记录' in result['answer']
+    assert '代码修改' not in result['answer'] and '验证命令' not in result['answer']
     assert store.record.messages[-1]['content'] == result['answer']
     store.record.run_runtime['verification_required'] = True
     assert runner.finish_timeout(task_expired=False)['status'] == 'failed'
