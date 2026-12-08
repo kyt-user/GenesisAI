@@ -30,9 +30,9 @@ def test_unknown_names_after_steering_still_stop_with_bounded_recovery(env):
     store = env[2]
     assert result['status'] == 'partial' and 'absent_after_steering' in result['answer']
     assert store.record.run_runtime['stop_reason'] == 'recovery_stalled'
-    assert store.record.run_runtime['recovery_counts']['tool_protocol'] == 4
-    assert store.record.rounds == 5 and store.record.tool_count == 0 and not store.record.calls
-    assert len([kind for kind, _ in events if kind == 'recovery']) == 4
+    assert store.record.run_runtime['recovery_counts']['tool_protocol'] == 3
+    assert store.record.rounds == 4 and store.record.tool_count == 0 and not store.record.calls
+    assert len([kind for kind, _ in events if kind == 'recovery']) == 3
     assert len([item for item in control.inbox.snapshot()['entries'] if item['state'] == 'applied']) == 1
     assert_paired(store)
 
@@ -82,7 +82,7 @@ def test_steering_does_not_allow_reusing_an_executed_call_id(env, monkeypatch):
     assert executed == ['already_executed']
     assert store.record.calls['already_executed']['result']['ok']
     assert store.record.run_runtime['last_recovery']['code'] == 'duplicate_call_id'
-    assert store.record.run_runtime['recovery_counts']['tool_protocol'] == 4
+    assert store.record.run_runtime['recovery_counts']['tool_protocol'] == 3
     assert store.record.tool_count == 1
     assert_paired(store)
 
@@ -138,7 +138,7 @@ def test_tightened_constraints_remove_offered_tools_and_reject_recovery(env, con
                for tools in model.tool_definitions[1:])
     assert runtime.recover_tools(['restricted_probe']) == {'loaded': [], 'unavailable': ['restricted_probe']}
     assert not store.record.calls and store.record.tool_count == 0
-    assert store.record.run_runtime['recovery_counts']['tool_protocol'] == 4
+    assert store.record.run_runtime['recovery_counts']['tool_protocol'] == 3
     assert_paired(store)
 
 
@@ -151,22 +151,20 @@ def test_completed_old_response_usage_and_limits_survive_steering(env):
             if self.count == 1:
                 control.request_steering(UserInput('补充：按剩余额度继续'))
                 yield Response(tool_calls=[ToolCall(**call('absent_old_tool', {}, 'old'))],
-                    finish_reason='tool_calls', usage={'prompt_tokens': 40, 'completion_tokens': 10, 'total_tokens': 50})
-            elif self.count == 2:
-                yield Response(tool_calls=[ToolCall(**call('read_files', {'path': 'note.md'}, 'over_budget'))],
-                    finish_reason='tool_calls', usage={'prompt_tokens': 60, 'completion_tokens': 5, 'total_tokens': 65})
+                    finish_reason='tool_calls', usage={'prompt_tokens': 48990, 'completion_tokens': 10, 'total_tokens': 49000})
             else:
                 pytest.fail('累计预算耗尽后不应继续请求模型')
 
     model = Model()
-    runner, control, _ = setup_runner(env, model, max_rounds=4, max_tools=3, token_budget=100)
+    runner, control, _ = setup_runner(env, model, max_rounds=4, max_tools=3, token_budget=50000)
     result = control.execute(lambda: runner.start('你好'))
     store = env[2]
     assert result['status'] == 'limit_reached'
-    assert store.record.usage['total_tokens'] == 115
-    assert store.record.usage['prompt_tokens'] == 100
-    assert store.record.limits == {'rounds': 4, 'tools': 3, 'total_tokens': 100}
-    assert store.record.rounds == model.count == 2 and store.record.tool_count == 0
+    assert store.record.usage['total_tokens'] == 49000
+    assert store.record.usage['prompt_tokens'] == 48990
+    assert store.record.limits == {'rounds': 4, 'tools': 3, 'total_tokens': 50000}
+    assert store.record.rounds == 2 and model.count == 1 and store.record.tool_count == 0
+    assert store.record.run_runtime['request_budget']['requests'] == 1
     assert store.record.history == []
     assert 'old' not in store.record.calls
     assert not store.record.pending and control.inbox.closed

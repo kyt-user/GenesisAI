@@ -1,0 +1,271 @@
+{
+  "date": "2026-12-08",
+  "baseline_commit": "d7fa369239f11aeb27007add1f2ebd2b45c9dc9e",
+  "fixture": "tests/manual/live_execution_efficiency.py",
+  "scope": "隔离两文件修复夹具；失败试验全部纳入用量，不代表复杂任务收益百分比",
+  "live_runs": [
+    {
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "started": 1796712563.216448,
+      "limits": {
+        "requests": 8,
+        "tokens": 120000
+      },
+      "usage": {
+        "prompt_tokens": 56764,
+        "completion_tokens": 2102,
+        "total_tokens": 58866,
+        "prompt_cache_hit_tokens": 22144,
+        "prompt_cache_miss_tokens": 34620,
+        "cache_observed_prompt_tokens": 56764,
+        "cache_observed_calls": 5
+      },
+      "request_budget": {
+        "requests": 5,
+        "charged_tokens": 58866,
+        "pending": {},
+        "unknown_usage_calls": 0
+      },
+      "model_poll_calls": 0,
+      "automatic_collections": 1,
+      "checks": {
+        "completed": false,
+        "actual_tests_passed": false,
+        "tests_preserved": true,
+        "failure_observed": false,
+        "success_observed": true,
+        "answer_has_actual_marker": true,
+        "no_model_polling": true,
+        "host_wait_exercised": true
+      },
+      "passed": false,
+      "elapsed_seconds": 22.51,
+      "source": "temp/live_efficiency_990f133a/report.json",
+      "source_sha256": "90c9ac065ff8d8226cf9f83fe583865a5a5963242fc54659f84d664937f10e6b",
+      "status": "partial",
+      "independent_verification_exit_code": 1
+    },
+    {
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "started": 1796712646.7822907,
+      "limits": {
+        "requests": 8,
+        "tokens": 120000
+      },
+      "usage": {
+        "prompt_tokens": 109881,
+        "completion_tokens": 1570,
+        "total_tokens": 111451,
+        "prompt_cache_hit_tokens": 61312,
+        "prompt_cache_miss_tokens": 48569,
+        "cache_observed_prompt_tokens": 109881,
+        "cache_observed_calls": 8
+      },
+      "request_budget": {
+        "requests": 8,
+        "charged_tokens": 111451,
+        "pending": {},
+        "unknown_usage_calls": 0
+      },
+      "model_poll_calls": 1,
+      "automatic_collections": 1,
+      "checks": {
+        "completed": false,
+        "actual_tests_passed": true,
+        "tests_preserved": true,
+        "failure_observed": true,
+        "success_observed": true,
+        "answer_has_actual_marker": false,
+        "no_model_polling": false,
+        "host_wait_exercised": true
+      },
+      "passed": false,
+      "elapsed_seconds": 31.75,
+      "source": "temp/live_efficiency_78038d09/report.json",
+      "source_sha256": "d958be21fa98c58e785cfc027279700a83f3694d2a903a5c1f358cb206700b61",
+      "status": "limit_reached",
+      "independent_verification_exit_code": 0
+    },
+    {
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "started": 1796712825.567381,
+      "limits": {
+        "requests": 8,
+        "tokens": 120000
+      },
+      "usage": {
+        "prompt_tokens": 71285,
+        "completion_tokens": 1085,
+        "total_tokens": 72370,
+        "prompt_cache_hit_tokens": 41856,
+        "prompt_cache_miss_tokens": 29429,
+        "cache_observed_prompt_tokens": 71285,
+        "cache_observed_calls": 5
+      },
+      "request_budget": {
+        "requests": 5,
+        "charged_tokens": 72370,
+        "pending": {},
+        "unknown_usage_calls": 0
+      },
+      "model_poll_calls": 0,
+      "automatic_collections": 4,
+      "checks": {
+        "completed": true,
+        "actual_tests_passed": true,
+        "tests_preserved": true,
+        "failure_observed": true,
+        "success_observed": true,
+        "answer_has_actual_marker": true,
+        "no_model_polling": true,
+        "host_wait_exercised": true
+      },
+      "passed": true,
+      "elapsed_seconds": 20.21,
+      "source": "temp/live_efficiency_ac44fed6/report.json",
+      "source_sha256": "7272d25aa6fc11297e93fea77775bf197859b9169506b74cee9ce29ebfddf729",
+      "status": "completed",
+      "independent_verification_exit_code": 0
+    }
+  ],
+  "live_total_usage": {
+    "prompt_tokens": 237930,
+    "completion_tokens": 4757,
+    "total_tokens": 242687,
+    "prompt_cache_hit_tokens": 125312,
+    "prompt_cache_miss_tokens": 112618
+  },
+  "live_total_requests": 18,
+  "estimated_cny_at_peak_rates": 0.268304,
+  "validation": {
+    "status": "passed_with_conditional_skips",
+    "method": "按当前收集的测试身份合并初次回归和修正后复跑；逐项去重，不相加重复测试",
+    "collected": 1927,
+    "passed": 1881,
+    "skipped": 46,
+    "unresolved_failures": 0,
+    "batches": [
+      {
+        "name": "full-efficiency-03",
+        "passed": 1181,
+        "failed": 12,
+        "skipped": 15,
+        "junit_sha256": "86d7b9cd6ad48a11899cc8652dda5aeb6282e677f0cc1bdcc640f49c523b31a0"
+      },
+      {
+        "name": "final-efficiency-02",
+        "passed": 126,
+        "failed": 2,
+        "skipped": 0,
+        "junit_sha256": "4f2cf6418bad9a9c8e6f41594b943082846a75b29aefa51415de07b5dd2e7856"
+      },
+      {
+        "name": "final-efficiency-03",
+        "passed": 2,
+        "failed": 1,
+        "skipped": 0,
+        "junit_sha256": "8048a4f94b68da67c52261e4b3345923a47c4a8a6e1b775e460a20951608de75"
+      },
+      {
+        "name": "final-efficiency-04",
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "junit_sha256": "bf251e9acf7dadfcf0231d2bdf53de682032894a3cdacf81f1d474496f495752"
+      },
+      {
+        "name": "final-context-01",
+        "passed": 39,
+        "failed": 0,
+        "skipped": 0,
+        "junit_sha256": "a0b938041783bd5c3901af28ef3a788e23c8668bf661fe2bc878a23c1ffc3eb2"
+      },
+      {
+        "name": "remaining-efficiency-01",
+        "passed": 684,
+        "failed": 2,
+        "skipped": 31,
+        "junit_sha256": "08aaab5e7c43251cdd8aed824a6e975c32895bfd48d1925903e7e002f8baec14"
+      },
+      {
+        "name": "remaining-efficiency-02",
+        "passed": 16,
+        "failed": 0,
+        "skipped": 0,
+        "junit_sha256": "4193327d1867583deb30003044699e3c14d3d69bbc57e90aef5836474afcbd60"
+      }
+    ],
+    "skip_reasons": {
+      "could not import 'playwright': No module named 'playwright'": 3,
+      "could not import 'pylsp': No module named 'pylsp'": 2,
+      "could not import 'pypdfium2': No module named 'pypdfium2'": 1,
+      "Host does not permit symlink creation; junction tested separately": 1,
+      "could not import 'winpty': No module named 'winpty'": 2,
+      "仅验证 Linux Unix socket 私有目录": 4,
+      "could not import 'rapidocr': No module named 'rapidocr'": 1,
+      "requires explicit local model directory and Windows SAPI": 1,
+      "OS does not permit this symlink fixture: OSError": 9,
+      "需要真实 POSIX 文件执行权限": 1,
+      "需要真实 POSIX 虚拟环境解释器链接": 3,
+      "需要 POSIX 伪终端": 18
+    },
+    "collected_manifest_sha256": "2e8dd51a582ba756db8a672f82c6276f0790cc2705845a6c97975c3547460558",
+    "import_linter": {
+      "kept": 2,
+      "broken": 0
+    },
+    "git_cached_diff_check": "passed",
+    "working_tree_note": "测试保留了原有未提交改动；原有价格修复等未混入本次提交"
+  },
+  "context_projection_probe": {
+    "kind": "synthetic_tool_history_projection",
+    "tool_results": 12,
+    "body_size_characters": 10000,
+    "before_estimated_tokens": 41147,
+    "after_estimated_tokens": 16519,
+    "reduction_ratio": 0.5985,
+    "model_requests": 0,
+    "original_events_preserved": true
+  },
+  "baseline_preservation": {
+    "all_original_changes_preserved": true,
+    "files": {
+      "docs/README.md": true,
+      "docs/问题及解决清单/目录.md": true,
+      "src/genesisai/agent/loop.py": true,
+      "src/genesisai/agent/recovery.py": true,
+      "src/genesisai/shared/prices.py": true,
+      "tests/test_progress_events.py": true,
+      "todo/2026-11-09-next-stage-goals.md": true,
+      "todo/README.md": true
+    }
+  },
+  "staged_source_sha256": {
+    "src/genesisai/agent/job_wait.py": "1cdcb252496b170979f0843fb292607e32efee3a95bf07dcb5fa5f15bd50dfa1",
+    "src/genesisai/agent/loop.py": "2580ff6af916b142d990c146ec5c8ef30559c92ed6aea89e55a942073e54dd8c",
+    "src/genesisai/agent/ports.py": "95cd35836e46e8d4f7c50e564f0b03ffc60036fbfe75ef3ac41bfdbc300be872",
+    "src/genesisai/agent/progress.py": "9ddd96646797a2a17d7551e34a79add98db2e112593b8e5cbfd4e5e59c126eda",
+    "src/genesisai/agent/recovery.py": "f304ca5ea3a24c35a45df57fe1d768d325e532ceb4b19fdeae816c120a17f1d3",
+    "src/genesisai/agent/request_budget.py": "6b7d90123cd675cd6c15ccf3e90d1815ad410d283f7a59a977657f398eb89b83",
+    "src/genesisai/agent/steering.py": "ee7fffe518b9fd0b2e140d5caa16dbae2cb4451fd0731052f9b36555a3df16dd",
+    "src/genesisai/app/cli.py": "52de180824d45f937b4a27619e673ebfed84c7b117a1dba01229e8b5fe86a91c",
+    "src/genesisai/app/evals/source_development.py": "703885bc2f4ae6da46ccc67678bd0303a3faef74e9c9f40c3deac0f024d8c197",
+    "src/genesisai/app/run_queue.py": "0f7c7172fda1aeb7b95f12a72c1c6f5d190aeefdace130fe7340fd2d82586f78",
+    "src/genesisai/app/terminal_view.py": "1168bb805b5a235dc2351017b8a867277ced78cbe41a02020f24f3fe5bebe06b",
+    "src/genesisai/core/extensions/tools/kernel/read_job/implementation.py": "08c25bb21ebd81ae1c8ff3193b73b364de0879ba9e4d50ffea33aa8a8dfb3b64",
+    "src/genesisai/core/extensions/tools/kernel/read_job/spec.py": "37bb9234a9616000230a2d22935560288291ce844fe0c690e544860359b7f4dc",
+    "src/genesisai/core/extensions/tools/kernel/read_job/tool.yaml": "a5418e444d928cc5301037348b0f7419125d6d722e778892141faa69e93cbd75",
+    "src/genesisai/core/extensions/tools/kernel/run_commands/implementation.py": "64074e4ed32c535afb33ba8c46f293e0c8c44fd45fb68dcd73e30713aaa2a33c",
+    "src/genesisai/core/jobs/service.py": "8919ef3343ab969dad7b544e403bfca13df50a991ddf3b45a6d085c7669c1a1d",
+    "src/genesisai/core/prompt/compaction.py": "254796390bfdd991fd3431611e0f0bcb35766f12731d726632e5fd1255ad3fcc",
+    "src/genesisai/core/prompt/context_budgeter.py": "ec58187ff6479c7b34f03f4598593e55a0127fe954f706bf82d9b45aa224abad",
+    "src/genesisai/core/tools/output.py": "c2b09d946839dfc0a5d50858235188c9afd9869b5ea8dbdc7048bee82640a326",
+    "src/genesisai/core/tools/tool_runtime.py": "b40951b9176b139d1241d9cf126e3644a6adab5e91f575cefef20097e04a00d9",
+    "src/genesisai/model/default.yaml": "f6e7adb80de05568bd7655fe5dcf3acf45c1285213c33aa4aed05ec619984981",
+    "src/genesisai/shared/context_config.py": "75b368c7fdc1a3d7c57d94b57deb1fbc9b34f58b632625c6fae1e0105973a359",
+    "src/genesisai/shared/time_limits.py": "af3c8f7b3d86ed9ad0f0151d25981373b9bbfbc2c8a7ae5fb937c2d1d770322f"
+  }
+}

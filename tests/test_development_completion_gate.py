@@ -23,7 +23,7 @@ def test_development_answer_without_file_change_is_bounded_partial(tmp_path):
 
     assert result["status"] == "partial"
     assert "任务尚未完成" in result["answer"]
-    assert store.record.run_runtime['recovery_counts']['acceptance'] == 4
+    assert store.record.run_runtime['recovery_counts']['acceptance'] == 3
     assert not (workspace / "index.html").exists()
 
 

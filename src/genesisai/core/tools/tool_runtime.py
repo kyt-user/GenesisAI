@@ -7,6 +7,8 @@ from dataclasses import replace
 import json
 import time
 from pathlib import Path
+import sys
+from genesisai.shared.ids import sha
 from genesisai.shared.ids import uid
 
 from genesisai.core.extensions.lsp.extension import register_lsp
@@ -150,6 +152,13 @@ class ToolRuntime:
         self.tool_allowlist = None
         register_lifecycle(self)
         self.refresh_capabilities()
+        # 启动时记录已加载源码；独立测试通过不能证明宿主已加载磁盘上的修复。
+        self._host_sources = {
+            str(Path(module.__file__).resolve()): (name, sha(Path(module.__file__)))
+            for name, module in list(sys.modules.items())
+            if name.startswith('genesisai.') and getattr(module, '__file__', None)
+            and Path(module.__file__).suffix == '.py' and Path(module.__file__).is_file()
+        }
         if self.maintenance._queued():
             self.maintenance.start()
 
@@ -166,6 +175,25 @@ class ToolRuntime:
 
     def prepare_turn(self):
         self.maintenance.enqueue("project_index")
+
+    def awaitable_jobs(self):
+        """列出本轮必须收取的作业；交互进程等待模型输入，不在此挂起。"""
+        state = self.store.record.run_runtime
+        delivered = set(state.get("job_wait_delivered", []))
+        identities = dict.fromkeys([*state.get("pending_execution_jobs", []),
+                                   *state.get("job_wait_requests", [])])
+        jobs = [self.jobs.status(job_id) for job_id in identities if job_id not in delivered]
+        return [job for job in jobs if not job.get("interaction")]
+
+    def changed_host_modules(self):
+        """只核对本轮工具实际修改过、且启动时已加载的模块。"""
+        changed = []
+        for value in self.store.record.run_runtime.get('changed_files', {}):
+            path = Path(value).resolve()
+            original = self._host_sources.get(str(path))
+            if original and (not path.is_file() or sha(path) != original[1]):
+                changed.append(original[0])
+        return sorted(changed)
 
     def deliver_observations(self, observations, *, call_id):
         self.tasks.observe(observations, call_id=call_id)

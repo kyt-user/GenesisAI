@@ -116,7 +116,7 @@ def test_read_only_analysis_keeps_execution_intent_and_unfinished_acceptance(tas
     assert result['status'] == 'partial'
     state = store.record.run_runtime
     assert state['constraints']['read_only'] and state['execution_requested']
-    assert state['recovery_counts']['acceptance'] == 4
+    assert state['recovery_counts']['acceptance'] == 3
     assert runtime.tasks.active_task()['status'] != 'completed'
     assert (workspace / 'data.csv').read_text(encoding='utf-8') == 'amount\n12\n18\n'
 

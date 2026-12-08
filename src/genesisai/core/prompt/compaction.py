@@ -112,15 +112,19 @@ def fingerprint(messages):
     return hashlib.sha256(dump(messages).encode("utf-8")).hexdigest()
 
 
-def project_historical_results(messages):
-    """Omit large prior-turn bodies only when their exact archive is addressable.
-
-    Tool-call/result pairing and current-turn detail remain intact. This is a
-    disposable request projection; the event library retains the original bytes.
-    """
+def project_historical_results(messages, *, tool_tokens=12000, keep_tools=4):
+    """按可回读引用折叠旧正文，保留工具配对、最近观察和完整原始事件。"""
     values = copy.deepcopy(messages)
     last_user = max((i for i, m in enumerate(values) if m['role'] == 'user'), default=-1)
-    for message in values[:last_user]:
+    current = [i for i, m in enumerate(values) if i > last_user and m['role'] == 'tool']
+    # 按批次折叠旧正文，避免每新增一条观察就改写整个缓存前缀。
+    cutoff = max(0, (len(current) - keep_tools) // keep_tools * keep_tools)
+    fold_current = set(current[:cutoff]) if estimate_tokens([values[i] for i in current]) > tool_tokens else set()
+    latest_calls = next((m.get('tool_calls') for m in reversed(values) if m.get('tool_calls')), [])
+    protected_ids = {call['id'] for call in latest_calls}
+    for index, message in enumerate(values):
+        if index >= last_user and (index not in fold_current or message.get('tool_call_id') in protected_ids):
+            continue
         content = message.get('content')
         ref = (message.get('metadata') or {}).get('history_ref')
         if message['role'] != 'tool' or not ref or not isinstance(content, str) or len(content) <= 4000:

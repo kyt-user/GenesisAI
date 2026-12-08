@@ -15,7 +15,15 @@ def _test_entrypoint(command):
     if any(word in {"--help", "-h", "--version", "-V", "--collect-only", "--co", "--fixtures",
                     "--listTests", "--showConfig", "--no-run", "--list"} for word in args):
         return None
-    if re.fullmatch(r"python(?:\d+(?:\.\d+)?)?", executable) and args[:1] == ["-m"]:
+    if re.fullmatch(r"python(?:\d+(?:\.\d+)?)?", executable):
+        # 解释器选项不能隐藏实际测试入口，也不能把 -c 后的内容当作模块调用。
+        while args and args[0] != '-m':
+            if args[0] in {'-X', '-W'} and len(args) > 1:
+                args = args[2:]
+            elif args[0] in {'-u', '-B', '-I', '-E', '-s', '-S', '-O', '-OO'}:
+                args = args[1:]
+            else:
+                return None
         executable, args = (args[1], args[2:]) if len(args) > 1 else ("", [])
     if executable in {"pytest", "unittest"}:
         return executable

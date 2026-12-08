@@ -128,7 +128,7 @@ def test_truncated_invalid_citation_is_never_delivered_or_saved(runtime_env, bud
     assert result['status'] == ('limit_reached' if budget == 1 else 'partial'), result
     assert bad not in result['answer'] and bad not in json.dumps(store.record.messages)
     if budget > 1:
-        assert model.tools[-1] and len(model.contexts) == 4
+        assert model.tools[-1] and len(model.contexts) == 3
 
 
 @pytest.mark.parametrize('escape', [False, True])
@@ -194,7 +194,7 @@ def test_terminal_trim_cannot_restart_price_recovery(runtime_env):
     model = FakeModel(Response(tool_calls=[tool_call('fetch_web_content', {'url': url}, 'read')]), *[truncated for _ in range(4)])
     result = Runner(model, runtime).start(url + ' price')
     assert result['status'] == 'partial', result
-    assert len(model.contexts) == 5
+    assert len(model.contexts) == 4
     assert 'USD 8' not in result['answer']
 
 

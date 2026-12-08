@@ -152,7 +152,7 @@ def test_rejected_final_draft_still_uses_acceptance_and_never_becomes_progress(e
     result = runner.start('你好')
     assert result['status'] == 'partial'
     assert '未核实的完成声明' not in result['answer']
-    assert len(values(events, 'answer_validation')) == 4
+    assert len(values(events, 'answer_validation')) == 3
     assert not values(events, 'assistant_progress')
     assert not any(message.get('role') == 'assistant' for message in store.record.messages)
 

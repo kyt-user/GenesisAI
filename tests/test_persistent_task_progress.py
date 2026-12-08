@@ -85,7 +85,7 @@ def test_running_background_poll_does_not_claim_progress_or_block():
     assert tracker.data["epoch"] == 0
 
 
-def test_runner_continues_past_old_round_and_tool_budgets(tmp_path, monkeypatch):
+def test_explicit_budget_allows_long_task_and_checkpoints(tmp_path, monkeypatch):
     from genesisai.agent.loop import Runner
     from genesisai.shared.messages import Response, ToolCall
     from test_development_continuation import development_env
@@ -97,13 +97,14 @@ def test_runner_continues_past_old_round_and_tool_budgets(tmp_path, monkeypatch)
     model = FakeModel(*responses, Response(content="所有分段已读取。"))
     monkeypatch.setattr(runtime, "execute", lambda c, approved=None: {"ok": True, "data": {"text": c["arguments"]}, "observations": []})
     # 此用例验证读取任务的预算，不继续夹具中尚未完成的 HTML 开发计划。
-    result = Runner(model, runtime).start("新任务：逐段读取本地资料")
+    result = Runner(model, runtime, max_rounds=70, max_tools=200,
+                    token_budget=20000000, seconds=1800).start("新任务：逐段读取本地资料")
     assert result["status"] == "completed", result
     assert manager.active_task()['id'] != previous_task['id']
     assert store.record.rounds == 62
     assert store.record.tool_count == 183
-    assert store.record.deadline == 0
-    assert store.record.limits == {"rounds": None, "tools": None, "total_tokens": None}
+    assert store.record.deadline > 0
+    assert store.record.limits == {"rounds": 70, "tools": 200, "total_tokens": 20000000}
     assert store.record.run_runtime["progress_checkpoint"]["round"] == 60
     runtime.close()
 
@@ -145,7 +146,8 @@ def test_explicit_token_budget_stops_before_another_action(tmp_path):
                                finish_reason="tool_calls", usage={"total_tokens": 20}))
     result = Runner(model, runtime, token_budget=20).start("读取本地资料")
     assert result["status"] == "limit_reached"
-    assert store.record.run_runtime["stop_reason"] == "token_budget"
+    assert store.record.run_runtime["stop_reason"] == "request_budget"
+    assert not model.contexts
     assert store.record.tool_count == 0
     runtime.close()
 

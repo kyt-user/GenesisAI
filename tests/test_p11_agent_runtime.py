@@ -178,7 +178,7 @@ def test_repeated_truncation_stops_without_delivering_incomplete_drafts(runtime_
     result = Runner(model, runtime).start("长回答")
     assert result["status"] == "partial"
     assert "草稿" not in result["answer"] and "尚未写完的" not in result["answer"]
-    assert len(model.contexts) == 4
+    assert len(model.contexts) == 3
 
 
 def test_p11_context_compacts_old_tool_bodies_and_keeps_previous_answer(runtime_env):

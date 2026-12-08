@@ -193,5 +193,5 @@ def test_artifact_claim_without_tool_facts_cannot_complete(runtime):
     assert not (runtime.store.workspace / 'summary.csv').exists()
     state = runtime.store.record.run_runtime
     assert state['execution_requested'] and 'coding' not in state['protocols']
-    assert state['recovery_counts']['acceptance'] == 4
+    assert state['recovery_counts']['acceptance'] == 3
     assert not state['tool_activity']

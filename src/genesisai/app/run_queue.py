@@ -130,6 +130,9 @@ class RunQueue:
                 self.stage = '正在调用工具 · ' + value['name']
             elif kind == 'tool_result':
                 self.stage = '已收到工具结果，正在继续处理'
+            elif kind == 'job_wait':
+                self.preview = ''
+                self.stage = '等待作业完成 · 不调用模型' if value.get('status') == 'waiting' else '正在收取作业结果'
             elif kind == 'answer_validation':
                 self.preview = ''
                 self.stage = '正在核对答复与任务结果'

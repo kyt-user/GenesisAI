@@ -205,6 +205,16 @@ class JobService:
         text = raw[:length].decode("utf-8", errors="replace")
         result = {**info, "text": text, "next_offset": offset + length, "more": offset + length < size,
                   "output_bytes": size}
+        if result['more']:
+            result['read_result'] = {'tool': 'read_job', 'arguments': {
+                'job_id': job_id, 'offset': result['next_offset'], 'limit': limit or 4000,
+            }}
+        if limit and info['status'] in {'failed', 'timed_out', 'resource_exhausted'} and result['more']:
+            # 首屏可能只有测试进度，失败尾部必须随状态交付；完整输出仍可按偏移读取。
+            tail = read_log(root, max(0, size - 2000), 2000)
+            while tail and tail[0] & 0xc0 == 0x80:
+                tail = tail[1:]
+            result['failure_tail'] = tail.decode('utf-8', errors='replace')
         progress = self._path(job_id) / 'progress.json'
         if progress.is_file():
             result['progress'] = load(progress)
@@ -251,6 +261,9 @@ class JobService:
             result[name] = read_log(root / name, 0, limit).decode("utf-8", errors="replace")
             result["truncated"] |= size > limit
             result["output_refs"][name] = {"path": str(root / name), "size": size, "offset_unit": "utf8_bytes"}
+        if result['truncated'] and info['status'] in {'failed', 'timed_out', 'resource_exhausted'}:
+            diagnostic = self.output(job_id, 0, min(limit, 4000))
+            result.update({key: diagnostic[key] for key in ('failure_tail', 'read_result') if key in diagnostic})
         if self.logger:
             self.logger.record('job_output', job_id=job_id, status=info['status'], output_refs=result['output_refs'])
         return result

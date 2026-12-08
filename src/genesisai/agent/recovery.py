@@ -59,6 +59,9 @@ class RecoveryMixin:
             )}
             options['request_timeouts'] = request_limits.as_dict()
             log_details = {'model_call_id': call_id, 'attempt': attempts + 1}
+            reservation = f'{call_id}:{attempts + 1}'
+            if not self._reserve_model_request(reservation, context, tools, options['max_tokens']):
+                return self.stop('limit_reached', '剩余任务预算不足以发起下一次模型请求，已保存进度。', 'request_budget')
             # 同一轮重试使用独立尝试号，界面据此隔离草稿与模型返回的思考内容。
             self._model_event_details = {**log_details, 'round': d.rounds}
             self.on_event('model', {**self._model_event_details, 'retry': bool(attempts)})
@@ -198,6 +201,8 @@ class RecoveryMixin:
                 if type(exc).__name__ in {'APITimeoutError', 'TimeoutError'}:
                     return self.finish_timeout(task_expired=False)
                 return self.fail(exc, reason='model_error' if type(exc).__name__ in {'APIConnectionError', 'APITimeoutError', 'RateLimitError', 'InternalServerError', 'AuthenticationError', 'PermissionDeniedError', 'BadRequestError'} else 'runtime_error')
+            finally:
+                self._settle_model_request(reservation, response.usage if response is not None else None)
         usage = normalize_usage(response.usage)
         self.context_budgeter.note_usage(usage.get('prompt_tokens'))
         add_usage(d.usage, usage)
@@ -285,6 +290,8 @@ class RecoveryMixin:
         if self.context_budgeter.request_tokens(messages, []) + limit > config.input_limit:
             raise ValueError('Summary input exceeds its budget')
         details = {'model_call_id': uid('summary'), 'purpose': 'context_summary'}
+        if not self._reserve_model_request(details['model_call_id'], messages, [], limit):
+            raise ValueError('摘要请求超出任务预算，使用本地确定性压缩')
         if hasattr(self.model, 'bind_logging'):
             self.model.bind_logging(self.run_logger, **details)
         self.run_logger.log_model_input(getattr(self.store.record, 'rounds', 0), messages, [], options={'max_tokens': limit, 'request_timeouts': timeouts}, **details)
@@ -328,13 +335,23 @@ class RecoveryMixin:
             self.run_logger.error('context_summary_error', exc, **details)
             self.on_event('context_summary', {**details, 'status': 'failed', 'code': type(exc).__name__})
             raise
+        finally:
+            self._settle_model_request(details['model_call_id'], response.usage if response is not None else None)
 
     def _request_repair(self, kind, message, *, identity=None, details=None, action='retry', public_message=None):
         """持久化安全的失败反馈，并在有界恢复期间向界面报告实际动作。"""
         state = self.store.record.run_runtime
+        changed = self.runtime.changed_host_modules()
+        if changed:
+            state['host_restart_required'] = changed
+            return self.stop('partial',
+                '运行中的程序源码已改变，当前宿主仍使用启动时加载的代码。已保存进度，请重启后继续核验；'
+                '不再在旧宿主中重复纠错。涉及模块：' + '、'.join(changed[:8]), 'host_restart_required')
         counts = state["recovery_counts"]
         counts[kind] = counts.get(kind, 0) + 1
-        proceed = ProgressTracker(state).retry(kind, identity if identity is not None else kind)
+        tracker = ProgressTracker(state)
+        key = identity if identity is not None else kind
+        proceed = tracker.retry(kind, key) and tracker.repair(kind, key)
         summary = public_message or message
         feedback = {'kind': kind, 'attempt': counts[kind], 'action': action if proceed else 'stop',
                     'message': message, 'summary': summary, **(details or {})}

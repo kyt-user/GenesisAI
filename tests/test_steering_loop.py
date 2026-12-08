@@ -184,11 +184,11 @@ def test_multiple_messages_are_ordered_once_with_shared_budget(env):
         control.request_steering(UserInput('再缩短到一句'))
         return Response(content='旧答案')
     model = FakeModel(insert, Response(content='Hello.'))
-    runner, control, _ = setup_runner(env, model, max_rounds=4, max_tools=3, token_budget=10000)
+    runner, control, _ = setup_runner(env, model, max_rounds=4, max_tools=3, token_budget=100000)
     assert control.execute(lambda: runner.start('你好'))['status'] == 'completed'
     store = env[2]
     assert users(store) == ['你好', '先使用英文', '再缩短到一句']
-    assert store.record.limits == {'rounds': 4, 'tools': 3, 'total_tokens': 10000}
+    assert store.record.limits == {'rounds': 4, 'tools': 3, 'total_tokens': 100000}
     assert len(store.record.run_runtime['applied_steering']) == 2
     assert len(store.record.history) == 0
     assert len(store.record.run_runtime['applied_steering']) == len(set(store.record.run_runtime['applied_steering']))

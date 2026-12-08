@@ -230,9 +230,9 @@ def test_serialized_tool_markup_is_never_executed_or_displayed(runtime_env, repe
     assert '<｜｜DSML｜｜' not in visible and 'not-a-call' not in visible
     repairs = [item for item in store.record.messages
                if (item.get('metadata') or {}).get('recovery_kind') == 'serialized_tool_output']
-    assert len(repairs) == (4 if repeated else 1)
+    assert len(repairs) == (3 if repeated else 1)
     assert all(item['role'] == 'system' and item['metadata']['context_source'] == 'recovery' for item in repairs)
-    assert len(runner.model.contexts) == (4 if repeated else 2)
+    assert len(runner.model.contexts) == (3 if repeated else 2)
     assert runner.model.tools[1]
 
 
@@ -636,8 +636,8 @@ def test_repeated_invalid_sources_stop_without_losing_verified_evidence(runtime_
     assert state['stop_reason'] == 'recovery_stalled'
     assert state['last_recovery']['kind'] == 'source_reference'
     assert state['last_recovery']['action'] == 'stop'
-    assert state['recovery_counts']['source_reference'] == 4
-    assert len(runner.model.contexts) == 5
+    assert state['recovery_counts']['source_reference'] == 3
+    assert len(runner.model.contexts) == 4
     # 无进展时公开说明停止原因；恢复会话仍能读取之前取得的正文和来源。
     restored = Session(store.root, store.id)
     assert restored.record.run_runtime['evidence_refs'] == state['evidence_refs']

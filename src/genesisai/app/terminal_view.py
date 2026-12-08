@@ -359,6 +359,10 @@ class CliView:
         if runtime.get('summary_usage'):
             table.add_row('其中摘要输入缓存', _cache_usage_text(runtime['summary_usage']))
         table.add_row("工具调用硬上限", f"{data.get('tool_count', 0)} / {(data.get('limits') or {}).get('tools', '—')}")
+        meter = runtime.get('request_budget') or {}
+        table.add_row('模型请求（含重试与摘要）', f"{meter.get('requests', 0)} / {(data.get('limits') or {}).get('rounds', '—')}")
+        table.add_row('已结算或保守预留 Token', f"{meter.get('charged_tokens', 0):,} / {(data.get('limits') or {}).get('total_tokens', '—')}")
+        table.add_row('用量未返回的请求', str(meter.get('unknown_usage_calls', 0)))
         table.add_row("进度检查点", str((runtime.get('progress_checkpoint') or {}).get('round', '—')))
         if runtime.get('capability_blocks'):
             table.add_row("局部能力限制", self._value(str(runtime['capability_blocks'])))
@@ -593,6 +597,17 @@ class CliView:
             self._reasoning_active = False
             if self._working_status is not None:
                 self._working_status.update('正在分析任务 · Ctrl+C 停止')
+            return
+        if kind == "task_budget":
+            if not value.get('allowed'):
+                self._progress_notice('剩余任务预算不足，保存进度后停止', style='yellow')
+            return
+        if kind == "job_wait":
+            text = '等待作业完成 · 不调用模型' if value.get('status') == 'waiting' else '正在收取作业结果'
+            if self._working_status is not None:
+                self._working_status.update(text + ' · Ctrl+C 停止')
+            else:
+                self._progress_notice(text, style='dim')
             return
         if kind == "tool_start":
             if self._streaming:

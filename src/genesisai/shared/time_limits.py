@@ -5,6 +5,7 @@ from contextvars import ContextVar
 tool_deadline = ContextVar("tool_deadline", default=None)
 execution_limits = ContextVar('execution_resource_limits', default={})
 
+# None 表示由 Runner 按问答／执行任务选择有限默认预算。
 DEFAULT_TASK_SECONDS = None
 DEFAULT_MAX_ROUNDS = None
 DEFAULT_MAX_TOOLS = None

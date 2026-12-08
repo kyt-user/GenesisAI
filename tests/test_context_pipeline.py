@@ -67,7 +67,9 @@ def test_manual_compaction_and_invalidated_checkpoint(tmp_path):
     assert len(b.working_messages()) < len(store.record.messages)
     store.record.context_checkpoint['source_hash'] = 'invalid'
     projected = b.working_messages()
-    assert [m['content'] for m in projected] == [m['content'] for m in store.record.messages]
+    assert len(projected) == len(store.record.messages)
+    assert projected[-1]['content'] == store.record.messages[-1]['content']
+    assert any('body_omitted' in (m.get('content') or '') for m in projected)
     assert store.record.context_checkpoint is None
 
 
@@ -83,7 +85,8 @@ def test_under_budget_keeps_full_nested_tool_results(tmp_path):
 @pytest.mark.parametrize('fraction, folded', [(0.55, False), (0.62, True)])
 def test_400k_history_compacts_at_configured_ratio_instead_of_32k(tmp_path, fraction, folded):
     """较早材料可超过 32k；总请求跨过约六成窗口后才自动压缩。"""
-    _, store, b = budgeter(tmp_path, {'strategy': 'basic'})
+    _, store, b = budgeter(tmp_path, {'strategy': 'basic', 'working_context_tokens': 400000,
+                                    'tool_history_tokens': 400000})
     store.record.messages = history(count=12, size=int(400000 * 3 * fraction / 12))
     original = copy.deepcopy(store.record.messages)
     b.prepare(b.build('local_files'), [])

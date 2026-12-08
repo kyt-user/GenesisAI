@@ -37,6 +37,26 @@ def project_output(store, call, result, limit):
         ]
         if len(encode({**envelope, "preview": ""})) > limit:
             del envelope["code"]
+    # 状态和导航先于正文参与预算，避免正文截断隐藏可执行的续读参数。
+    data = visible.get('data') or {}
+    navigation = {}
+    for key in ('job_id', 'status', 'exit_code', 'passed', 'operation_error',
+                'next', 'next_offset', 'more', 'read_result', 'remaining_requests', 'failure_tail'):
+        if key in data:
+            candidate = {**navigation, key: data[key]}
+            if len(encode({**envelope, 'data': candidate, 'preview': ''})) <= limit // 2:
+                navigation = candidate
+    if navigation:
+        envelope['data'] = navigation
+    if visible.get('error'):
+        error = {key: value for key, value in visible['error'].items()
+                 if key in {'code', 'execution_state', 'retryable'}}
+        error['message'] = str(visible['error'].get('message', ''))[:600]
+        if len(encode({**envelope, 'error': error, 'preview': ''})) <= limit * .75:
+            envelope['error'] = error
+    continuation = {'tool': 'memory_read', 'arguments': {'ref': identity, 'offset': 0, 'limit': 4000}}
+    if len(encode({**envelope, 'continuation': continuation, 'preview': ''})) <= limit:
+        envelope['continuation'] = continuation
     # JSON escaping varies. Find a prefix that fits the actual serialized cap.
     lo, hi = 0, min(limit, len(text))
     while lo < hi:

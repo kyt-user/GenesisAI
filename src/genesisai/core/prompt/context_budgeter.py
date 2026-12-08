@@ -85,13 +85,15 @@ class ContextBudgeter:
                 == checkpoint["source_hash"]
             ):
                 return project_historical_results(
-                    input_projection.restore(restore_images(checkpoint["messages"], raw), raw) + raw[count:])
+                    input_projection.restore(restore_images(checkpoint["messages"], raw), raw) + raw[count:],
+                    tool_tokens=self.config.tool_history_tokens, keep_tools=self.config.preserve_recent_tools)
             self.store.get_logger().record(
                 "context_checkpoint_invalidated", source_count=count
             )
             self.store.record.context_checkpoint = None
             self.store.commit()
-        return project_historical_results(raw)
+        return project_historical_results(raw, tool_tokens=self.config.tool_history_tokens,
+                                          keep_tools=self.config.preserve_recent_tools)
 
     def build(
         self, profile: str, *, recovery: bool = False, final: bool = False
@@ -231,7 +233,7 @@ class ContextBudgeter:
         config = self.config
         factor = getattr(self.store.record, "context_estimate_factor", 1.0)
         limit = int(config.input_limit / factor)
-        trigger = int(limit * config.compaction_trigger_ratio)
+        trigger = min(int(limit * config.compaction_trigger_ratio), int(config.working_context_tokens / factor))
         before = self.request_tokens(messages, tools)
         original_request_tokens = before
         report = {

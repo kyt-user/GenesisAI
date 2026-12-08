@@ -202,20 +202,20 @@ def main(argv=None):
         default=[],
         help="为单次输入附加本地静态图片，可重复；可省略 --prompt",
     )
-    parser.add_argument("--max-rounds", type=int, default=DEFAULT_MAX_ROUNDS, help="显式模型轮次预算；默认不限")
-    parser.add_argument("--max-tools", type=int, default=DEFAULT_MAX_TOOLS, help="显式工具调用预算；默认不限")
+    parser.add_argument("--max-rounds", type=int, default=DEFAULT_MAX_ROUNDS, help="模型请求预算，含重试与摘要；默认问答 8 次、执行任务 16 次")
+    parser.add_argument("--max-tools", type=int, default=DEFAULT_MAX_TOOLS, help="工具调用预算；默认问答 16 次、执行任务 48 次")
     parser.add_argument(
         "--seconds",
         type=int,
         default=DEFAULT_TASK_SECONDS,
-        help="显式任务执行秒数预算；默认不限，恢复同一运行不重置",
+        help="任务执行秒数；默认问答 300、执行任务 900，恢复同一运行不重置",
     )
     for phase, label in [('connect', '连接'), ('first-token', '首个有效输出'), ('idle', '流空闲')]:
         parser.add_argument('--request-' + phase + '-timeout', type=float, default=argparse.SUPPRESS,
                             help=f'模型请求{label}时限（秒），覆盖模型配置')
     parser.add_argument('--request-total-timeout', default=argparse.SUPPRESS,
                         help='模型请求总时限（秒）；none 表示不限')
-    parser.add_argument("--token-budget", type=int, default=None, help="显式累计Token预算；默认不限")
+    parser.add_argument("--token-budget", type=int, default=None, help="累计 Token 预算；默认问答 100000、执行任务 500000；请求前预留输入与最大输出")
     args = parser.parse_args(argv)
     one_shot = args.prompt is not None or bool(args.image)
     for stream in (sys.stdout, sys.stderr):

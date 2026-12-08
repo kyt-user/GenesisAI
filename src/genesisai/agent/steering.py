@@ -111,6 +111,7 @@ class SteeringMixin:
             for key in ('completion_candidate', 'response_issue', 'pending_intent', 'stalled_action'):
                 state.pop(key, None)
             state.update(phase='explore', stop_reason=None, partial_response='')
+            state['job_wait_bypass'] = True
             d.answer = ''
             d.messages.append({'role': 'user', 'content': content,
                                'metadata': {'steering_id': identity, 'run_id': d.run_id}})

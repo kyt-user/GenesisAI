@@ -75,6 +75,8 @@ def case_environment(output: Path, identifier: str) -> tuple[Path, Session, Tool
     workspace = root / "workspace"
     workspace.mkdir(parents=True)
     store = Session(root / "state", workspace=workspace)
+    # 仿真从已有开发任务继续，须像真实前一轮一样保存路由与开发协议。
+    store.record.run_runtime.update(profile='local_files', protocols=['coding'])
     manager = TaskService(store)
     manager.begin_task(f"源码开发仿真：{identifier}")
     manager.update_plan(expected_revision=0, upsert=[

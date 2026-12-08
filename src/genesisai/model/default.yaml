@@ -25,7 +25,10 @@ context:
   output_reserve_tokens: 4096
   safety_margin_tokens: 1024
   history_tokens: 400000
-  # 使用约六成输入容量时开始压缩，不再由 32k 历史额度提前触发。
+  # 工作上下文目标独立于模型容量；旧工具正文先按引用折叠，再按需摘要。
+  working_context_tokens: 48000
+  tool_history_tokens: 12000
+  preserve_recent_tools: 4
   compaction_trigger_ratio: 0.6
   preserve_recent_tokens: 20000
   summary_max_tokens: 2048

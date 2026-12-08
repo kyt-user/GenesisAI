@@ -248,7 +248,9 @@ genesis --workspace .
 
 ## 记忆库与上下文
 
-应用默认上下文窗口配置为 **400K tokens**，`compaction_trigger_ratio=0.6`，使用约六成输入容量时开始压缩。历史额度同步设为 400000，不再由旧的 32k 门槛提前触发。输出预留 4096、安全余量 1024 时，可用输入为 394880、压缩阈值约 236928；显式配置更大输出上限或校准发现低估时，相应缩小输入预算。该值不是对所有模型实际容量的保证，应按所选模型调整。较早原文通过 `memory_search` / `memory_read` 按需查阅，图片按引用重新加载；音视频需先经本地媒体工具处理。
+应用默认上下文容量配置为 **400K tokens**，实际容量应按所选模型调整。日常工作上下文默认以 **48K tokens** 为压缩触发目标，与容量的 `compaction_trigger_ratio=0.6` 阈值取较小值；必要的当前消息仍可能超过该目标，最终请求始终受模型容量约束。当前任务的工具历史超过 12K tokens 时，较早的大结果折叠为摘要和原文引用，保留最近四条及最新工具批次。可在模型 `context` 中调整 `working_context_tokens`、`tool_history_tokens`、`preserve_recent_tools`。原始对话和工具结果保留，通过 `memory_search` / `memory_read` 按需查阅；图片按引用重新加载，音视频需先经本地媒体工具处理。
+
+新任务默认采用有限预算：问答为 8 次模型请求、16 次工具调用、100K 累计 tokens、300 秒；执行任务为 16 次请求、48 次工具调用、500K 累计 tokens、900 秒。模型重试和摘要也占请求额度；发出请求前预留输入估算与最大输出，未知用量保守计入。可用 `--max-rounds`、`--max-tools`、`--token-budget`、`--seconds` 显式调整，`/budget` 查看消耗。前台作业由宿主等待并收取结果，等待期间不调用模型；显式后台服务和交互作业保持各自控制方式。实施和验证见[执行效率报告](todo/2026-12-08-execution-efficiency.md)。
 
 `/memory` 支持 list、search、read、write、delete、export、rebuild、diagnostic、backup。知识修正使用版本号，删除先预览并显式确认。`/budget` 显示窗口、输入用量与图片预算。详见[记忆系统与扩展接口](docs/记忆系统架构.md)。
 

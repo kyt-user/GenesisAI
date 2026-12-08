@@ -33,7 +33,7 @@ class Implementation:
                 raise ToolError("validation_error", "读取输出需要 job_id")
             context.runtime.jobs.wait(args["job_id"], args.get("wait_seconds", 0))
             result = context.runtime.jobs.output(
-                args["job_id"], args.get("offset", 0), args.get("limit", 4000) if args.get("output") else 0
+                args["job_id"], args.get("offset", 0), args.get("limit", 4000) if args.get("output", True) else 0
             )
             if result["status"] not in {"queued", "running", "stopping"}:
                 state = context.store.record.run_runtime

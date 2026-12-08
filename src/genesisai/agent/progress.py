@@ -99,6 +99,18 @@ class ProgressTracker:
             raise ValueError("repeated_action_limit must be an integer >= 2")
         self.data = state.setdefault("progress", {"epoch": 0, "observed": {}, "attempts": {}})
         self.limit = repeated_action_limit
+        self.state = state
+
+    def repair(self, kind, identity):
+        """相同验收错误只因内容修改或用户新要求重置，不被无关读取清零。"""
+        revision = [self.state.get('change_revision', 0), len(self.state.get('applied_steering', []))]
+        guard = self.state.setdefault('repair_guard', {'revision': revision, 'attempts': {}})
+        if guard['revision'] != revision:
+            guard.update(revision=revision, attempts={})
+        key = fingerprint([kind, identity])
+        count = guard['attempts'].get(key, 0) + 1
+        guard['attempts'][key] = count
+        return count < 3
 
     def retry(self, kind, identity):
         """仅限制没有新进展的同类动作，不合并不同探索目标的失败。"""

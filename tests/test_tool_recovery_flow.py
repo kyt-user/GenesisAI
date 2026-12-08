@@ -61,11 +61,11 @@ def test_unknown_tool_stops_with_specific_cause_and_persistent_feedback(env):
     model = FakeModel(*[response(call("no_such_capability", {}, f"bad{i}")) for i in range(4)])
     result = Runner(model, runtime).start("你好")
     assert result["status"] == "partial"
-    assert "no_such_capability" in result["answer"] and "4" in result["answer"]
+    assert "no_such_capability" in result["answer"] and "3" in result["answer"]
     assert not store.record.calls and store.record.tool_count == 0
     notes = [message for message in store.record.messages if (message.get("metadata") or {}).get("context_source") == "recovery"]
-    assert len(notes) == 4
-    assert len(model.contexts[3]) > len(model.contexts[0])
+    assert len(notes) == 3
+    assert len(model.contexts[2]) > len(model.contexts[0])
     restored = Session(store.root, store.id)
     assert restored.record.run_runtime["last_recovery"]["action"] == "stop"
     assert [m for m in restored.record.messages if (m.get("metadata") or {}).get("context_source") == "recovery"] == notes

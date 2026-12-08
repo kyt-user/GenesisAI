@@ -9,6 +9,9 @@ class ContextConfig:
     output_reserve_tokens: int = 4096
     safety_margin_tokens: int = 1024
     history_tokens: int = 400000
+    working_context_tokens: int = 48000
+    tool_history_tokens: int = 12000
+    preserve_recent_tools: int = 4
     compaction_trigger_ratio: float = 0.6
     preserve_recent_tokens: int = 20000
     summary_max_tokens: int = 2048

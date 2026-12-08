@@ -15,6 +15,8 @@ from contextlib import nullcontext
 
 from genesisai.agent.completion import CompletionValidator
 from genesisai.agent.progress import ProgressTracker
+from genesisai.agent.job_wait import JobWaitMixin
+from genesisai.agent.request_budget import RequestBudgetMixin
 from genesisai.shared.retry_policy import RetryPolicy
 from genesisai.shared.request_timeouts import RequestTimeouts
 from genesisai.agent.evidence import EvidenceBundle
@@ -38,7 +40,7 @@ class ContextLimitError(ValueError):
     """当前与上一轮必要上下文无法安全放入模型请求。"""
 
 
-class Runner(SteeringMixin, RecoveryMixin, RecallMixin):
+class Runner(RequestBudgetMixin, JobWaitMixin, SteeringMixin, RecoveryMixin, RecallMixin):
     """可持久化的单智能体 ReAct 循环。
 
     研究和完成策略由独立确定性模块约束；
@@ -299,8 +301,18 @@ class Runner(SteeringMixin, RecoveryMixin, RecallMixin):
         d.run_runtime["protocols"] = protocols
         if route.get("followup") and previous_runtime.get("capability_target"):
             d.run_runtime["capability_target"] = previous_runtime["capability_target"]
-        d.run_runtime["budget"]["model_calls"] = self.max_rounds
-        d.run_runtime["budget"].update(tools=self.max_tools, total_tokens=self.token_budget)
+        # 未显式设置时采用任务档位；模型容量与累计任务预算是不同约束。
+        execution = route['execution_requested'] or profile != 'direct_answer'
+        defaults = {'rounds': 16, 'tools': 48, 'total_tokens': 500000, 'seconds': 900} if execution else {
+            'rounds': 8, 'tools': 16, 'total_tokens': 100000, 'seconds': 300,
+        }
+        limits = {key: value if value is not None else defaults[key] for key, value in {
+            'rounds': self.max_rounds, 'tools': self.max_tools, 'total_tokens': self.token_budget,
+        }.items()}
+        seconds = self.seconds if self.seconds is not None else defaults['seconds']
+        d.run_runtime['budget_profile'] = 'execution' if execution else 'question'
+        d.run_runtime["budget"]["model_calls"] = limits['rounds']
+        d.run_runtime["budget"].update(tools=limits['tools'], total_tokens=limits['total_tokens'])
         if previous_runtime.get("evidence_refs") or (route.get("followup") and previous_runtime.get("candidates")):
             # 普通追问建立新 Run，但从上一 Run 搬运不可变候选、来源和证据索引。
             for key in (
@@ -315,7 +327,7 @@ class Runner(SteeringMixin, RecoveryMixin, RecallMixin):
                         json.dumps(previous_runtime[key], ensure_ascii=False)
                     )
             d.run_runtime["reuse_evidence"] = bool(previous_runtime.get("evidence_refs"))
-        d.run_runtime["execution_seconds_limit"] = self.seconds
+        d.run_runtime["execution_seconds_limit"] = seconds
         d.run_runtime["request_timeouts"] = self.request_timeouts.as_dict()
         d.run_runtime["objective"] = (
             active_task["objective"]
@@ -333,13 +345,11 @@ class Runner(SteeringMixin, RecoveryMixin, RecallMixin):
             rounds=0,
             tool_count=0,
             failures=0,
-            deadline=time.time() + self.seconds if self.seconds is not None else 0,
+            deadline=time.time() + seconds,
             pending=[],
             answer="",
             usage={},
-            limits=dict(
-                rounds=self.max_rounds, tools=self.max_tools, total_tokens=self.token_budget
-            ),
+            limits=limits,
         )
         d.messages.append(dict(role="user", content=content))
         self.store.record = d
@@ -444,6 +454,7 @@ class Runner(SteeringMixin, RecoveryMixin, RecallMixin):
         d.messages.append(dict(role="tool", tool_call_id=call["id"], content=delivered_content))
         if not superseded:
             self._observe_history_result(call, delivered_content)
+            self._track_job_wait(call, result)
         if not superseded:
             d.failures = 0 if result["ok"] else d.failures + 1
             if not ProgressTracker(d.run_runtime).observe(call, result):
@@ -685,6 +696,8 @@ class Runner(SteeringMixin, RecoveryMixin, RecallMixin):
                     outcome = self._execute_pending(limits)
                     if outcome is not None:
                         return outcome
+                    continue
+                if self._await_pending_jobs():
                     continue
                 if self._recall_state()['exhausted']:
                     return self.stop('partial', self._history_gap_message(), 'history_evidence_gap')
