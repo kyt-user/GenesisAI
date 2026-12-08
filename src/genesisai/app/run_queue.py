@@ -1,4 +1,4 @@
-"""One worker owns the runner. Only the terminal thread changes the FIFO."""
+"""单个工作线程负责执行；终端线程管理队列与过程展示。"""
 
 from collections import deque
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -50,6 +50,7 @@ class RunQueue:
         self.worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix='genesis-run')
         self.future = None
         self.control = None
+        self.inbox = None
         self.pending = deque()
         self.starting = None
         self.paused = False
@@ -58,7 +59,7 @@ class RunQueue:
         self._output = None
         self.stage = ''
         self.preview = ''
-        self._message = []
+        self._steering_display = None
         self._after_stop = deque()
 
     def defer_until_stopped(self, action):
@@ -89,12 +90,6 @@ class RunQueue:
                 self._output = None
                 self.events.put((kind, value))
 
-    def _commit_message(self, render):
-        if self._message:
-            render('assistant_message', {'text': ''.join(self._message)})
-            self._message.clear()
-        self.preview = ''
-
     def drain(self, render, *, limit=None):
         count = 0
         while limit is None or count < limit:
@@ -103,6 +98,13 @@ class RunQueue:
             except Empty:
                 return
             count += 1
+            if self._steering_display is not None:
+                if kind in {'reasoning_token', 'model_response', 'stream_token', 'assistant_progress'}:
+                    continue
+                if kind == 'model':
+                    if self._steering_display == 'received':
+                        continue
+                    self._steering_display = None
             if kind == 'command_output':
                 with self._output_lock:
                     if value is self._output:
@@ -113,34 +115,72 @@ class RunQueue:
                 render(kind, {'text': text})
                 continue
             if kind == 'model':
-                self._commit_message(render)
+                # 新请求可能来自验收拒绝或网络重试，旧预览不能变成已交付消息。
+                self.preview = ''
                 self.stage = f"等待模型 · 第 {value['round']} 轮"
             elif kind == 'reasoning_token':
-                if self.stage == '模型正在规划':
-                    continue
                 self.stage = '模型正在规划'
+            elif kind == 'model_response':
+                self.stage = '正在整理过程说明' if value.get('has_tool_calls') else '正在核对答复'
+            elif kind == 'assistant_progress':
+                self.preview = ''
+                self.stage = '正在继续任务'
             elif kind == 'tool_start':
-                self._commit_message(render)
-                self.stage = value['name']
+                self.preview = ''
+                self.stage = '正在调用工具 · ' + value['name']
+            elif kind == 'tool_result':
+                self.stage = '已收到工具结果，正在继续处理'
+            elif kind == 'answer_validation':
+                self.preview = ''
+                self.stage = '正在核对答复与任务结果'
+            elif kind == 'context_summary':
+                self.stage = {
+                    'started': '正在整理历史上下文',
+                    'completed': '历史摘要已生成，继续处理',
+                    'failed': '摘要未生成，正在处理上下文',
+                }.get(value.get('status'), '正在处理上下文')
+            elif kind == 'context_compaction':
+                self.preview = ''
+                self.stage = '正在压缩上下文'
+            elif kind == 'steering':
+                self.preview = ''
+                if value.get('status') in {'received', 'applied'}:
+                    self._steering_display = value['status']
+                self.stage = {
+                    'received': '补充已收到，等待安全边界',
+                    'applied': '补充已加入当前任务，正在重新判断',
+                    'requested': '正在处理任务补充',
+                }.get(value.get('status'), '正在处理任务补充')
+            elif kind in {'provider_retry', 'recovery'}:
+                self.preview = ''
+                self.stage = ('正在等待模型服务重试' if kind == 'provider_retry'
+                              else '已停止自动纠正' if value.get('action') == 'stop' else '正在纠正并继续任务')
             elif kind == 'stream_token':
                 self.stage = '模型正在回复'
-                self._message.append(value['text'])
                 self.preview = preview_tail(self.preview + value['text'])
                 continue
             render(kind, value)
 
-    def start(self, action):
+    def request_steering(self, request, *, message_id=None):
+        """只向当前逻辑运行投递；调用方确认成功后才能移除原队列项。"""
+        if self.inbox is None:
+            raise ValueError('当前没有可接收补充的任务')
+        if self.control is not None:
+            return self.control.request_steering(request, message_id=message_id)
+        return self.inbox.submit(request, message_id=message_id)
+
+    def start(self, action, *, inbox=None):
         if self.future is not None:
             raise RuntimeError('当前任务尚未收尾')
         self.stage = '正在启动'
         self.preview = ''
-        self._message.clear()
-        self.control = RunControl(self.emit)
+        self._steering_display = None
+        self.inbox = inbox
+        self.control = RunControl(self.emit, inbox=inbox)
         self.future = self.worker.submit(self.control.execute, action)
 
     def finish(self):
-        # The validated run result supplies the final message, including corrections.
-        self._message.clear()
+        # 最终答复仅由通过验收的运行结果提供，预览不能替代交付。
         self.preview = ''
         future, self.future = self.future, None
         item, self.starting = self.starting, None

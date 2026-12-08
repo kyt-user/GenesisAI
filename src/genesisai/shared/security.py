@@ -7,10 +7,12 @@ from genesisai.shared.paths import is_private_app_path
 
 
 class ToolError(Exception):
-    def __init__(self, code, message, retryable=False):
+    def __init__(self, code, message, retryable=False, *, executed=None):
         super().__init__(message)
         self.error_type = code
         self.retryable = retryable
+        # 仅实现能够证明操作未发生时才传 False；未知情况保持 None。
+        self.executed = executed
 
     def __reduce__(self):
         return type(self), (self.error_type, str(self), self.retryable), vars(self)

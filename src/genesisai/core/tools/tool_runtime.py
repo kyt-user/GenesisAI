@@ -103,6 +103,7 @@ class ToolRuntime:
             policy=self.policy,
             ledger=self.ledger,
             context=self.context,
+            validate_result=self._validate_result,
         )
         self.composer = PromptComposer()
         self.context_budgeter = ContextBudgeter(self.store, self.composer)
@@ -252,11 +253,11 @@ class ToolRuntime:
             self.context.hosted_providers = True
 
     def completion_issue(self):
-        """Check host-owned acceptance facts before delivering a completed task."""
+        """按当前任务的实际证据验收；只读限制写入，不免除计划完成要求。"""
         state = self.store.record.run_runtime
         if state.get("pending_execution_jobs"):
             return "仍有未收取或结果未知的作业，请用 read_job 等待并核对：" + ", ".join(state["pending_execution_jobs"])
-        if state.get("constraints", {}).get("read_only") or not state.get("execution_requested"):
+        if not state.get("execution_requested"):
             return None
         issue = self.tasks.completion_issue()
         if issue:
@@ -274,7 +275,7 @@ class ToolRuntime:
         elif not self.tasks.has_execution_evidence() and not any(item.get("ok") and item.get("tool") not in {"plan", "discover_tools", "search_skills", "use_skill", "inspect_capabilities"}
                      and not (item.get("tool") in self.registry and self.registry.get(item["tool"]).spec.completion_field)
                      for item in state.get("tool_activity", [])):
-            return "实际执行任务尚无工具事实。请先检查或执行；若无需修改，应取得当前项目状态支持该结论。"
+            return "实际执行任务尚无工具事实。请先读取、检查或执行；无需修改时，用相关资料或当前状态支持结论。"
         return None
 
     def definitions(self, *, names=None) -> list[dict]:
@@ -289,11 +290,27 @@ class ToolRuntime:
         state = {**self.store.record.run_runtime, "pending_tools": self.store.record.pending}
         selected = select_tools(available, state, skill_tools,
                                 token_budget=max(1, self.context_budgeter.config.input_limit // 8))
+        # 随运行状态保存首次下发顺序；新任务重建状态，恢复会话则继续沿用。
+        self.store.record.run_runtime['offered_tools'] = [item.name for item in selected]
         return [item.definition() for item in selected]
 
     def submission_batch(self, calls):
         from genesisai.core.jobs.submission import submission_batch
         return submission_batch(self, calls)
+
+    def recover_tools(self, names: list[str]) -> dict:
+        """只恢复当前允许使用的精确工具定义，不执行模型提交的参数。"""
+        self.refresh_capabilities()
+        self.catalog.refresh()
+        state = self.store.record.run_runtime
+        available = {item.name for item in self.catalog.available_tools()
+                     if (self.tool_allowlist is None or item.name in self.tool_allowlist)
+                     and allowed_by_constraints(item, state)}
+        eligible = [name for name in dict.fromkeys(names) if name in available]
+        state['recovery_tools'] = list(dict.fromkeys([*state.get('recovery_tools', []), *eligible]))
+        offered = {item['function']['name'] for item in self.definitions()}
+        return {'loaded': [name for name in eligible if name in offered],
+                'unavailable': [name for name in names if name not in offered]}
 
     def discover_tools(self, query='', limit=20, activate=True, *, offset=0, provider=None, category=None, source=None):
         self.catalog.refresh()
@@ -353,7 +370,8 @@ class ToolRuntime:
     def _execute(self, call: dict, approved: str | None = None) -> dict:
         self.refresh_capabilities()
         if self.tool_allowlist is not None and call.get("name") not in self.tool_allowlist:
-            return error_result(call, "tool_unavailable", "此试运行只允许 Skill 声明的工具")
+            return self.executor._failure(call, "tool_unavailable", "此试运行只允许 Skill 声明的工具",
+                                          execution_state="not_started")
         self.catalog.refresh()
         # 先校验调用资格，再查询研究缓存或权限。
         try:
@@ -365,15 +383,14 @@ class ToolRuntime:
                 "started",
                 "unknown",
             }:
-                return self._validate_result(
-                    call, self.executor.execute(call, approved)
-                )
+                return self.executor.execute(call, approved)
             descriptor = self.catalog.descriptor_for_execution(call["name"])
             descriptor.validate_arguments(json.loads(call["arguments"]))
         except Exception:
-            return self._validate_result(call, self.executor.execute(call, approved))
+            return self.executor.execute(call, approved)
         if not allowed_by_constraints(descriptor, self.store.record.run_runtime):
-            result = error_result(call, "task_constraint", "当前用户任务约束不允许此操作；调用未执行。请使用允许的能力继续。")
+            result = self.executor._failure(call, "task_constraint", "当前用户任务约束不允许此操作；调用未执行。请使用允许的能力继续。",
+                                            execution_state="not_started")
             self.ledger.finish(call, result, 0)
             return result
         if descriptor.spec.side_effect and descriptor.spec.path_scope == "workspace" and self.store.record.status == "running":
@@ -397,16 +414,18 @@ class ToolRuntime:
             changed = [b for b in blocks if state.get("presented_rules", {}).get(b["path"]) != digest(b)]
             if changed:
                 state["rule_paths"] = list(dict.fromkeys([*state.get("rule_paths", []), *paths]))
-                result = error_result(call, "rules_context_changed", "操作范围存在尚未呈现或已变更的 AGENTS.md；已加入下一轮上下文，请读取适用规则后继续此操作。")
+                result = self.executor._failure(call, "rules_context_changed", "操作范围存在尚未呈现或已变更的 AGENTS.md；已加入下一轮上下文，请读取适用规则后继续此操作。",
+                                                execution_state="not_started")
                 self.ledger.finish(call, result, 0)
                 return result
         blocked = self.research.before_execute(call)
         if blocked is not None:
             result = self._validate_result(call, blocked)
+            if result.get('error'):
+                result['error']['execution_state'] = 'not_started'
             self.ledger.finish(call, result, 0)
             return self.research.after_execute(call, result)
         result = self.executor.execute(call, approved)
-        result = self._validate_result(call, result)
         if "input_request" in result:
             return result
         return self.research.after_execute(call, result)
@@ -468,6 +487,18 @@ class ToolRuntime:
 
     def cancel_question(self, call, result):
         self.ledger.finish(call, result, 0)
+
+    def withdraw(self, call):
+        """撤回尚未开始的旧调用；保留真实结果，禁止覆盖结果未知的调用。"""
+        prior = self.ledger.prior(call) or {}
+        if prior.get('state') in {'started', 'unknown'}:
+            raise ValueError('结果不确定的调用不能标记为未执行')
+        if prior.get('result') is not None:
+            return prior['result']
+        result = error_result(call, 'superseded_by_steering', '用户补充了要求，本项尚未执行，已撤回；请按最新要求重新决定下一步。')
+        result['error']['execution_state'] = 'not_started'
+        self.ledger.finish(call, result, 0)
+        return result
 
     def reject(self, call: dict) -> dict:
         result = self.executor.reject(call)

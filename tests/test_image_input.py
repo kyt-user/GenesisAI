@@ -6,7 +6,8 @@ import pytest
 from genesisai.app import cli
 from genesisai.shared.paths import application_home
 
-from genesisai.shared.messages import Response, image_parts
+from genesisai.shared.messages import Response, content_text, image_parts
+from context_helpers import latest_user_input
 from test_image_assets import SPRITE
 from test_multimodal_runtime import visual_model
 
@@ -21,7 +22,10 @@ def test_single_shot_image_flag_reaches_model(tmp_path, monkeypatch, prompt):
     if prompt:
         args += ['--prompt', prompt]
     assert cli.main(args) == 0
-    assert image_parts(model.contexts[0][-1].content)
+    message = latest_user_input(model.contexts[0])
+    assert len(image_parts(message.content)) == 1
+    if prompt:
+        assert content_text(message.content) == prompt
 
 
 def test_terminal_attach_clear_and_image_only_send(tmp_path, monkeypatch):
@@ -32,7 +36,8 @@ def test_terminal_attach_clear_and_image_only_send(tmp_path, monkeypatch):
     commands = iter([f'/attach "{picture}"', '/attachments', '/attachments clear', f'/attach "{picture}"', '/send', '/history', '/exit'])
     monkeypatch.setattr('rich.console.Console.input', lambda *a, **kw: next(commands))
     assert cli.main(['--workspace', str(tmp_path)]) == 0
-    assert len(model.contexts) == 1 and len(image_parts(model.contexts[0][-1].content)) == 1
+    assert len(model.contexts) == 1
+    assert len(image_parts(latest_user_input(model.contexts[0]).content)) == 1
     data, = persisted_sessions()
 
     assert data['status'] == 'completed'
@@ -75,5 +80,7 @@ def test_running_cli_queues_frozen_pixels_and_keeps_new_draft_separate(tmp_path,
     finally:
         release.set()
     assert len(model.contexts) == 2
-    part, = image_parts(model.contexts[-1][-1].content)
+    message = latest_user_input(model.contexts[-1])
+    assert content_text(message.content) == 'look at queued image'
+    part, = image_parts(message.content)
     assert model.image_resolver(part).startswith('data:image/png;base64,')

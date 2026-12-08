@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "genesisai"
 version = "0.1.0"
-description = "Single-agent coding CLI with persistent sessions and tool execution"
+description = "General-purpose CLI agent powered by programming, tools, and persistent sessions"
 readme = "README.md"
 license = "LicenseRef-GenesisAI-Apache-2.0-with-Commons-Clause-1.0"
 license-files = ["LICENSE", "docs/商业使用说明.md"]
@@ -16,7 +16,7 @@ dependencies = ["openai>=2.0,<3", "httpx>=0.28,<1", "PyYAML>=6,<7", "python-dote
 browser = ["playwright>=1.51,<2"]
 terminal = ["pywinpty>=3.1.2,<4; sys_platform == 'win32'"]
 lsp = ["python-lsp-server>=1.11,<2"]
-pet = ["PySide6-Essentials>=6.10,<7", "lunardate>=0.3,<1"]
+pet = ["PySide6-Essentials>=6.10,<7", "lunardate>=0.3,<1", "imageio-ffmpeg>=0.6,<1"]
 dev = ["pytest>=8,<10", "import-linter>=2,<3"]
 office = ["pypdf>=6,<7", "python-docx>=1.2,<2", "openpyxl>=3.1,<4", "python-pptx>=1,<2", "reportlab>=4,<5"]
 ocr = ["pypdf>=6,<7", "pypdfium2>=4.30,<6", "rapidocr>=3.10,<4", "onnxruntime>=1.20,<2"]
@@ -30,7 +30,7 @@ genesis = "genesisai.app.cli:entry"
 where = ["src"]
 
 [tool.setuptools.package-data]
-genesisai = ["model/default.yaml", "app/assets/pet/**", "core/prompt/templates/**/*.prompt.yaml", "core/extensions/skills/builtin/*/skill.yaml", "core/extensions/skills/builtin/*/SKILL.md", "core/extensions/tools/*/*/tool.yaml"]
+genesisai = ["model/default.yaml", "model/models.dev.*", "app/assets/pet/**", "core/prompt/templates/**/*.prompt.yaml", "core/extensions/skills/builtin/*/skill.yaml", "core/extensions/skills/builtin/*/SKILL.md", "core/extensions/tools/*/*/tool.yaml"]
 
 [tool.importlinter]
 root_package = "genesisai"

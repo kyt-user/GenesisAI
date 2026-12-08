@@ -63,6 +63,8 @@ def env(tmp_path):
     (inputs/'note.md').write_text('# Solar\nLocal evidence UNIQUE_LOCAL: cost 42.', encoding='utf-8')
     output = tmp_path/'output'
     store = Session(tmp_path/'work')
+    # 模拟真实启动后的工作区，后台索引不能访问尚未创建的目录。
+    store.workspace.mkdir(parents=True, exist_ok=True)
     store.record.apply(grants=[str(inputs)], output=str(output), deadline=time.time() + 300)
     store.commit()
     access = Access([inputs], output, store.root)

@@ -19,6 +19,7 @@ from genesisai.shared.messages import Response, UserInput, content_text
 from genesisai.shared.security import ToolError
 from test_acceptance import FakeModel, call, response
 from test_image_assets import SPRITE, image_runtime
+from context_helpers import latest_user_input
 
 
 def visual_model(*responses):
@@ -31,7 +32,7 @@ def test_image_only_turn_followup_restore_history_and_source_citation(tmp_path):
     store, runtime = image_runtime(tmp_path)
     image = prepare_path(SPRITE, runtime.access, runtime.images.config)
     def describe(messages):
-        part = image_parts(messages[-1].content)[0]
+        part, = image_parts(latest_user_input(messages).content)
         assert runtime.images.data_url(part).startswith('data:image/png;base64,')
         return Response(content='图像说明 ' + part['image_ref'])
     model = visual_model(describe, Response(content='followup'))

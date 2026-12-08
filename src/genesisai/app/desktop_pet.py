@@ -2,27 +2,30 @@
 
 import multiprocessing
 import os
-import site
-
-
-# 系统 PyGObject 不在 venv 里；spawn 子进程会继承父进程的搜索路径，
-# 故在子进程入口用 addsitedir 补上同 ABI 的系统 site 目录。
-_SYSTEM_PACKAGES = ('/usr/lib/python3/dist-packages', '/usr/lib64/python3/dist-packages')
+import shlex
+import sys
 
 
 def _run_window(channel):
     try:
         # GNOME Wayland 下原生后端无法保证置顶；XWayland 的 xcb 后端行为已验证。
-        os.environ.setdefault('QT_QPA_PLATFORM', 'xcb')
-        for system in _SYSTEM_PACKAGES:
-            if os.path.isdir(system):
-                site.addsitedir(system)
-        from genesisai.app.pet_window import run_window
+        if sys.platform.startswith('linux') and (
+                os.environ.get('WAYLAND_DISPLAY') or os.environ.get('XDG_SESSION_TYPE') == 'wayland'):
+            os.environ.setdefault('QT_QPA_PLATFORM', 'xcb')
+        try:
+            from genesisai.app.pet_window import run_window
+        except ModuleNotFoundError as exc:
+            if (exc.name or '').split('.')[0] not in {'PySide6', 'shiboken6', 'lunardate', 'imageio_ffmpeg'}:
+                raise
+            if sys.platform == 'win32':
+                python = "& '" + sys.executable.replace("'", "''") + "'"
+            else:
+                python = shlex.quote(sys.executable)
+            channel.send(f'缺少桌宠依赖，请退出 Genesis 后在仓库根目录运行 {python} -m pip install -e ".[pet]"。{exc}')
+            return
         run_window(channel)
-    except ImportError as exc:
-        channel.send(f'无法加载桌宠依赖，请运行 python -m pip install -e ".[pet]"。{exc}')
-    except (OSError, RuntimeError) as exc:
-        channel.send(str(exc))
+    except (ImportError, OSError, RuntimeError) as exc:
+        channel.send(f'桌宠启动失败：{exc}')
     finally:
         channel.close()
 

@@ -89,17 +89,35 @@ class Slot:
         self.stream.close()
 
 
+class LogQuotaExceeded(ValueError):
+    """日志配额已耗尽，同时携带本次成功落盘的文本。"""
+
+    def __init__(self, written_text):
+        super().__init__("作业日志达到配置存储配额")
+        self.written_text = written_text
+
+
 class LogWriter:
+    """按字节配额保留完整 UTF-8 前缀，超额时保存可容纳的部分并报告失败。"""
+
     def __init__(self, root, quota):
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
         self.quota = quota
         self.size = 0
+        self.exhausted = False
 
     def write(self, text):
+        if self.exhausted:
+            raise LogQuotaExceeded('')
         value = text.encode("utf-8")
-        if self.size + len(value) > self.quota:
-            raise ValueError("作业日志达到配置存储配额")
+        remaining = max(0, self.quota - self.size)
+        exceeded = len(value) > remaining
+        if exceeded:
+            # 管道可能合并多次输出，先保留额度内的证据；末尾不能留下半个字符。
+            self.exhausted = True
+            text = value[:remaining].decode("utf-8", errors="ignore")
+            value = text.encode("utf-8")
         while value:
             index, offset = divmod(self.size, SEGMENT_BYTES)
             chunk, value = value[:SEGMENT_BYTES - offset], value[SEGMENT_BYTES - offset:]
@@ -107,6 +125,8 @@ class LogWriter:
                 stream.write(chunk)
                 stream.flush()
             self.size += len(chunk)
+        if exceeded:
+            raise LogQuotaExceeded(text)
 
 
 def read_log(root, offset, limit):

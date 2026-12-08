@@ -195,8 +195,9 @@ def _run_development_loop(fixture: Path, output: Path) -> dict:
         "plan_ready": bool(task and task["plan_ready"]),
         "python_inspected": bool(inspection),
         "project_venv_detected": inspection.get("interpreter_source") == ".venv",
+        # 验证实际传给进程的虚拟环境入口，不能把 bin/python 链接解析成基础解释器。
         "project_venv_executed": bool(test_commands) and all(
-            command and Path(command[0]).resolve().is_relative_to((workspace / ".venv").resolve())
+            command and Path(command[0]).absolute().is_relative_to((workspace / ".venv").absolute())
             for command in test_commands
         ),
         "failure_reproduced": len(test_commands) >= 2,

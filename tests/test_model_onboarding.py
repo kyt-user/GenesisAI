@@ -36,12 +36,17 @@ def deepseek_settings(**overrides):
     return ProviderSettings(**base)
 
 
+def model_number(provider_id, model_id):
+    models = catalog.get_model_options(catalog.get_provider(provider_id))
+    return str(next(index + 1 for index, model in enumerate(models) if model.id == model_id))
+
+
 def test_catalog_exposes_known_providers():
     assert catalog.provider_ids() == ["deepseek", "qwen", "qwen_token_plan"]
     deepseek = catalog.get_provider("deepseek")
     assert deepseek is not None
     assert deepseek.api_key_env == "DEEPSEEK_API_KEY"
-    assert deepseek.default_model in {model.id for model in deepseek.models}
+    assert deepseek.default_model in {model.id for model in catalog.get_model_options(deepseek)}
     assert catalog.get_provider("") is None
 
 
@@ -113,7 +118,7 @@ def test_run_onboarding_persists_selection_without_tty(tmp_path, monkeypatch):
     console, stream = recording_console()
     monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
     monkeypatch.delenv("DASHSCOPE_API_KEY", raising=False)
-    feed_inputs(monkeypatch, ["1", "sk-chosen-key-123456", "1"])
+    feed_inputs(monkeypatch, ["1", "sk-chosen-key-123456", model_number('deepseek', 'deepseek-v4-flash')])
 
     directory = tmp_path / "cfg"
     result = onboarding.run_onboarding(console, directory=directory)
@@ -139,14 +144,14 @@ def test_select_model_only_switches_model_and_keeps_key(tmp_path, monkeypatch):
     console, _ = recording_console()
     directory = tmp_path / "cfg"
     save_settings(deepseek_settings(model="deepseek-v4-flash", api_key="sk-keep-key-123456"), directory)
-    feed_inputs(monkeypatch, ["3"])
+    feed_inputs(monkeypatch, [model_number('deepseek', 'deepseek-v4-pro')])
 
     updated = onboarding.select_model_only(console, load_settings(directory), directory=directory)
 
     assert updated is not None
-    assert updated.model == "deepseek-reasoner"
+    assert updated.model == "deepseek-v4-pro"
     assert updated.api_key == "sk-keep-key-123456"
-    assert load_settings(directory).model == "deepseek-reasoner"
+    assert load_settings(directory).model == "deepseek-v4-pro"
 
 
 def test_cli_auth_non_interactive_writes_config(tmp_path, monkeypatch):
@@ -157,7 +162,7 @@ def test_cli_auth_non_interactive_writes_config(tmp_path, monkeypatch):
     monkeypatch.setattr(cli, "load_environment", lambda *args, **kwargs: None)
     monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
     monkeypatch.delenv("DASHSCOPE_API_KEY", raising=False)
-    feed_inputs(monkeypatch, ["1", "sk-cli-key-123456", "2"])
+    feed_inputs(monkeypatch, ["1", "sk-cli-key-123456", model_number('deepseek', 'deepseek-flash')])
 
     directory = tmp_path / "cfg"
     work = tmp_path / "work"
@@ -166,7 +171,7 @@ def test_cli_auth_non_interactive_writes_config(tmp_path, monkeypatch):
 
     saved = load_settings(directory)
     assert saved is not None
-    assert (saved.provider, saved.model) == ("deepseek", "deepseek-chat")
+    assert (saved.provider, saved.model) == ("deepseek", "deepseek-flash")
     assert saved.api_key == "sk-cli-key-123456"
     assert "模型配置" in stream.getvalue()
 

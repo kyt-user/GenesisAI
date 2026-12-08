@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-04",
+  "说明": "只发布汇总与本地原报告哈希；不包含请求正文、凭据或用户历史。不同轮次可能重叠，不相加。",
+  "steering_automated": {
+    "test_files": 32,
+    "tests": 601,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "pytest_elapsed_seconds": 180.3,
+    "source_local_path": "temp/steering-final-validation-20261204.xml",
+    "source_sha256": "38a5b6f8d00379e116d4f02843fbe7599422c1b2754e9215b878d8b3e1ebfd30",
+    "paid_model_calls": 0,
+    "physical_terminal_manually_verified": false
+  },
+  "cache_live": {
+    "model": "deepseek-flash",
+    "provider": "deepseek",
+    "context_window": 400000,
+    "compaction_trigger_ratio": 0.6,
+    "checks": {
+      "before_threshold": true,
+      "first_request_below_trigger": true,
+      "cache_followup": true,
+      "cache_followup_not_compacted": true,
+      "source_history_unchanged": true,
+      "long_prefix_reused": true,
+      "cache_usage_fields_available": true,
+      "after_auto_compaction": true,
+      "checkpoint_saved": true,
+      "restored_followup": true,
+      "threshold_auto_compaction": true,
+      "summary_usage_counted": true,
+      "original_fixture_unchanged": true,
+      "no_recorded_file_changes": true,
+      "usage_known": true,
+      "within_soft_budget": true,
+      "all_tool_pairs_valid": true
+    },
+    "passed": true,
+    "usage": {
+      "soft_limit": 500000,
+      "actual_prompt_tokens": 481905,
+      "actual_completion_tokens": 1144,
+      "actual_total_tokens": 483049,
+      "summary_calls": 1,
+      "unknown_usage_requests": 0,
+      "by_purpose": {
+        "calibration": {
+          "requests": 1,
+          "prompt_tokens": 3436,
+          "completion_tokens": 56,
+          "total_tokens": 3492
+        },
+        "main": {
+          "requests": 4,
+          "prompt_tokens": 476847,
+          "completion_tokens": 507,
+          "total_tokens": 477354
+        },
+        "context_summary": {
+          "requests": 1,
+          "prompt_tokens": 1622,
+          "completion_tokens": 581,
+          "total_tokens": 2203
+        }
+      }
+    },
+    "source_local_path": "temp/live-context-recovery-ebee507c4a86/report.json",
+    "source_sha256": "eeff68a5356dc524f2625172d5db44566b20bcf989e2d2abfb898c1ee1ad46ef",
+    "limits": [
+      "累计用量不是单次请求长度；未验证单请求填满400k。",
+      "使用生成资料与固定只读工具；不代表真实模型自主纠错或完整开发任务验收。",
+      "没有旧版同负载对照，不声明固定费用降幅。"
+    ]
+  },
+  "prepush_review": {
+    "说明": "按用例标识去重，以修复后专项结果覆盖此前失败；不是一次整套零失败运行，也不与此前601项相加。",
+    "runs": [
+      {
+        "source_local_path": "temp/prepush-final-validation-20261204.xml",
+        "source_sha256": "620ab9266a8ede55f45ed00cfc0b513eeb8aa243706a302661e9e6244243bd37",
+        "test_files": 50,
+        "pytest_elapsed_seconds": 461.1,
+        "tests": 815,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 2,
+        "failed_tests": [
+          "tests.test_task_ledger::test_phases_resume_same_goal_after_real_test_and_session_reopen"
+        ],
+        "skipped_tests": [
+          {
+            "test": "tests.test_interactive_job_input::test_real_pty_resize_input_and_exit",
+            "reason": "could not import 'winpty': No module named 'winpty'"
+          },
+          {
+            "test": "tests.test_interactive_job_input::test_real_pty_echo_redacts_environment_secret",
+            "reason": "could not import 'winpty': No module named 'winpty'"
+          }
+        ]
+      },
+      {
+        "source_local_path": "temp/prepush-task-selection-validation-20261204.xml",
+        "source_sha256": "ecd483ba28bb0c92464983f31cf315512fcb5c82a7205e54c412f73d6231abdb",
+        "test_files": 7,
+        "pytest_elapsed_seconds": 88.59,
+        "tests": 115,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "skipped_tests": []
+      }
+    ],
+    "distinct_tests": 816,
+    "passed": 814,
+    "skipped": 2,
+    "unresolved_failures": 0,
+    "paid_model_calls": 0,
+    "import_contracts_kept": 2,
+    "import_contracts_broken": 0
+  }
+}

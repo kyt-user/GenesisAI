@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-06",
+  "baseline_commit": "78725d76f2e2e0b7d6a53ef4d327965b62c80dcd",
+  "initial_summary": "2026-12-06-linux-validation.json",
+  "before_fix": {
+    "file": "prepush-quota-before.xml",
+    "sha256": "68fdd56b53e87b4867cf712ba478f964c17d64c7f77d663008ba4cb8592e76ce",
+    "tests": 6,
+    "failed": 6,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 0
+  },
+  "linux_regression": {
+    "file": "prepush-linux.xml",
+    "sha256": "6bf90d8646c500d520e645db335ef95a2d16333bd1aae2374841d5f25c06ec58",
+    "tests": 109,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 109
+  },
+  "windows_regression": {
+    "file": "prepush-windows.xml",
+    "sha256": "79acd1ee5cd127594c74d1fff5a4734c0889148500a88a0962df809347e46ba5",
+    "tests": 109,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 2,
+    "passed": 107
+  },
+  "latest_linux_deduplicated": {
+    "tests": 1719,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 27,
+    "passed": 1692
+  },
+  "new_case_ids": [
+    [
+      "tests.test_durable_jobs",
+      "test_log_quota_prefix_reaches_result_and_live_output[2000-output0-expected0-stderr]"
+    ],
+    [
+      "tests.test_durable_jobs",
+      "test_log_quota_prefix_reaches_result_and_live_output[2000-output0-expected0-stdout]"
+    ],
+    [
+      "tests.test_durable_jobs",
+      "test_log_quota_prefix_reaches_result_and_live_output[6-\\u4e2d\\U0001f642AB-\\u4e2d-stderr]"
+    ],
+    [
+      "tests.test_durable_jobs",
+      "test_log_quota_prefix_reaches_result_and_live_output[6-\\u4e2d\\U0001f642AB-\\u4e2d-stdout]"
+    ],
+    [
+      "tests.test_durable_jobs",
+      "test_log_quota_prefix_reaches_result_and_live_output[8-\\u4e2d\\U0001f642AB-\\u4e2d\\U0001f642A-stderr]"
+    ],
+    [
+      "tests.test_durable_jobs",
+      "test_log_quota_prefix_reaches_result_and_live_output[8-\\u4e2d\\U0001f642AB-\\u4e2d\\U0001f642A-stdout]"
+    ]
+  ],
+  "package": {
+    "wheel": "genesisai-0.1.0-py3-none-any.whl",
+    "bytes": 395827242,
+    "sha256": "e76cc7795ebfe816baccb5e283c83fbef2020b6fdcbd50142feec1a93c11a2f5",
+    "smoke": {
+      "checks": [
+        "help",
+        "eof",
+        "missing-key",
+        "one-shot",
+        "resume",
+        "history"
+      ],
+      "uid": 65534,
+      "headless": true,
+      "qt_installed": false,
+      "pytest_installed": false,
+      "requests": 4,
+      "api_cost": 0,
+      "database_mode": "0600",
+      "state_directory_mode": "0700"
+    }
+  },
+  "notes": [
+    "汇总沿用首轮全量结果，并覆盖为最新同身份复验结果；不是单次全量运行。",
+    "本次 Linux 109 项与此前用例重叠，只有 6 项为新增，不直接相加。",
+    "模型请求仅使用本机模拟接口，未调用付费模型。"
+  ]
+}

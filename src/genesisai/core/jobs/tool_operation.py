@@ -211,11 +211,15 @@ def execute_tool(data, job_root):
                 'partial_error': payload.error if isinstance(payload, PartialToolResult) else None}
     except Exception as exc:
         store.get_logger().error('tool_error', exc, call=data['origin_call'])
-        if started and data['side_effect'] and getattr(exc, 'error_type', None) not in {
-                'patch_conflict', 'confirmation_invalid', 'validation_error', 'target_exists', 'format_mismatch'}:
-            raise ToolError('unknown_execution', f'文件作业可能已产生修改，请核对产物与 effects.json：{exc}') from exc
+        if started and data['side_effect'] and getattr(exc, 'executed', None) is not False:
+            # 错误码不能证明没有发生修改；只有明确的执行事实允许继续纠正。
+            code = getattr(exc, 'error_type', type(exc).__name__)
+            raise ToolError('unknown_execution', f'{code}：文件作业可能已产生修改，请核对产物与 effects.json，禁止自动重放') from exc
         if not isinstance(exc, ToolError):
-            raise ToolError('execution_error', '工具执行失败：' + type(exc).__name__) from exc
+            raise ToolError('execution_error', '工具执行失败：' + type(exc).__name__,
+                            executed=False if not started else None) from exc
+        if not started and exc.error_type != 'unknown_execution':
+            exc.executed = False
         raise
     finally:
         accepted_tool.reset(acceptance_token)
@@ -229,10 +233,11 @@ def collect_tool(runtime, job_id, call_id):
     try:
         result = jobs.operation_result(job_id, acknowledge=False)
     except ToolError as exc:
-        if info['status'] == 'unknown' or info['status'] in ACTIVE or info['status'] == 'succeeded':
+        if exc.error_type == 'unknown_execution' or info['status'] == 'unknown' or info['status'] in ACTIVE or info['status'] == 'succeeded':
             raise
         return {'payload': {}, 'observations': [], 'operation_error': {
-            'code': exc.error_type, 'message': str(exc), 'retryable': bool(exc.retryable)}}
+            'code': exc.error_type, 'message': str(exc), 'retryable': bool(exc.retryable),
+            'execution_state': 'not_started' if exc.executed is False else 'finished'}}
     if result is None:
         return None
     current_access = {'roots': list(map(str, runtime.access.roots)), 'output': str(runtime.access.output),

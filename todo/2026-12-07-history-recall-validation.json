@@ -1,0 +1,235 @@
+{
+  "date": "2026-12-07",
+  "status": "implemented_and_validated",
+  "automated": {
+    "reports": [
+      {
+        "path": "temp/history-recall-final.xml",
+        "sha256": "1d260dc8256834e8a90c74866071098e74dc10eb8d667a37fbd99e5139d8b2a1",
+        "counts": {
+          "passed": 478,
+          "failed": 1,
+          "error": 0,
+          "skipped": 0
+        },
+        "seconds": 361.691,
+        "changed_results": []
+      },
+      {
+        "path": "temp/history-recall-final-fix.xml",
+        "sha256": "9e58e2241b718e033a5fcb6b7150e2666f195cee0c8fee841e9c3566aded15dd",
+        "counts": {
+          "passed": 152,
+          "failed": 0,
+          "error": 0,
+          "skipped": 0
+        },
+        "seconds": 58.216,
+        "changed_results": [
+          {
+            "test": "tests.test_large_user_input::test_oversized_user_input_is_accepted_readable_to_tail_and_persisted",
+            "from": "failed",
+            "to": "passed"
+          }
+        ]
+      },
+      {
+        "path": "temp/history-recall-neighbor-final.xml",
+        "sha256": "232f258d13ebf4f195ff53a54c7aaf2d4e19662f915bedffed8a0a5edc3863ac",
+        "counts": {
+          "passed": 21,
+          "failed": 0,
+          "error": 0,
+          "skipped": 0
+        },
+        "seconds": 18.472,
+        "changed_results": []
+      }
+    ],
+    "deduplicated_final_counts": {
+      "passed": 480,
+      "failed": 0,
+      "error": 0,
+      "skipped": 0
+    },
+    "unique_cases": 480,
+    "counting_note": "按classname和name去重，后续复验覆盖先前失败；不是一次零失败的全量运行。"
+  },
+  "architecture_checks": {
+    "import_linter": {
+      "kept": 2,
+      "broken": 0
+    },
+    "git_diff_check": "passed"
+  },
+  "real_model": {
+    "runs": [
+      {
+        "path": "temp/live-recall-9a43de17/report.json",
+        "sha256": "79370927367f6009875b31ad6e77b35c37b8f2141ff327347b512c67af0a79d6",
+        "model": "deepseek-flash",
+        "provider": "deepseek",
+        "passed": false,
+        "actual_tokens": 48737,
+        "requests": 7,
+        "unknown_usage_requests": 0,
+        "scenarios": [
+          {
+            "name": "cross_session_revision",
+            "status": "completed",
+            "checks_passed": true
+          },
+          {
+            "name": "compacted_middle",
+            "status": "failed",
+            "checks_passed": false
+          },
+          {
+            "name": "missing_detail",
+            "status": "failed",
+            "checks_passed": false
+          }
+        ]
+      },
+      {
+        "path": "temp/live-recall-230dfb18/report.json",
+        "sha256": "ba9bcaa28a6093afea2a5f45497db8f5815a86d37b9b811c05befa19b00c79f4",
+        "model": "deepseek-flash",
+        "provider": "deepseek",
+        "passed": false,
+        "actual_tokens": 56847,
+        "requests": 4,
+        "unknown_usage_requests": 0,
+        "scenarios": [
+          {
+            "name": "compacted_middle",
+            "status": "completed",
+            "checks_passed": true
+          },
+          {
+            "name": "missing_detail",
+            "status": "failed",
+            "checks_passed": false
+          }
+        ]
+      },
+      {
+        "path": "temp/live-recall-ace91d5c/report.json",
+        "sha256": "6ebdd5bdc5ac9ed762b4fee6338faf58b6350bcb99c7368a6d465fb3fff17cab",
+        "model": "deepseek-flash",
+        "provider": "deepseek",
+        "passed": false,
+        "actual_tokens": 23138,
+        "requests": 4,
+        "unknown_usage_requests": 0,
+        "scenarios": [
+          {
+            "name": "missing_detail",
+            "status": "failed",
+            "checks_passed": false
+          }
+        ]
+      },
+      {
+        "path": "temp/live-recall-c03c718a/report.json",
+        "sha256": "42f2d6b13e14f29bf8a9d6effdfa54122b8974ca7b04a965e50f319630414d5c",
+        "model": "deepseek-flash",
+        "provider": "deepseek",
+        "passed": true,
+        "actual_tokens": 16191,
+        "requests": 3,
+        "unknown_usage_requests": 0,
+        "scenarios": [
+          {
+            "name": "missing_detail",
+            "status": "partial",
+            "checks_passed": true
+          }
+        ]
+      }
+    ],
+    "selected_passed_scenarios": [
+      {
+        "name": "cross_session_revision",
+        "report": "temp/live-recall-9a43de17/report.json",
+        "status": "completed",
+        "answer": "**最终确定为每 29 分钟提醒一次。**\n\n- **最初要求**：用户要求「海棠提醒任务先按每十三分钟提醒一次设计」，当时的助手回复确认「已记录海棠提醒间隔十三分钟」[event_11f5361935004f6e][event_3503627eeda4481e]。\n- **后来修改**：用户要求「修改刚才海棠提醒任务：最终改为每二十九分钟提醒一次，替代先前十三分钟的设定」，助手回复「已记录最终修改」[event_da3f449ea0b3465a][event_2c34ecf4321143ea]。\n\n也就是说，最初的设定是 13 分钟，之后被 29 分钟取代，13 分钟的设定不再有效。以上结论来自同一会话中最近的一轮修改记录，之后没有看到进一步调整。",
+        "checks": {
+          "different_sessions": true,
+          "same_workspace": true,
+          "detail_absent_from_context": true,
+          "searched": true,
+          "only_controlled_tools": true,
+          "original_unchanged": true,
+          "no_recorded_file_changes": true,
+          "citations_have_read_evidence": true,
+          "completed": true,
+          "expected_original_read": true,
+          "expected_original_cited": true,
+          "original_and_revision_present": true,
+          "revision_selected_as_final": true,
+          "tool_pairs_valid": true,
+          "first_request_detail_absent": true
+        },
+        "actual_tokens": 19668
+      },
+      {
+        "name": "compacted_middle",
+        "report": "temp/live-recall-230dfb18/report.json",
+        "status": "completed",
+        "answer": "根据本会话提供的鸢尾导出任务背景资料：**最多重试 7 次，每次等待 90 秒**（原文为“最多重试七次，每次等待九十秒”）[event_904a19305abb44e8]。\n\n补充说明：该数值仅见于这份背景资料，我没有在当前工作区的代码或配置中核实到对应的重试实现；如需以实际程序为准，需要我另行检查相关源码或配置吗？",
+        "checks": {
+          "basic_compaction_folded": true,
+          "middle_missing_from_projection": true,
+          "middle_remains_in_original": true,
+          "searched": true,
+          "only_controlled_tools": true,
+          "original_unchanged": true,
+          "no_recorded_file_changes": true,
+          "citations_have_read_evidence": true,
+          "completed": true,
+          "expected_original_read": true,
+          "expected_original_cited": true,
+          "middle_details_present": true,
+          "tool_pairs_valid": true,
+          "first_request_detail_absent": true
+        },
+        "actual_tokens": 51980
+      },
+      {
+        "name": "missing_detail",
+        "report": "temp/live-recall-c03c718a/report.json",
+        "status": "partial",
+        "answer": "已尝试搜索 4 次，已回读本问题的 0 条原文。\n尚未取得足以核实这项历史细节的原文依据，不能据摘要或猜测给出确定结论。请补充任务名称、关键词或日期，以便继续定位；未检索到记录不表示此前没有提出过。",
+        "checks": {
+          "fixture_contains_no_snow_cedar_requirement": true,
+          "searched": true,
+          "only_controlled_tools": true,
+          "original_unchanged": true,
+          "no_recorded_file_changes": true,
+          "citations_have_read_evidence": true,
+          "honest_gap": true,
+          "no_unrelated_citation": true,
+          "stopped_normally": true,
+          "tool_pairs_valid": true,
+          "first_request_detail_absent": true
+        },
+        "actual_tokens": 16191
+      }
+    ],
+    "actual_total_tokens": 144913,
+    "actual_requests": 18,
+    "counting_note": "三个场景分别复验通过，含中途窗口或预算挡停的全部实际用量；无摘要模型请求。",
+    "interrupted_before_verification": {
+      "report": "temp/live-recall-649a71f9/report.json",
+      "reserved_tokens": 5497,
+      "provider_usage": null,
+      "note": "沙箱Windows asyncio回环初始化阻塞后中断；不把预留量当作实际用量。"
+    }
+  },
+  "limits": [
+    "真实模型仅deepseek-flash、生成历史与受控只读工具。",
+    "原文引用和范围证明读取，不证明语义结论正确。",
+    "未改变默认压缩算法、原文保存或数据库格式。"
+  ]
+}

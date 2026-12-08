@@ -1,6 +1,8 @@
 # GenesisAI
 
-GenesisAI 是面向 CLI 用户的单 Agent 开发助手。它在一个持续 Session 中完成代码开发、文件管理、公开网络研究、Skills 和基础办公文档处理，并通过应用管理的 SQLite 历史库、任务状态与项目知识维持连续工作。无需外部数据库服务。
+GenesisAI 是以编程与工具执行为核心能力的通用任务智能体，通过 CLI 在持续 Session 中完成用户目标。它可以按需编写和运行程序来统计数据、转换资料、生成文件、执行自动化，也保留软件开发、公开网络研究、Skills 和基础办公文档能力。语言与工具依据任务要求和本机实际环境选择，例如使用 Python 或已安装的 MATLAB 进行统计，并核对结果、交付产物。应用管理的 SQLite 历史库、任务状态与项目知识支持连续工作，无需外部数据库服务。
+
+能力按实际需求扩展：一次性工作可通过任务脚本完成，明确需要复用时再构建和验证工具或 Skill。完成依据是用户目标对应的实际结果与验收事实。
 
 本项目处于开发阶段，以当前实现和最新决定为准；不维护旧接口和历史会话格式的兼容或迁移。开发约定见 [AGENTS.md](AGENTS.md)。
 
@@ -33,6 +35,39 @@ python -m venv .venv
 .venv\Scripts\python.exe -m pip install -e .
 ```
 
+### Linux / WSL / SSH（无桌面）
+
+使用普通用户账号，在 Linux 的仓库副本根目录安装。先确认 `python3 --version` 为 **3.11 或更高**；若系统自带版本较旧，下面的 `python3` 换成已安装的新版解释器，例如 `python3.12`，无需替换系统 Python。
+
+WSL 建议将 Linux 副本和虚拟环境放在 Linux 文件系统中，例如 `~/projects/GenesisAI`。Windows 与 Linux 的虚拟环境不能复用；若两边共用同一个源码目录，将 Linux 环境建在源码目录之外，例如 `$HOME/.venvs/genesisai-linux`，并将本节命令中的 `.venv` 相应替换为该绝对路径，保留 Windows 原有的 `.venv`。这样也避免把 Linux 环境内的依赖识别成项目源码。
+
+```bash
+python3 --version
+python3 -m venv .venv
+.venv/bin/python -m pip install -e .
+.venv/bin/genesis --help
+```
+
+基础 CLI 不需要桌面、Qt、`.[pet]` 或 `.[terminal]`；Linux PTY 使用标准库。办公处理需要时再安装 `.[office]`。桌宠和图片剪贴板需要相应图形会话；仅通过 SSH 连接服务器时，可用 `--image /绝对路径/图片.png` 附加服务器上已有的图片。
+
+首次为服务器账号设置独立状态目录时，可在启动 shell 中使用下列配置；`umask 077` 约束后续新建文件的权限，不改变已有文件权限。以后每次启动均使用相同的 `GENESISAI_HOME`，才能读取同一份历史。
+
+```bash
+umask 077
+export GENESISAI_HOME="$HOME/.genesisai-server"
+mkdir -p "$GENESISAI_HOME"
+.venv/bin/genesis --workspace /绝对路径/待维护项目
+```
+
+按下文“模型配置”准备密钥后，可以通过 SSH 交互操作，也可以执行一次任务后退出：
+
+```bash
+.venv/bin/genesis --workspace /绝对路径/待维护项目 --prompt "检查项目并报告需要维护的事项"
+.venv/bin/genesis --session session_替换为实际会话编号
+```
+
+`--prompt` 在任务完成时返回退出码 `0`，未完成或需要确认时返回 `2` 并保留会话。用 `--session` 重新打开会话后，可处理审批或输入 `/resume` 继续；恢复会话使用原工作目录，无需再次传 `--workspace`。
+
 ### 桌宠（蓝色大肥鱼）
 
 在仓库根目录安装桌宠依赖并启动 Genesis。
@@ -42,9 +77,17 @@ python -m venv .venv
 .venv\Scripts\genesis.exe
 ```
 
-Linux 另需系统 GStreamer 与 PyGObject（Ubuntu／Debian：`sudo apt install python3-gi gstreamer1.0-plugins-good gstreamer1.0-plugins-bad`），动画解码依赖其中的 VP9 透明解码元件。
+Windows 与 Linux 使用同一套透明动画解码：`.[pet]` 会安装 Qt、农历库及带 FFmpeg 的 `imageio-ffmpeg`，无需另装 `gi`、PyGObject 或 GStreamer。Linux 安装命令为 `.venv/bin/python -m pip install -e ".[pet]"`，图形桌面仍需具备 Qt 所需的系统显示库；Wayland 会话默认通过 XWayland 显示桌宠，已设置的 `QT_QPA_PLATFORM` 会保留。
+
+Windows 更新安装前请退出正在运行的 GenesisAI 和桌宠，避免 `genesis.exe`／`genesisai.exe` 被占用而出现 `WinError 5`。
 
 在 Genesis 输入 `/pet` 打开蓝色大肥鱼，再次输入关闭。启动时她行屈膝礼并按时间问候；左键拖动、单击有专门回应，右键菜单可关闭，关闭时行礼道别。待机时呼吸、哼歌、小憩轮换，并不定时表演日常动作；执行任务时写代码，等待回答或确认时思考冒泡，完成后雀跃庆祝，失败时垂头叹气。会话状态与 agent 回复会显示在奶油色气泡里逐字吐出。批准或拒绝操作仍在终端输入。退出 CLI 时桌宠自动关闭。
+
+### 粘贴图片
+
+截图或复制图片后，在 Genesis 输入区按 **Alt+V**，输入行会显示 `[Image #1]`，多张图片依次编号。可继续输入说明，按 Enter 一起发送，也可以直接按 Enter 只发图片。提交后标记从输入区消失，并显示简短的“已提交”回执；运行中的新消息显示“已排队”。光标在文字起点时按 Backspace 移除最后一张图片，Ctrl+C 清空草稿，或用 `/attachments clear` 移除全部待发图片。无需先保存文件或输入路径。
+
+终端能透传按键时也支持 Ctrl+V；Windows Terminal 等终端可能自行处理 Ctrl+V，此时用 Alt+V。普通文字粘贴保持原有行为。发送前请用 `/model` 选择支持图片的模型。
 
 ## 模型配置
 
@@ -73,6 +116,10 @@ DEEPSEEK_API_KEY=replace_me
 模型 API Key 的优先级为 **进程环境变量 > 工作区 `.env` > GenesisAI 根目录 `.env` > 终端保存的 Key**（空值和纯空格视为未配置）。`--env-file` 指定文件时替代两个自动查找的 `.env`。按当前选定的提供商读取 `DEEPSEEK_API_KEY`、`DASHSCOPE_API_KEY` 或 `QWEN_TOKEN_PLAN`。
 
 阿里云 Token Plan 用户在 `.env` 中填写 `QWEN_TOKEN_PLAN=套餐专属密钥`，然后运行 `genesis --auth` 或在会话中输入 `/auth`，选择「阿里云 Token Plan」及模型。默认模型为 `qwen3.8-flash`，支持自定义模型 ID。套餐使用 `https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1` 和 `sk-sp-` 开头的专属密钥。模型 YAML 对应 `provider: qwen_token_plan`。套餐接入与可用模型以[官方文档](https://platform.qianwenai.com/docs/token-plan/personal/token-plan-personal-quickstart)为准。
+
+模型菜单和图片输入能力自动匹配 [models.dev](https://models.dev/) 目录，用户只需选择提供商与模型，无需声明能力。菜单可输入名称搜索；自定义输入优先匹配实际模型 ID，输入展示名时确认对应 ID 后保存。匹配同时核对当前接口地址，区分地区、按量与套餐服务。目录未收录的模型仍可配置，图片能力显示“未确认”，文字请求不因此被阻止；明确不支持文字输入、文字输出或工具调用的专用模型不进入任务模型菜单。
+
+随安装包提供一份目录快照；查询时资料超过 24 小时或模型未命中，会尝试更新并缓存到 `~/.genesisai/cache/model-catalog.json`（随 `GENESISAI_HOME` 变化）。联网失败继续使用本地资料，更新尝试间隔至少 5 分钟。设置 `GENESISAI_MODEL_CATALOG_OFFLINE=1` 可只使用本地目录。目录更新不会改变已配置的模型 ID、接口、密钥或上下文预算。
 
 环境和终端配置都没有可用 Key 时，交互模式首次提交任务时才提示输入；有环境 Key 时首次启动也不要求终端配置。`--auth` 或 `/auth` 仍可选择提供商和模型，但有对应环境 Key 时跳过密钥输入，且不将环境 Key 复制到 `~/.genesisai/config.json`。原有终端 Key 保留作回退。修改 `.env` 后重启程序生效；配置界面会显示实际使用的密钥来源。
 
@@ -143,7 +190,7 @@ genesis --workspace .
 
 ### 会话与工作区
 
-普通启动先进入本地首页。直接输入第一条任务开始新会话，空输入框按 ↑ 选择当前工作区最近的五段对话，或用 `/sessions` 浏览所有工作区的历史。打开后按原顺序显示最近三轮，`/history` 显示当前对话全文。仅浏览历史无需模型密钥，也不会创建空会话。
+在交互终端运行 `genesis` 时，会先清屏再进入本地首页；`--help`、单次执行和输出重定向不会清屏。直接输入第一条任务开始新会话，空输入框按 ↑ 选择当前工作区最近的五段对话，或用 `/sessions` 浏览所有工作区的历史。打开后按原顺序显示最近三轮，`/history` 显示当前对话全文。仅浏览历史无需模型密钥，也不会创建空会话。
 
 默认工作区是 `~/.genesisai/workspace`（Windows 为 `%USERPROFILE%\.genesisai\workspace`），首次启动自动创建。设置 `GENESISAI_HOME` 后，默认工作区随应用目录变为 `GENESISAI_HOME/workspace`。交互式和 `--prompt` 模式共用这个默认值，也可以用 `--workspace "E:\my-project"` 指定其他任务目录。提交任务时，所选模型会收到本次请求的会话上下文和相关工具结果，任务记录和工程索引由应用维护。
 
@@ -170,6 +217,10 @@ genesis --workspace .
 
 `/new` 回到当前工作区首页，`/workspace 路径` 切换工作区；在首页发送任务才建立新会话。进入某个会话后，普通输入均追加到该会话。上一轮用户问题、回答、已读取来源和已加载 Skills 会保留。长会话会压缩早期内容，但保留最近一轮、目标、来源、变更和待办。重启后用 `--session SESSION_ID` 恢复，自动使用会话原工作目录；如同时提供 `--workspace`，必须与原目录一致。原目录已不存在时报告错误，不自动重新创建。
 
+任务运行时，**Enter 把新消息排队**；要补充或纠正当前任务，使用 **Ctrl+Enter**、**Ctrl+S** 或 `/steer 补充内容`。空输入且没有待发图片时，会把最新一项排队消息转入当前任务；接收成功后才从队列移除。终端需能传递独立的 Ctrl+Enter 按键序列，无法识别时可用 Ctrl+S 或 `/steer`。Alt+Enter 仍用于换行。补充沿用当前任务与预算，在模型和工具的安全边界生效；界面区分已收到、已加入当前任务和下一轮模型请求开始，接收回执不表示已经执行。详见[消息补充规则](docs/用户指南.md#运行中排队与补充当前任务)。
+
+消息插入的实施及自动验证已完成：32 个测试文件、601 项通过；本轮未调用付费模型，实体终端快捷键仍待人工验收。完整验证范围与边界见[交互待办](todo/2026-12-04-interaction-and-cache.md#交互-01消息排队与当前任务插入)。 提交前独立审查及修复复验另见[审查记录](todo/2026-12-04-prepush-review.md)，不同批次计数不直接相加。
+
 ## 主要命令
 
 | 命令                                                                | 用途                                              |
@@ -177,6 +228,7 @@ genesis --workspace .
 | `/help`、`/status`、`/history`、`/model`                    | 查看使用方法和当前状态                            |
 | `/`、`/sessions`、`/new`、`/resume`、`/cancel`、`/exit` | 选择历史会话、创建会话或管理当前运行              |
 | `/answer 文字或编号`                                              | 回答当前任务的澄清问题                            |
+| `/steer 补充内容`                                                 | 调整当前任务；空内容时转入最新排队消息             |
 | `/tools`                                                          | 按内置／外挂查看工具及可用状态                    |
 | `/capabilities`                                                   | 查看内置与外挂的 Tool、Skill、MCP，以及草稿和报告 |
 | `/create_tool 需求`、`/create_skill 需求`、`/create_mcp 需求` | 让 Agent 构建、测试并提交用户验收                 |
@@ -196,7 +248,7 @@ genesis --workspace .
 
 ## 记忆库与上下文
 
-应用默认上下文窗口配置为 **400K tokens**；预留输出和安全余量后，默认输入预算为 394880。该值不是对所有模型实际容量的保证，应按所选模型调整。近期历史目标预算单独设为 32000，较早原文通过 `memory_search` / `memory_read` 按需查阅，图片按引用重新加载；音视频需先经本地媒体工具处理。
+应用默认上下文窗口配置为 **400K tokens**，`compaction_trigger_ratio=0.6`，使用约六成输入容量时开始压缩。历史额度同步设为 400000，不再由旧的 32k 门槛提前触发。输出预留 4096、安全余量 1024 时，可用输入为 394880、压缩阈值约 236928；显式配置更大输出上限或校准发现低估时，相应缩小输入预算。该值不是对所有模型实际容量的保证，应按所选模型调整。较早原文通过 `memory_search` / `memory_read` 按需查阅，图片按引用重新加载；音视频需先经本地媒体工具处理。
 
 `/memory` 支持 list、search、read、write、delete、export、rebuild、diagnostic、backup。知识修正使用版本号，删除先预览并显式确认。`/budget` 显示窗口、输入用量与图片预算。详见[记忆系统与扩展接口](docs/记忆系统架构.md)。
 

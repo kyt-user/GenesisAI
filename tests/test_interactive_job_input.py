@@ -73,7 +73,8 @@ def test_real_pty_resize_input_and_exit(runtime):
     assert 'GOT:PTY_OK' in runtime.jobs.output(job_id)['text']
 
 
-def test_cancel_before_slow_connection_never_later_commits(monkeypatch):
+@pytest.mark.parametrize('failure', ['timeout', 'cancel'])
+def test_cancel_before_slow_connection_never_later_commits(monkeypatch, failure):
     release, closed = threading.Event(), threading.Event()
     sent = []
     class Connection:
@@ -83,11 +84,14 @@ def test_cancel_before_slow_connection_never_later_commits(monkeypatch):
         release.wait(5)
         return Connection()
     monkeypatch.setattr(input_channel, 'Client', connect)
+    if failure == 'cancel':
+        monkeypatch.setattr(input_channel, 'cancellation_requested', lambda: True)
     token = tool_deadline.set(time.monotonic() + .2)
     try:
         with pytest.raises(ToolError) as error:
             input_channel.submit({'address': 'fixture', 'family': 'AF_UNIX', 'key': '00'*32}, {'input_id': 'input_fixture'})
-        assert error.value.error_type == 'tool_timeout'
+        assert error.value.error_type == ('tool_timeout' if failure == 'timeout' else 'cancelled')
+        assert error.value.executed is False
     finally:
         tool_deadline.reset(token)
         release.set()
@@ -112,10 +116,83 @@ def test_lost_reply_after_commit_is_unknown_and_never_resends(monkeypatch):
         with pytest.raises(ToolError) as error:
             input_channel.submit({'address': 'fixture', 'family': 'AF_UNIX', 'key': '00'*32}, {'input_id': 'input_fixture'})
         assert error.value.error_type == 'unknown_execution'
+        assert error.value.executed is None
     finally:
         tool_deadline.reset(token)
     assert frames == [{'input_id': 'input_fixture'}, {'commit': 'input_fixture'}]
     assert closed.is_set()
+
+
+@pytest.mark.parametrize('stage', ['connect', 'request_write', 'ready_read', 'commit_write', 'receipt_read'])
+def test_transport_error_reports_execution_only_before_commit(monkeypatch, stage):
+    """同为连接错误，提交帧前可确认未执行，提交帧开始写后必须保持未知。"""
+    frames, closed = [], []
+
+    class Connection:
+        def send_bytes(self, value):
+            frame = json.loads(value)
+            frames.append(frame)
+            if (stage == 'request_write' and 'commit' not in frame) or (stage == 'commit_write' and 'commit' in frame):
+                raise OSError('fixture write failed')
+
+        def poll(self, seconds):
+            return True
+
+        def recv_bytes(self):
+            if stage == 'ready_read' or (stage == 'receipt_read' and len(frames) == 2):
+                raise EOFError('fixture reply lost')
+            return input_channel.encode({'status': 'ready'})
+
+        def close(self):
+            closed.append(True)
+
+    def connect(*args, **kwargs):
+        if stage == 'connect':
+            raise OSError('fixture connection unavailable')
+        return Connection()
+
+    monkeypatch.setattr(input_channel, 'Client', connect)
+    state = {'lock': threading.Lock(), 'abandoned': False, 'committed': False, 'connection': None}
+    with pytest.raises(ToolError) as error:
+        input_channel._submit({'address': 'fixture', 'family': 'AF_UNIX', 'key': '00' * 32},
+                              {'input_id': 'input_fixture'}, state)
+    committed = stage in {'commit_write', 'receipt_read'}
+    assert error.value.error_type == ('unknown_execution' if committed else 'job_control_unavailable')
+    assert error.value.executed is (None if committed else False)
+    assert state['committed'] is committed
+    assert sum('commit' in frame for frame in frames) == int(committed)
+    assert bool(closed) is (stage != 'connect')
+
+
+@pytest.mark.parametrize('stage', ['already_abandoned', 'waiting_ready', 'after_ready', 'before_commit_lock'])
+def test_cancel_windows_before_commit_have_no_execution(monkeypatch, stage):
+    """覆盖准备阶段的取消竞争，任何分支都不能发出提交帧。"""
+    frames = []
+    state = {'lock': threading.Lock(), 'abandoned': stage == 'already_abandoned',
+             'committed': False, 'connection': None}
+
+    class Connection:
+        def send_bytes(self, value):
+            frames.append(json.loads(value))
+
+        def poll(self, seconds):
+            return stage != 'waiting_ready'
+
+        def recv_bytes(self):
+            if stage == 'before_commit_lock':
+                state['abandoned'] = True
+            return input_channel.encode({'status': 'ready'})
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(input_channel, 'Client', lambda *args, **kwargs: Connection())
+    monkeypatch.setattr(input_channel, 'cancellation_requested', lambda: stage in {'waiting_ready', 'after_ready'})
+    with pytest.raises(ToolError) as error:
+        input_channel._submit({'address': 'fixture', 'family': 'AF_UNIX', 'key': '00' * 32},
+                              {'input_id': 'input_fixture'}, state)
+    assert error.value.error_type == 'cancelled' and error.value.executed is False
+    assert not state['committed'] and not any('commit' in frame for frame in frames)
 
 
 def test_blocked_pipe_write_is_acknowledged_before_child_reads_and_can_be_stopped(runtime):

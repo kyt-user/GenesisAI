@@ -2,6 +2,7 @@
 
 import json
 import re
+from dataclasses import replace
 
 from genesisai.core.prompt.compaction import estimate_tokens
 from genesisai.core.prompt.providers import ContextBlock
@@ -53,8 +54,9 @@ def references(runtime, task):
     intro = ('项目参考资料按当前请求相关度选取，未验证知识需核查，代码快照不能替代当前文件。'
              '目录受预算限制，未列出不代表不存在；memory_search 可分页搜索完整库，list_files 可分页浏览文件。\n'
              + json.dumps(header, ensure_ascii=False))
-    yield ContextBlock('project_index', intro, scope='workspace', token_budget=budget)
-    remaining = budget - estimate_tokens(intro)
+    index = ContextBlock('project_index', intro, scope='workspace', token_budget=budget, placement='tail')
+    yield index
+    remaining = budget - estimate_tokens(index.rendered_content())
     relevant = (interleave(*(pages(lambda offset, limit, corpus=corpus: runtime.memory.search(
         query, corpus=corpus, offset=offset, limit=limit)) for corpus in ('project', 'code'))) if query else iter(()))
     fallback = interleave(
@@ -70,13 +72,15 @@ def references(runtime, task):
                 continue
             seen.add(item['ref'])
             body = json.dumps(item, ensure_ascii=False)
-            cost = estimate_tokens(body)
+            block = ContextBlock('project_reference:' + item['ref'], body, scope='workspace', placement='tail')
+            cost = estimate_tokens(block.rendered_content())
             if cost > remaining:
-                # Keep the exact reference when the excerpt will not fit.
+                # 摘录放不下时保留准确引用，预算也计入最终的参考资料说明。
                 body = json.dumps({key: item[key] for key in ('ref', 'title', 'kind', 'status') if key in item}
                                   | {'excerpt_omitted': True}, ensure_ascii=False)
-                cost = estimate_tokens(body)
+                block = replace(block, content=body)
+                cost = estimate_tokens(block.rendered_content())
             if cost > remaining:
                 return
-            yield ContextBlock('project_reference:' + item['ref'], body, scope='workspace', token_budget=cost)
+            yield replace(block, token_budget=cost)
             remaining -= cost

@@ -8,6 +8,21 @@ from genesisai.shared.security import ToolError
 from test_development_continuation import development_env
 
 
+def test_replacing_task_with_identical_timestamps_selects_new_task(tmp_path, monkeypatch):
+    """同一时钟刻度内替换任务，也必须把后续计划写入新任务。"""
+    import genesisai.core.memory.tasks as task_module
+    manager = TaskService(Session(tmp_path / 'state', workspace=tmp_path))
+    monkeypatch.setattr(task_module.time, 'time', lambda: 1000.0)
+    first = manager.begin_task('旧任务', run_id='first')
+    second = manager.begin_task('新任务', run_id='second', new_task=True)
+    assert first['id'] != second['id']
+    assert manager.active_task()['id'] == second['id']
+    plan = manager.update_plan(expected_revision=0, upsert=[{'id': 'new_step', 'kind': 'step', 'text': '执行新任务'}])
+    assert plan['id'] == second['id'] and plan['plan_revision'] == 1
+    restored = TaskService(Session(manager.session.root, manager.session.id))
+    assert restored.active_task()['id'] == second['id']
+
+
 def test_full_objective_and_handoff_survive_reopen(tmp_path):
     session = Session(tmp_path / 'state', workspace=tmp_path)
     manager = TaskService(session)

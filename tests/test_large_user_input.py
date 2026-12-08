@@ -9,6 +9,7 @@ from genesisai.core.prompt.compaction import fingerprint
 from genesisai.core.prompt.composer import PromptComposer
 from genesisai.core.prompt.context_budgeter import ContextBudgeter
 from genesisai.shared.messages import Response, ToolCall
+from context_helpers import latest_user_input
 from test_acceptance import FakeModel
 from test_development_continuation import development_env
 
@@ -23,7 +24,7 @@ def test_oversized_user_input_is_accepted_readable_to_tail_and_persisted(tmp_pat
         def stream_chat(self, messages, tools=None, **options):
             self.calls += 1
             if self.calls == 1:
-                message = next(m for m in reversed(messages) if m.role == 'user')
+                message = latest_user_input(messages)
                 view = json.loads(message.content)
                 captured.update(view)
                 assert 'memory_read' in {tool['function']['name'] for tool in tools}
@@ -58,7 +59,7 @@ def test_larger_model_restores_original_input_from_checkpoint(tmp_path):
     store.record.messages = [{'role': 'user', 'content': text}]
     small = ContextBudgeter(store, PromptComposer(), config={'max_input_tokens': 12000, 'strategy': 'basic'})
     projected = small.prepare(small.build('direct_answer'), [])
-    message = next(m for m in reversed(projected) if m.role == 'user')
+    message = latest_user_input(projected)
     assert message.metadata['input_projection']['total_chars'] == len(text)
     store.record.context_checkpoint = {'source_count': 1, 'source_hash': fingerprint(store.record.messages),
         'messages': [{'role': 'user', 'content': message.content, 'metadata': message.metadata}]}
@@ -66,7 +67,7 @@ def test_larger_model_restores_original_input_from_checkpoint(tmp_path):
     restored = Session(store.root, store.id)
     big = ContextBudgeter(restored, PromptComposer(), config={'max_input_tokens': 100000})
     result = big.prepare(big.build('direct_answer'), [])
-    assert next(m.content for m in reversed(result) if m.role == 'user') == text
+    assert latest_user_input(result).content == text
     runtime.close()
 
 
@@ -82,7 +83,8 @@ def test_long_goal_does_not_overflow_short_followup_or_plan_metadata(tmp_path):
         assert result['status'] == 'completed', result
         assert runtime.tasks.active_task()['objective'] == objective
         context = next(m.content for m in model.contexts[0] if (m.metadata or {}).get('context_source') == 'task')
-        data = json.loads(context.split('\n', 1)[1])
+        # 参考资料声明和标题属于展示包装；最后一行才是完整的任务状态 JSON。
+        data = json.loads(context.rsplit('\n', 1)[-1])
         assert data['objective']['read_more']['section'] == 'objective'
         assert runtime.tasks.read(section='objective', offset=len(objective)-7)['text'] == objective[-7:]
         metadata = runtime.tasks.read(section='plan')
@@ -120,6 +122,6 @@ def test_quote_heavy_input_and_repeated_overflow_keep_shrinking_only_the_view(tm
             assert size < previous
             previous = size
         assert store.record.messages[0]['content'] == original
-        assert 'KEEP_TAIL' in messages[-1].content
+        assert 'KEEP_TAIL' in latest_user_input(messages).content
     finally:
         runtime.close()

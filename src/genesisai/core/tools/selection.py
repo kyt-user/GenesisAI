@@ -1,4 +1,4 @@
-"""Select schemas per turn and discover more by capability or exact name."""
+"""按能力选择工具，并在单次任务中保持已下发定义的顺序稳定。"""
 
 import re
 from genesisai.core.prompt.compaction import estimate_tokens
@@ -27,9 +27,12 @@ def allowed_by_constraints(item, state):
 def task_routes(state):
     profile = state.get("profile", "direct_answer")
     routes = {"base", profile, *state.get("protocols", []), *state.get("capability_routes", [])}
+    # 任务计划服务于所有实际执行流程，不需要借用 coding 协议。
+    if state.get("execution_requested") or state.get("task_continuation"):
+        routes.add("task")
     if profile.startswith("web") or state.get("reuse_evidence"):
         routes.add("web")
-    if state.get("history_lookup"):
+    if state.get("history_lookup") or state.get("history_recall", {}).get("required"):
         routes.add("memory")
     if state.get("background_jobs"):
         routes.add("jobs")
@@ -41,25 +44,45 @@ def task_routes(state):
 def select_tools(available, state, skill_tools=(), *, token_budget):
     routes = task_routes(state)
     protected = set(skill_tools) | {call["name"] for call in state.get("pending_tools", [])}
+    # 恢复阶段加载的定义在当前任务保留，避免纠错后再次被选择预算挤掉。
+    protected.update(state.get('recovery_tools', []))
     if state.get("explicit_discovery"):
         protected.add(state["explicit_discovery"])
     protected.update(item.get("tool") for item in state.get("tool_activity", []) if item.get("tool") != "discover_tools")
-    protected.update(item.name for item in available if "base" in item.spec.routes or (state.get("history_lookup") and item.spec.history_lookup))
+    protected.update(item.name for item in available if "base" in item.spec.routes or (
+        state.get("history_lookup") and not state.get("history_recall", {}).get("required") and item.spec.history_lookup))
+    # 历史核实仅保留检索和读取入口，不把维护或图片工具一并设成必需。
+    if state.get("history_recall", {}).get("required"):
+        protected.update(item.name for item in available if item.name in {"memory_search", "memory_read"})
     words = set(re.findall(r"[a-z][a-z0-9_]+", str(state.get("objective", "")).lower()))
     discovered = list(reversed(state.get("discovered_tools", ())))
     ranks = {name: i for i, name in enumerate(discovered)}
+    offered = list(dict.fromkeys(state.get("offered_tools", ())))
+    prior_ranks = {name: i for i, name in enumerate(offered)}
     candidates = [item for item in available if allowed_by_constraints(item, state) and (
-        item.name in protected or item.name in ranks or item.name in words or routes.intersection(item.spec.routes))]
-    # Required schemas survive route changes. Optional schemas share the configured model budget.
-    ordered = sorted(candidates, key=lambda item: (item.name not in protected, ranks.get(item.name, len(ranks)), item.name))
+        item.name in prior_ranks or item.name in protected or item.name in ranks
+        or item.name in words or routes.intersection(item.spec.routes))]
+    # 必需定义沿用原有优先级；普通旧定义按首次下发顺序争取剩余软额度，不升级为必需项。
+    ordered = sorted(candidates, key=lambda item: (
+        item.name not in protected, prior_ranks.get(item.name, len(prior_ranks)),
+        ranks.get(item.name, len(ranks)), item.name))
     remaining = token_budget
     selected = set()
+    retained_exhausted = False
     for item in ordered:
         size = estimate_tokens(item.definition())
+        if item.name in prior_ranks and item.name not in protected:
+            # 额度缩小时截去普通旧项的尾部，避免较晚的小定义反复挤换较早的定义。
+            retained_exhausted = retained_exhausted or size > remaining
+            if retained_exhausted:
+                continue
         if item.name in protected or size <= remaining:
             selected.add(item.name)
             remaining -= size
-    return [item for item in available if item.name in selected]
+    by_name = {item.name: item for item in candidates}
+    # 仅记住名称，始终使用当前定义；新项追加到末尾，权限收紧或预算不足仍可移除旧项。
+    order = [*offered, *(item.name for item in available if item.name not in prior_ranks)]
+    return [by_name[name] for name in order if name in selected]
 
 
 def discover(available, query, limit, *, offset=0, provider=None, category=None, source=None):

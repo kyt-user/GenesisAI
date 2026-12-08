@@ -13,6 +13,8 @@ from genesisai.core.extensions.tools.web.contracts import SearchError, SearchQue
 from genesisai.core.extensions.tools.web.providers.bing import BingSearchProvider
 from genesisai.core.extensions.tools.web.providers.brave import BraveSearchProvider
 from genesisai.core.extensions.tools.web.providers.duckduckgo import DuckDuckGoSearchProvider
+from genesisai.core.persistence.session import Session
+from genesisai.shared.price_evidence import source_document
 
 
 def test_brave_distinguishes_missing_credentials_without_exposing_key():
@@ -205,7 +207,8 @@ def test_previous_run_activity_does_not_include_older_failures(runtime_env):
     last_id = store.record.run_id
     runner.model = FakeModel(Response(content='上一轮进行了搜索，未取得价格正文。'))
     runner.start('上一轮做了什么')
-    block = next(m.content for m in runner.model.contexts[0] if str(m.content).startswith('## 当前工作区与运行状态'))
+    block = next(m.content for m in runner.model.contexts[0]
+                 if (m.metadata or {}).get('context_source') == 'runtime')
     outcome = json.loads(block.splitlines()[-1])['previous_outcome']
     assert outcome['run_id'] == last_id != older_id
     assert [item['call_id'] for item in outcome['tool_activity']] == ['new_search']
@@ -220,9 +223,15 @@ def test_serialized_tool_markup_is_never_executed_or_displayed(runtime_env, repe
     runner = Runner(FakeModel(*responses), runtime)
     result = runner.start('价格多少')
     assert result['status'] == 'partial'
-    assert 'DSML' not in result['answer']
     assert store.record.tool_count == 0
-    assert not any(('DSML' in str(item.get('content')) for item in store.record.messages))
+    assert not store.record.calls
+    # 宿主诊断可以说明协议名称，但不能回显原协议标签或其中的调用载荷。
+    visible = result['answer'] + json.dumps(store.record.messages, ensure_ascii=False)
+    assert '<｜｜DSML｜｜' not in visible and 'not-a-call' not in visible
+    repairs = [item for item in store.record.messages
+               if (item.get('metadata') or {}).get('recovery_kind') == 'serialized_tool_output']
+    assert len(repairs) == (4 if repeated else 1)
+    assert all(item['role'] == 'system' and item['metadata']['context_source'] == 'recovery' for item in repairs)
     assert len(runner.model.contexts) == (4 if repeated else 2)
     assert runner.model.tools[1]
 
@@ -577,9 +586,11 @@ def test_recall_of_older_named_field_can_read_original_event(runtime_env):
     runner.start('它取代了什么')
     original = runtime.memory.search("HTTP Semantics", corpus="history")[0]["ref"]
     def answer(messages):
-        result = json.loads(messages[-1].content)
+        result = json.loads(next(message.content for message in messages
+                                 if message.role == 'tool' and message.tool_call_id == 'recall_title'))
+        assert result['ok']
         assert "HTTP Semantics" in result["data"]["text"]
-        return Response(content='标题是 HTTP Semantics。')
+        return Response(content=f'标题是 HTTP Semantics。[{original}]')
     runner.model = FakeModel(
         Response(tool_calls=[tool_call("memory_read", {"ref": original}, "recall_title")]),
         answer,
@@ -587,7 +598,7 @@ def test_recall_of_older_named_field_can_read_original_event(runtime_env):
     result = runner.start('再说一下刚才查到的标准标题')
     assert result['status'] == 'completed' and 'HTTP Semantics' in result['answer']
     assert len(runner.model.contexts) == 2
-    assert {"memory_search", "memory_read", "read_image"} <= {tool["function"]["name"] for tool in runner.model.tools[0]}
+    assert {"memory_search", "memory_read"} <= {tool["function"]["name"] for tool in runner.model.tools[0]}
     assert [item["tool"] for item in store.record.run_runtime["tool_activity"]] == ["memory_read"]
 
 
@@ -609,7 +620,7 @@ def test_invalid_source_answer_is_not_saved_and_recovery_gets_allowed_refs(runti
     assert store.record.run_runtime['evidence_refs'][0] in '\n'.join(str(m.content) for m in runner.model.contexts[-1])
 
 
-def test_repeated_invalid_sources_end_with_readable_evidence_fallback(runtime_env):
+def test_repeated_invalid_sources_stop_without_losing_verified_evidence(runtime_env):
     store, runtime = runtime_env
     url = 'https://example.com/facts'
     runtime.network.fetch = lambda value: {'url': value, 'title': 'Facts', 'text': 'Verified fixture fact.', 'truncated': False}
@@ -621,7 +632,19 @@ def test_repeated_invalid_sources_end_with_readable_evidence_fallback(runtime_en
     assert result['status'] == 'partial'
     assert '任务尚未完成' in result['answer']
     assert 'src_0000000000000000' not in result['answer']
-    assert store.record.run_runtime['evidence_refs'][0] in result['answer']
+    state = store.record.run_runtime
+    assert state['stop_reason'] == 'recovery_stalled'
+    assert state['last_recovery']['kind'] == 'source_reference'
+    assert state['last_recovery']['action'] == 'stop'
+    assert state['recovery_counts']['source_reference'] == 4
+    assert len(runner.model.contexts) == 5
+    # 无进展时公开说明停止原因；恢复会话仍能读取之前取得的正文和来源。
+    restored = Session(store.root, store.id)
+    assert restored.record.run_runtime['evidence_refs'] == state['evidence_refs']
+    reference, = restored.record.run_runtime['evidence_refs']
+    source, body = source_document(restored, reference)
+    assert source['url'] == url
+    assert 'Verified fixture fact.' in body
 
 
 def test_structured_product_price_is_preserved_as_bounded_source_text():

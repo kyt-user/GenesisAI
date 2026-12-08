@@ -6,8 +6,9 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
-from genesisai.model.capabilities import image_capability
+from genesisai.model.capabilities import catalog_models, image_capability
 
 
 @dataclass(frozen=True)
@@ -28,8 +29,8 @@ class ProviderOption:
     description: str
     api_key_env: str
     base_url: str
-    models: tuple[ModelOption, ...]
     default_model: str
+    base_url_env: str = ""
     key_hint: str = ""
     docs_url: str = ""
 
@@ -41,11 +42,6 @@ PROVIDERS: tuple[ProviderOption, ...] = (
         description="DeepSeek 官方 API（OpenAI 兼容）",
         api_key_env="DEEPSEEK_API_KEY",
         base_url="https://api.deepseek.com",
-        models=(
-            ModelOption("deepseek-v4-flash", "DeepSeek V4 Flash", "快速、低成本的默认模型"),
-            ModelOption("deepseek-chat", "DeepSeek Chat", "通用对话模型"),
-            ModelOption("deepseek-reasoner", "DeepSeek Reasoner", "深度推理模型"),
-        ),
         default_model="deepseek-v4-flash",
         key_hint="sk-...",
         docs_url="https://platform.deepseek.com/api_keys",
@@ -56,14 +52,8 @@ PROVIDERS: tuple[ProviderOption, ...] = (
         description="阿里云 DashScope（OpenAI 兼容）",
         api_key_env="DASHSCOPE_API_KEY",
         base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
-        models=(
-            ModelOption("qwen-plus", "Qwen Plus", "均衡通用模型"),
-            ModelOption("qwen-max", "Qwen Max", "能力最强"),
-            ModelOption("qwen-turbo", "Qwen Turbo", "速度优先"),
-            ModelOption("qwen3-vl-plus", "Qwen3 VL Plus", "图片理解与工具调用"),
-            ModelOption("qwen3-vl-flash", "Qwen3 VL Flash", "图片理解与工具调用"),
-        ),
         default_model="qwen-plus",
+        base_url_env="QWEN_BASE_URL",
         key_hint="sk-...",
         docs_url="https://bailian.console.aliyun.com/",
     ),
@@ -73,12 +63,8 @@ PROVIDERS: tuple[ProviderOption, ...] = (
         description="千问订阅套餐 · 专属密钥与接口（OpenAI 兼容）",
         api_key_env="QWEN_TOKEN_PLAN",
         base_url="https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1",
-        models=(
-            ModelOption("qwen3.8-flash", "Qwen 3.8 Flash", "默认模型"),
-            ModelOption("qwen3.8-max", "Qwen 3.8 Max", "通用推理模型"),
-            ModelOption("auto", "Auto", "平台自动选择模型"),
-        ),
         default_model="qwen3.8-flash",
+        base_url_env="QWEN_TOKEN_PLAN_BASE_URL",
         key_hint="sk-sp-...",
         docs_url="https://platform.qianwenai.com/docs/token-plan/personal/token-plan-personal-quickstart",
     ),
@@ -97,6 +83,35 @@ def provider_ids() -> list[str]:
     return [provider.id for provider in PROVIDERS]
 
 
-def image_support_label(provider, model):
-    capability = image_capability(provider.id, model, provider.base_url)
-    return '支持图片' if capability.supported is True else ('仅文字' if capability.supported is False else '图片能力未确认')
+def effective_base_url(provider, base_url=None):
+    """按与模型客户端一致的优先级解析实际接口地址。"""
+    return base_url or os.environ.get(provider.base_url_env, '').strip() or provider.base_url
+
+
+def _selection_issue(entry):
+    modalities = entry.get('modalities', {})
+    for direction, label in (('input', '输入'), ('output', '输出')):
+        if modalities.get(direction) and 'text' not in modalities[direction]:
+            return f'该模型不支持文字{label}，无法用于 Genesis 对话任务'
+    if entry.get('tool_call') is False:
+        return '该模型不支持工具调用，无法用于 Genesis 任务'
+    return None
+
+
+def model_selection_issue(provider, model, base_url=None):
+    entry = catalog_models(provider.id, effective_base_url(provider, base_url), model=model).get(model)
+    return _selection_issue(entry) if entry else None
+
+
+def get_model_options(provider, base_url=None):
+    models = catalog_models(provider.id, effective_base_url(provider, base_url))
+    options = [ModelOption(identifier, entry['name'],
+                           '已弃用' if entry.get('status') == 'deprecated' else '')
+               for identifier, entry in models.items() if _selection_issue(entry) is None]
+    return tuple(sorted(options, key=lambda item: (item.id != provider.default_model,
+                                                   item.label.casefold(), item.id)))
+
+
+def image_support_label(provider, model, base_url=None):
+    capability = image_capability(provider.id, model, effective_base_url(provider, base_url))
+    return '支持图片' if capability.supported is True else ('不支持图片' if capability.supported is False else '图片能力未确认')

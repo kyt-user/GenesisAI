@@ -59,6 +59,7 @@ def runtime_context(request):
         trust="reference",
         token_budget=12000,
         required=True,
+        placement='tail',
     )
 
 
@@ -93,6 +94,7 @@ def skills_context(request):
             scope="project",
             token_budget=8000,
             required=True,
+            placement='tail',
         )
 
 
@@ -118,6 +120,7 @@ def project_context(request):
             "当前任务状态（源码和实际验证结果优先）：\n"
             + json.dumps(projected, ensure_ascii=False),
             required=True,
+            placement='tail',
         )
     yield from references(runtime, task)
 

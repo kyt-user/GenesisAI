@@ -9,7 +9,8 @@ class Implementation:
         reference = args['ref']
         source = context.store.record.sources.get(reference, {})
         if reference.startswith('artifact_') or source.get('kind') == 'capability_result':
-            if args.get('revision') is not None or args.get('view', 'record') != 'record':
+            if (args.get('revision') is not None or args.get('view', 'record') != 'record'
+                    or any(key in args for key in ('before', 'after', 'cursor_seq', 'end_seq'))):
                 from genesisai.shared.security import ToolError
                 raise ToolError('validation_error', '不可变能力结果仅提供 record 正文视图，不接受知识 revision')
             return context.runtime.capabilities.read_tool_result(reference, offset=args.get('offset', 0),
@@ -21,4 +22,5 @@ class Implementation:
             revision=args.get("revision"),
             view=args.get('view', 'record'),
             page_tokens=context.runtime.context_budgeter.read_page_tokens(),
+            **{key: args[key] for key in ('before', 'after', 'cursor_seq', 'end_seq') if key in args},
         )

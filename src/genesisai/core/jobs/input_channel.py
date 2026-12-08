@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import queue
 import secrets
+import sys
 import threading
 import time
 
@@ -43,7 +44,13 @@ def interaction(value):
 def create_control(root, session_id, job_id):
     root = Path(root)
     family = 'AF_PIPE' if os.name == 'nt' else 'AF_UNIX'
-    address = r'\\.\pipe\genesisai-' + secrets.token_hex(16) if os.name == 'nt' else str(root / 'control.sock')
+    if os.name == 'nt':
+        address = r'\\.\pipe\genesisai-' + secrets.token_hex(16)
+    elif sys.platform == 'linux':
+        # 使用独立短目录，既避开状态路径长度限制，也保留 Unix socket 的访问权限约束。
+        address = '/tmp/genesisai-' + secrets.token_hex(16) + '/control.sock'
+    else:
+        address = str(root / 'control.sock')
     value = {'family': family, 'address': address, 'key': secrets.token_hex(32),
              'session_id': session_id, 'job_id': job_id}
     save(root / 'control.json', value)
@@ -72,9 +79,7 @@ def encode(value):
 
 
 def submit(control, request):
-    # Connecting, authenticating and writing a large pipe frame may block in
-    # native I/O. Keep the caller responsive and prohibit a late commit after
-    # cancellation, even if the background connector wakes much later.
+    # 连接、认证和大数据帧写入可能阻塞；取消后禁止后台连接晚到时再提交输入。
     state = {'lock': threading.Lock(), 'done': threading.Event(), 'abandoned': False,
              'committed': False, 'connection': None}
     def run():
@@ -96,7 +101,7 @@ def submit(control, request):
                     committed = state['committed']
                 raise ToolError('unknown_execution' if committed else 'cancelled' if cancelled else 'tool_timeout',
                     ('输入已提交但回执未确认；查询 ' + request['input_id'] + '，禁止重发') if committed
-                    else '输入尚未提交，连接已取消或超时')
+                    else '输入尚未提交，连接已取消或超时', executed=None if committed else False)
         if 'error' in state:
             raise state['error']
         return state['result']
@@ -120,20 +125,19 @@ def _submit(control, request, state):
         with state['lock']:
             state['connection'] = connection
             if state['abandoned']:
-                raise ToolError('cancelled', '输入连接已取消；未提交输入')
+                raise ToolError('cancelled', '输入连接已取消；未提交输入', executed=False)
         connection.send_bytes(encode(request))
         while not connection.poll(.1):
             if cancellation_requested():
-                raise ToolError('cancelled', '输入尚未提交，连接已取消')
+                raise ToolError('cancelled', '输入尚未提交，连接已取消', executed=False)
         result = json.loads(connection.recv_bytes())
         if result.get('status') == 'ready':
             if cancellation_requested():
-                raise ToolError('cancelled', '输入尚未提交，连接已取消')
-            # After this frame, loss of the acknowledgement is uncertainty, never
-            # permission to resend. The same input_id only returns its receipt.
+                raise ToolError('cancelled', '输入尚未提交，连接已取消', executed=False)
+            # 一旦开始写提交帧，就不能排除输入已生效；回执丢失不构成重发依据。
             with state['lock']:
                 if state['abandoned']:
-                    raise ToolError('cancelled', '输入连接已取消；未提交输入')
+                    raise ToolError('cancelled', '输入连接已取消；未提交输入', executed=False)
                 committed = state['committed'] = True
             connection.send_bytes(encode({'commit': request['input_id']}))
             while not connection.poll(.1):
@@ -146,7 +150,8 @@ def _submit(control, request, state):
     except (OSError, EOFError, ValueError) as exc:
         code = 'unknown_execution' if committed else 'job_control_unavailable'
         raise ToolError(code, '输入回执未取得；请查询 ' + request['input_id'] +
-                        ('，禁止重发' if committed else '；尚未发送提交帧')) from exc
+                        ('，禁止重发' if committed else '；尚未发送提交帧'),
+                        executed=None if committed else False) from exc
     finally:
         if connection is not None:
             connection.close()
@@ -165,16 +170,26 @@ class InputServer:
         self.fault = None
         self.listener = None
         self.thread = self.writer = None
+        self._control_directory = None
 
     def start(self):
         (self.root / 'inputs').mkdir(exist_ok=True)
-        self.listener = Listener(self.control['address'], family=self.control['family'],
-                                 authkey=bytes.fromhex(self.control['key']))
-        self.writer = threading.Thread(target=self._write_loop, daemon=True)
-        self.thread = threading.Thread(target=self._serve, daemon=True)
-        self.writer.start()
-        self.thread.start()
-        return self
+        if sys.platform == 'linux' and self.control['family'] == 'AF_UNIX':
+            directory = Path(self.control['address']).parent
+            # 不接受预先存在的目录；只有成功独占创建后，才拥有结束时移除它的权限。
+            directory.mkdir(mode=0o700)
+            self._control_directory = directory
+        try:
+            self.listener = Listener(self.control['address'], family=self.control['family'],
+                                     authkey=bytes.fromhex(self.control['key']))
+            self.writer = threading.Thread(target=self._write_loop, daemon=True)
+            self.thread = threading.Thread(target=self._serve, daemon=True)
+            self.writer.start()
+            self.thread.start()
+            return self
+        except BaseException:
+            self.close()
+            raise
 
     def _serve(self):
         while not self.closed.is_set():
@@ -301,8 +316,17 @@ class InputServer:
     def close(self):
         self.closed.set()
         self.queue.put(None)
-        if self.listener is not None:
-            self.listener.close()
-        for thread in (self.thread, self.writer):
-            if thread:
-                thread.join(.2)
+        directory, self._control_directory = self._control_directory, None
+        try:
+            if self.listener is not None:
+                self.listener.close()
+        finally:
+            for thread in (self.thread, self.writer):
+                if thread and thread.ident is not None:
+                    thread.join(.2)
+            if directory is not None:
+                try:
+                    # Listener 已清除自己的 socket；不递归清理，也不删除额外出现的文件。
+                    directory.rmdir()
+                except OSError:
+                    pass

@@ -2,9 +2,11 @@ name: local_files
 category: protocol
 description: 本地资料协议
 content:
-  objective: 使用最少文件工具处理授权工作区资料
+  objective: 使用文件工具和按需编写的程序完成授权工作区中的资料处理与产物交付
   instructions:
     - 从已下发的工具中选择需要的文件工具；文字用 read_files，静态图片用 read_image
+    - 需要统计、计算、格式转换或批处理时，可使用 editor 编写任务脚本，再用 run_commands 显式指定程序及参数运行；优先检查已有解释器和依赖，用户指定环境不可用时如实说明
+    - 保存原始输入与处理口径，按任务约束选择输出路径；对最终数据、图表或文件重新读取核验，不以只生成脚本或一次成功退出代替完成任务
     - 用户已附带图片像素时直接查看；历史图片只有 image_ref 时用 read_image 重新加载后再判断视觉内容
     - 图片可见格式以 read_image 的当前能力为准；音视频先 media_probe，视频可用 video_frames 抽帧后 read_image，音轨用 media_audio 分段提取
     - 本地媒体工具需要 ffmpeg/ffprobe；语音用独立audio_transcribe且必须已配置本地模型，音轨提取不等于转写，抽样帧不等于已看完整视频，不猜测未处理内容

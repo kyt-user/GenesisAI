@@ -8,7 +8,7 @@ import sys
 import threading
 import time
 
-from genesisai.core.jobs.storage import LogWriter, Slot, SlotBusy, save
+from genesisai.core.jobs.storage import LogQuotaExceeded, LogWriter, Slot, SlotBusy, save
 from genesisai.core.state.io_journal import IOJournal
 from genesisai.shared.process_tree import owned_process
 from genesisai.shared.run_control import RunControl
@@ -57,7 +57,7 @@ def run_operation(payload, root, info, publish, clean, *, authorization=None):
             uncertain = code == 'unknown_execution' or (payload['operation'] == 'mcp_request'
                 and code not in {'validation_error', 'unknown_tool', 'mcp_unavailable', 'cancelled'})
             outcome.update(status='unknown' if uncertain else 'failed', code=code, error=error_text(clean, exc),
-                           retryable=bool(getattr(exc, 'retryable', False)))
+                           retryable=bool(getattr(exc, 'retryable', False)), executed=getattr(exc, 'executed', None))
         finally:
             try:
                 tool_deadline.reset(token)
@@ -109,11 +109,19 @@ def run_command(payload, root, info, publish, clean, *, authorization=None):
         if not text:
             return
         with lock:
-            writer.write(text)
-            channels[name].write(text)
-            tail.append(text[-128_000:])
-            while len(tail) > 1 and sum(map(len, tail)) > 128_000:
-                tail.pop(0)
+            quota_error = None
+            try:
+                writer.write(text)
+            except LogQuotaExceeded as exc:
+                # 合并日志已保留的前缀也必须进入结果和实时输出使用的分流日志。
+                text, quota_error = exc.written_text, exc
+            if text:
+                channels[name].write(text)
+                tail.append(text[-128_000:])
+                while len(tail) > 1 and sum(map(len, tail)) > 128_000:
+                    tail.pop(0)
+            if quota_error is not None:
+                raise quota_error
 
     def capture(pipe, name):
         output = StreamOutput(clean)
@@ -285,7 +293,7 @@ def _run_host(payload, root):
     except BaseException as exc:
         code = getattr(exc, 'error_type', 'job_error')
         publish(force=True, status='unknown' if code == 'unknown_execution' else 'failed', code=code,
-                error=error_text(redactor.clean, exc), finished=time.time())
+                error=error_text(redactor.clean, exc), executed=getattr(exc, 'executed', None), finished=time.time())
     finally:
         authorization.close()
         if slot:

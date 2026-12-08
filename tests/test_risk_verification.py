@@ -1,4 +1,4 @@
-"""Verification selection follows risk and actual command outcomes."""
+"""验收方式依据实际风险和命令结果，不把本地任务一律视为代码开发。"""
 import sys
 import pytest
 
@@ -13,6 +13,30 @@ def test_document_changes_do_not_require_project_tests():
         assert not policy.requires_change_verification(result, run_state={'protocols': ['coding']})
     result['observations'][0]['path'] = 'service.py'
     assert policy.requires_change_verification(result, run_state={'protocols': ['coding']})
+
+
+@pytest.mark.parametrize('protocols,explicit,expected', [
+    ([], None, False), (['office'], None, False), (['coding'], None, True),
+    (['testing'], None, True), ([], True, True), (['coding'], False, False),
+])
+def test_local_artifact_verification_uses_protocol_or_explicit_tool_fact(protocols, explicit, expected):
+    """未知扩展名的本地产物不凭路由升级，工具明确要求则必须验证。"""
+    result = {'data': {}, 'observations': [{'kind': 'resource_changed', 'path': 'results.bin'}]}
+    if explicit is not None:
+        result['data']['requires_verification'] = explicit
+    assert DevelopmentPolicy().requires_change_verification(
+        result, run_state={'profile': 'local_files', 'protocols': protocols}) is expected
+
+
+@pytest.mark.parametrize('protocols,required,pending,expected', [
+    ([], False, [], False), (['coding'], False, [], True), (['testing'], False, [], True),
+    ([], True, [], True), (['coding'], True, ['job_pending'], False),
+])
+def test_automatic_verification_uses_actual_requirement(protocols, required, pending, expected):
+    """本地资料不触发项目验证，代码协议或显式验证要求保持原有验收。"""
+    state = {'profile': 'local_files', 'protocols': protocols, 'verification_required': required,
+             'pending_verification_jobs': pending, 'change_revision': 2, 'verified_revision': 1}
+    assert DevelopmentPolicy().should_auto_verify(state) is expected
 
 
 def test_static_check_command_produces_actual_verification_and_failure(runtime):

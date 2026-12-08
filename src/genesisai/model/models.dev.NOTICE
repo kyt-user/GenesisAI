@@ -1,0 +1,6 @@
+模型资料来自 models.dev（https://models.dev/api.json）。
+上游项目：https://github.com/anomalyco/models.dev
+资料采用 MIT 许可证，原文见 models.dev.LICENSE。
+本地快照经过格式整理，保留提供商与模型标识、接口地址、名称、
+输入输出类型、标准模型标识、生命周期状态、工具支持情况和容量限制。
+该目录独立更新，无需发布新的 GenesisAI 程序版本。

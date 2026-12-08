@@ -160,7 +160,7 @@ class Remote:
 
 
 def error_info(exc):
-    # Exception constructors (notably ToolError) need not accept exc.args.
+    # 保留跨进程错误的执行事实，不能把已开始的副作用当成未执行失败。
     return (
         getattr(exc, "error_type", None),
         type(exc).__name__,
@@ -168,13 +168,14 @@ def error_info(exc):
         getattr(exc, "retryable", False),
         getattr(exc, "reason", None),
         exc.args if type(exc).__module__ == "builtins" else (),
+        getattr(exc, "executed", None),
     )
 
 
 def raise_error(info):
-    code, name, message, retryable, reason, args = info
+    code, name, message, retryable, reason, args, executed = info
     if code:
-        error = ToolError(code, message, retryable)
+        error = ToolError(code, message, retryable, executed=executed)
         error.reason = reason
         raise error
     error_class = getattr(builtins, name, None)

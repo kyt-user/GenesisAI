@@ -137,21 +137,20 @@ def pytest_declarations(root, files, coverage, pyproject):
 
 
 def select_python(root: Path, *, coverage=None) -> tuple[Path, str]:
-    candidates = (
-        (root / ".venv" / "Scripts" / "python.exe", ".venv"),
-        (root / ".venv" / "bin" / "python", ".venv"),
-        (root / "venv" / "Scripts" / "python.exe", "venv"),
-        (root / "venv" / "bin" / "python", "venv"),
-    )
-    for candidate, source in candidates:
+    # 共享工作区可能保留另一平台的虚拟环境，只选择当前平台可执行的解释器。
+    windows = os.name == "nt"
+    executable = Path("Scripts/python.exe" if windows else "bin/python")
+    for source in (".venv", "venv"):
+        candidate = root / source / executable
         try:
-            if candidate.is_file():
-                return candidate.resolve(), source
+            if candidate.is_file() and (windows or os.access(candidate, os.X_OK)):
+                # POSIX 虚拟环境根据入口路径查找 pyvenv.cfg；解析解释器链接会退回基础环境。
+                return candidate.absolute(), source
         except (OSError, RuntimeError) as exc:
             if coverage is None:
                 raise
             _failure(coverage, candidate, exc, 'interpreter')
-    return Path(sys.executable).resolve(), "genesisai"
+    return Path(sys.executable).absolute(), "genesisai"
 
 
 def _test_framework(root, declarations, test_files, files, coverage):
@@ -256,7 +255,7 @@ def automatic_frontend_command(root: Path, *, inventory=None) -> tuple[list[str]
     html_files = [name for name in files if Path(name).suffix.lower() in {'.htm', '.html'}]
     if not html_files or not coverage['complete']:
         return [], None
-    return [str(Path(sys.executable).resolve()), '-m', 'genesisai.core.extensions.tools.shell.static_validate', '.'], {
+    return [str(Path(sys.executable).absolute()), '-m', 'genesisai.core.extensions.tools.shell.static_validate', '.'], {
         'test_framework': 'frontend_static',
         'test_detection_reason': '发现 HTML 文件，执行结构和内联脚本静态检查',
         'html_files': html_files,

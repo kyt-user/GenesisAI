@@ -69,7 +69,8 @@ def test_success_and_failure_results_use_one_outer_shape(runtime):
 
     assert set(success) == set(failure) == RESULT_FIELDS
     assert success["ok"] and success["error"] is None
-    assert not failure["ok"] and set(failure["error"]) == {"code", "message", "retryable"}
+    assert not failure["ok"] and set(failure["error"]) == {"code", "message", "retryable", "execution_state"}
+    assert failure["error"]["execution_state"] == "finished"
 
 
 def test_search_codebase_matches_filename_even_if_content_is_unsupported(runtime):

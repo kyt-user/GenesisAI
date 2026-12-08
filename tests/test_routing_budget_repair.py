@@ -34,9 +34,9 @@ def test_mixed_route_and_readonly_intent():
 def test_long_continuation_does_not_override_discussion():
     router = TaskProtocolSelector()
     task = {'status': 'in_progress', 'execution_requested': True, 'execution_context': {'protocols': ['coding']}}
-    assert router.is_development_continuation('继续修复刚才列出的所有问题，并且每一项都要验证测试通过后再进入下一项', task)
-    assert not router.is_development_continuation('继续讨论，暂时不要修改代码', task)
-    assert not router.is_development_continuation('另一个任务：继续实现新项目', task)
+    assert router.is_task_continuation('继续修复刚才列出的所有问题，并且每一项都要验证测试通过后再进入下一项', task)
+    assert not router.is_task_continuation('继续讨论，暂时不要修改代码', task)
+    assert not router.is_task_continuation('另一个任务：继续实现新项目', task)
 
 
 def test_local_profile_does_not_restrict_web_research(tmp_path):
@@ -115,7 +115,7 @@ def test_discussion_followup_does_not_authorize_writes(tmp_path):
     previous = router.route('只讨论本地代码，不要修改，禁止联网')
     following = router.route('继续', {'status': 'planned', 'execution_context': {'protocols': ['coding']}}, previous)
     assert following['constraints'] == {'read_only': True, 'network_forbidden': True}
-    assert not following['development_continuation'] and not following['execution_requested']
+    assert not following['task_continuation'] and not following['execution_requested']
     allowed = router.route('继续实现刚才的代码修改，现在允许联网', {'status': 'planned', 'execution_context': {'protocols': ['coding']}}, following)
     assert allowed['execution_requested'] and not any(allowed['constraints'].values())
 

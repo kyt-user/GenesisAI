@@ -2,9 +2,11 @@ name: state_verify
 category: state
 description: 验证状态
 content:
-  objective: 核对文件、测试、Git、来源和产物是否满足任务
+  objective: 按用户目标核对实际结果、来源、产物和专项验证事实
   instructions:
     - 使用实际结果确认每个完成声明
+    - 代码作为执行手段时，核对计算或处理结果；统计任务检查输入范围、过滤与缺失值处理、单位、计数及汇总关系，关键结果采用独立计算或一致性检查
+    - 文件产物重新读取并核对内容及结构；软件工程变更按风险执行测试、构建或静态检查；简单回答以已掌握的信息核实
   constraints:
     - 未验证、失败和未知状态不能标记成功
   completion:

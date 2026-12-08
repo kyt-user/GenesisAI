@@ -4,7 +4,10 @@ description: 执行状态
 content:
   objective: 按当前目标调用最少工具取得进展
   instructions:
+    - 复杂任务先读取活动任务；需要计划时用 plan 按稳定 id 建立或更新步骤与验收项，更新传当前 expected_revision，不重写已验证的进度
+    - 完成计划步骤和验收项时关联本任务实际成功调用的 evidence_calls；只有需要专项验证事实的验收项才设置 requires_verification=true
     - 每次调用使用当前提供的正式 Schema
+    - 使用编程解决任务时完成输入检查、程序编写、实际运行和结果核对，并交付用户要求的产物；用户指定的语言、统计口径和输出格式作为约束保留
     - 修改后继续进入验证而不是直接声称完成
   constraints:
     - 不绕过权限和工作区边界

@@ -1,0 +1,188 @@
+{
+  "date": "2026-12-06",
+  "baseline_commit": "78725d76f2e2e0b7d6a53ef4d327965b62c80dcd",
+  "environment": {
+    "distribution": "Ubuntu 20.04.3 on WSL 2",
+    "python": "3.12.11",
+    "git": "2.25.1",
+    "uid": 65534,
+    "display": false,
+    "real_model_calls": 0
+  },
+  "linux_final": {
+    "tests": 1713,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 27,
+    "passed": 1686,
+    "shards_wall_seconds": 317.12,
+    "recheck_wall_seconds": 11.78
+  },
+  "linux_shards": [
+    {
+      "file": "linux-final-1.xml",
+      "sha256": "9a3c97a32de913e5eeeb26b0ba7dc98098e42b445edf0d84db612114b861f8cb",
+      "tests": 600,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 13,
+      "passed": 587,
+      "seconds": 312.26,
+      "skip_reasons": [
+        "Windows Job Object",
+        "could not import 'PySide6.QtWidgets': No module named 'PySide6'",
+        "could not import 'imageio_ffmpeg': No module named 'imageio_ffmpeg'"
+      ]
+    },
+    {
+      "file": "linux-final-2.xml",
+      "sha256": "fc2b2b0c5b7dbbf4ad7c84c36b5a5d84c2c16a5256c3b879921b8872e5366e95",
+      "tests": 525,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 8,
+      "passed": 517,
+      "seconds": 313.27,
+      "skip_reasons": [
+        "Windows batch argv",
+        "Windows foreground/background batch",
+        "Windows junction case",
+        "could not import 'playwright': No module named 'playwright'",
+        "requires explicit local model directory and Windows SAPI"
+      ]
+    },
+    {
+      "file": "linux-final-3.xml",
+      "sha256": "5bb8e1983a722d4017c9162111c7f317f2aded7908a7b5f6031e0294599cfb9c",
+      "tests": 588,
+      "failures": 16,
+      "errors": 0,
+      "skipped": 6,
+      "passed": 566,
+      "seconds": 299.74,
+      "skip_reasons": [
+        "could not import 'PySide6.QtWidgets': No module named 'PySide6'",
+        "could not import 'pypdfium2': No module named 'pypdfium2'",
+        "could not import 'rapidocr': No module named 'rapidocr'"
+      ]
+    }
+  ],
+  "linux_interactive_recheck": {
+    "file": "linux-interactive-final.xml",
+    "sha256": "1025e0e622dc724daa52857e96e45f687dbb84fc7ec47c6407920467fa09c323",
+    "tests": 18,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 18,
+    "seconds": 11.2,
+    "skip_reasons": []
+  },
+  "linux_initial": {
+    "file": "linux-full-run.xml",
+    "sha256": "ff7059e3367f4a241bbbbd9af30bb3d29e4557225a8d7cd182b3d3c0d61f31b8",
+    "tests": 1697,
+    "failures": 39,
+    "errors": 0,
+    "skipped": 26,
+    "passed": 1632,
+    "seconds": 709.07,
+    "skip_reasons": [
+      "Windows Job Object",
+      "Windows batch argv",
+      "Windows foreground/background batch",
+      "Windows junction case",
+      "could not import 'PySide6.QtWidgets': No module named 'PySide6'",
+      "could not import 'imageio_ffmpeg': No module named 'imageio_ffmpeg'",
+      "could not import 'playwright': No module named 'playwright'",
+      "could not import 'rapidocr': No module named 'rapidocr'",
+      "requires explicit local model directory and Windows SAPI"
+    ]
+  },
+  "linux_targeted": {
+    "file": "linux-fixes.xml",
+    "sha256": "c833752bf5e36be778c5318984e5ebdcb44c10efa35d9c0fb38ef2375e7f4e81",
+    "tests": 46,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 46,
+    "seconds": 14.69,
+    "skip_reasons": []
+  },
+  "linux_windows_mount": {
+    "file": "linux-mounted.xml",
+    "sha256": "0887b1e94bf663e19d58353161b3a123194cc27887450481b4579849e25496e5",
+    "tests": 17,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 17,
+    "seconds": 15.65,
+    "skip_reasons": []
+  },
+  "windows_regression": {
+    "file": "windows-final.xml",
+    "sha256": "2e868c8ae909d03c2bc099b5f35bf5d44a6cc5e70e70d63fbd7d79c1026a1f16",
+    "tests": 112,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 28,
+    "passed": 84,
+    "seconds": 83.05,
+    "skip_reasons": [
+      "could not import 'winpty': No module named 'winpty'",
+      "仅验证 Linux Unix socket 私有目录",
+      "需要 POSIX 伪终端",
+      "需要真实 POSIX 文件执行权限",
+      "需要真实 POSIX 虚拟环境解释器链接"
+    ]
+  },
+  "windows_interactive_recheck": {
+    "file": "windows-interactive-final.xml",
+    "sha256": "9437df943ab81ff2ce9b98a89b5fb8dc35943d4f0366ea53b043b53e0149e3da",
+    "tests": 18,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 18,
+    "seconds": 15.48,
+    "skip_reasons": []
+  },
+  "wheel": {
+    "filename": "genesisai-0.1.0-py3-none-any.whl",
+    "bytes": 395826956,
+    "sha256": "a1bb57b8ece759908ba0ce0508a8671f8b3bd46272a3ed20f41d23829f64e040",
+    "forced_reinstall": true,
+    "installed_sources_match": true,
+    "smoke": {
+      "checks": [
+        "help",
+        "eof",
+        "missing-key",
+        "one-shot",
+        "resume",
+        "history"
+      ],
+      "uid": 65534,
+      "headless": true,
+      "qt_installed": false,
+      "pytest_installed": false,
+      "requests": 4,
+      "api_cost": 0,
+      "database_mode": "0600",
+      "state_directory_mode": "0700"
+    },
+    "log_sha256": "aad68b85708c12e058ff3a535c209742344a5d556cc75c2dfd4f673d4524a343"
+  },
+  "import_contracts": {
+    "kept": 2,
+    "broken": 0,
+    "log_sha256": "412d1b860fffee0d335a495eb61319a6e5bb65480d181d46aa963d9a73685737"
+  },
+  "notes": [
+    "Linux 三组用例互不重复，覆盖全部离线收集清单；交互夹具修复后以18项独立复验替换同身份结果，非单次整套全绿运行。",
+    "Windows 和挂载盘为独立回归，不与 Linux 全量计数相加。",
+    "原始报告在本地 temp/linux-adaptation-20261206/，不发布用户数据。"
+  ]
+}

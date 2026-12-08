@@ -43,6 +43,58 @@ def effective_key(settings: ProviderSettings | None, environ=None) -> str:
     return resolve_api_key(settings.provider, settings.api_key, environ=environ)
 
 
+def _select_model(console, provider, *, current='', base_url=None, title):
+    """选择目录中的模型 ID，或保留用户明确输入的自定义 ID。"""
+    from genesisai.model.providers.catalog import (
+        ModelOption, get_model_options, image_support_label, model_selection_issue,
+    )
+
+    def checked(identifier):
+        issue = model_selection_issue(provider, identifier, base_url)
+        if issue:
+            console.print(issue, style='yellow', markup=False)
+            return None
+        return identifier
+
+    models = list(get_model_options(provider, base_url))
+    if current and all(model.id != current for model in models):
+        models.append(ModelOption(current, current, '当前模型'))
+
+    def choices(items):
+        return [(model.label, ' · '.join(filter(None, (
+            model.id, model.description, image_support_label(provider, model.id, base_url),
+        )))) for model in items]
+
+    options = choices(models)
+    options.append(('自定义模型 ID…', '输入模型 ID 或名称，自动匹配目录'))
+    preferred = current or provider.default_model
+    index = next((i for i, model in enumerate(models) if model.id == preferred), 0)
+    picked = select.select(console, title, options, index=index, searchable=True,
+                           footer='输入名称搜索 · ↑/↓ 选择 · Enter 确认 · Esc 取消')
+    if picked is None:
+        return None
+    if picked < len(models):
+        return checked(models[picked].id)
+
+    entered = select.prompt_text(console, '模型 ID 或名称', default=preferred, required=True)
+    if entered is None:
+        return None
+    # 未匹配时先尝试刷新共享目录，再精确查找模型 ID 或名称。
+    image_support_label(provider, entered, base_url)
+    refreshed = get_model_options(provider, base_url)
+    if any(model.id == entered for model in refreshed):
+        return checked(entered)
+    name = ' '.join(entered.split()).casefold()
+    matches = [model for model in refreshed if ' '.join(model.label.split()).casefold() == name]
+    if matches:
+        picked = select.select(console, '确认匹配的模型', choices(matches))
+        return checked(matches[picked].id) if picked is not None else None
+    if checked(entered) is None:
+        return None
+    console.print('[dim]目录暂未识别该模型，图片能力待确认。[/dim]')
+    return entered
+
+
 def run_onboarding(console, *, directory=None, initial: ProviderSettings | None = None):
     """执行完整选择流程；成功返回并持久化，取消返回 None。"""
     initial = initial if initial is not None else load_settings(directory)
@@ -78,25 +130,12 @@ def run_onboarding(console, *, directory=None, initial: ProviderSettings | None 
             console.print("[red]未提供密钥，已取消。[/red]")
             return None
 
-    from genesisai.model.providers.catalog import image_support_label
-    model_options = [(model.label, f"{model.id} · {model.description} · {image_support_label(provider, model.id)}") for model in provider.models]
-    model_options.append(("自定义模型 ID…", "手动输入不在列表中的模型"))
-    default_model = 0
-    if initial and initial.provider == provider.id:
-        for position, model in enumerate(provider.models):
-            if model.id == initial.model:
-                default_model = position
-                break
-    picked = select.select(console, f"选择 {provider.label} 模型", model_options, index=default_model)
-    if picked is None:
+    model = _select_model(
+        console, provider, current=initial.model if initial and initial.provider == provider.id else '',
+        base_url=provider.base_url, title=f'选择 {provider.label} 模型',
+    )
+    if model is None:
         return None
-    if picked < len(provider.models):
-        model = provider.models[picked].id
-    else:
-        prior = initial.model if (initial and initial.provider == provider.id) else provider.default_model
-        model = select.prompt_text(console, "模型 ID", default=prior, required=True)
-        if model is None:
-            return None
 
     generation = dict(initial.generation) if initial else {}
     settings = ProviderSettings(
@@ -119,23 +158,10 @@ def select_model_only(console, settings: ProviderSettings, *, directory=None):
     provider = get_provider(settings.provider)
     if provider is None:
         return None
-    from genesisai.model.providers.catalog import image_support_label
-    model_options = [(model.label, f"{model.id} · {model.description} · {image_support_label(provider, model.id)}") for model in provider.models]
-    model_options.append(("自定义模型 ID…", "手动输入不在列表中的模型"))
-    default_model = 0
-    for position, model in enumerate(provider.models):
-        if model.id == settings.model:
-            default_model = position
-            break
-    picked = select.select(console, f"切换 {provider.label} 模型", model_options, index=default_model)
-    if picked is None:
+    model = _select_model(console, provider, current=settings.model, base_url=settings.base_url,
+                          title=f'切换 {provider.label} 模型')
+    if model is None:
         return None
-    if picked < len(provider.models):
-        model = provider.models[picked].id
-    else:
-        model = select.prompt_text(console, "模型 ID", default=settings.model, required=True)
-        if model is None:
-            return None
     updated = ProviderSettings(
         provider=settings.provider,
         model=model,

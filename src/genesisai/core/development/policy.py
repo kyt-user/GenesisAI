@@ -28,9 +28,8 @@ class DevelopmentPolicy:
         """判断当前状态是否满足自动验证条件。"""
         if state.get("pending_verification_jobs"):
             return False
-        profile = state.get("profile", "")
         protocols = state.get("protocols", [])
-        if profile != "local_files" and "coding" not in protocols:
+        if not (state.get("verification_required") or {"coding", "testing"}.intersection(protocols)):
             return False
         return state.get("change_revision", 0) > state.get("verified_revision", -1)
 
@@ -46,11 +45,7 @@ class DevelopmentPolicy:
         if paths and all(Path(path).suffix.casefold() in {".md", ".rst", ".adoc", ".txt", ".csv", ".docx", ".pdf", ".pptx", ".xlsx"} for path in paths):
             return False
         protocols = state.get("protocols", [])
-        return (
-            state.get("profile") == "local_files"
-            or "coding" in protocols
-            or "testing" in protocols
-        )
+        return bool({"coding", "testing"}.intersection(protocols))
 
     def inject_verification_test(self, runner):
         """代码修改后注入自动测试调用进行验证。"""
