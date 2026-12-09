@@ -2,6 +2,7 @@
 
 from collections import deque
 from copy import deepcopy
+from contextlib import suppress
 from dataclasses import dataclass, field, replace
 import os
 from pathlib import Path
@@ -13,6 +14,7 @@ import uuid
 from genesisai.app.runtime_factory import bind_runtime
 from genesisai.app.service_journal import ServiceError, ServiceJournal
 from genesisai.app.scheduler import Scheduler, OPERATIONS as SCHEDULE_OPERATIONS
+from genesisai.app import browser_runtime
 from genesisai.core.memory.maintenance import Maintenance
 from genesisai.core.persistence.database import Database
 from genesisai.core.persistence.locking import HostLock
@@ -64,6 +66,8 @@ class ApplicationService:
         self._actors = {}
         self._stopping = False
         self._closed = False
+        self.browser_broker = None
+        self.scheduler = None
         self.server_id = uuid.uuid4().hex
         self._secrets = set()
         self._host = HostLock(self.root)
@@ -75,10 +79,23 @@ class ApplicationService:
             self._refresh_secrets()
             self._emit('service_started', None, {'server_id': self.server_id})
             self.scheduler = Scheduler(self, clock=schedule_clock)
+            browser_runtime.initialize(self)
+            for row in Session.list(self.root):
+                if row['status'] in _ACTIVE:
+                    self._register_browser_run(self._read(row['id']))
             if start_scheduler:
                 self.scheduler.start()
         except BaseException:
-            self._host.__exit__(None, None, None)
+            self._stopping = True
+            try:
+                if self.scheduler is not None:
+                    with suppress(Exception):
+                        self.scheduler.stop()
+                with suppress(Exception):
+                    browser_runtime.close(self)
+            finally:
+                self._host.__exit__(None, None, None)
+                self._closed = True
             raise
 
     def _workspace(self, value):
@@ -123,7 +140,15 @@ class ApplicationService:
 
     def _registered(self, session_id, request_id, run_id):
         self.scheduler.registered(request_id, run_id)
+        self._register_browser_run(self._read(session_id))
         self._emit('session_changed', session_id, {'run_id': run_id})
+
+    def _register_browser_run(self, state):
+        if self.browser_broker is not None and state['run_id'] and state['status'] in _ACTIVE:
+            goal = state['run_runtime'].get('objective', '')
+            if not goal:
+                goal = next((content_text(item.get('content'), images=True) for item in reversed(state['messages']) if item['role'] == 'user'), '')
+            self.browser_broker.register_session(state['id'], state['run_id'], self.clean(goal))
 
     def _read(self, session_id):
         if not isinstance(session_id, str) or re.fullmatch(r'session_[a-f0-9]{16}', session_id) is None:
@@ -168,6 +193,10 @@ class ApplicationService:
                         for item in state['messages'] if item['role'] in {'user', 'assistant'} and item.get('content')]
             value = {key: state.get(key) for key in ('id', 'workspace', 'status', 'run_id', 'answer', 'permission_mode', 'usage', 'rounds')}
             value.update(messages=messages[-200:], messages_truncated=len(messages) > 200,
+                         request_budget={key: state['run_runtime'].get('request_budget', {})[key]
+                                         for key in ('known_usage_tokens', 'retained_tokens', 'baseline_tokens', 'charged_tokens',
+                                                     'requests', 'request_limit', 'tools', 'tool_limit', 'unknown_usage_calls', 'token_limit')
+                                         if key in state['run_runtime'].get('request_budget', {})},
                          busy=bool(actor and actor.busy),
                          recovery_required=state['status'] == 'running' and not (actor and actor.busy),
                          queue=[{'request_id': item['request_id'], 'text': item['payload'].get('text', ''),
@@ -361,6 +390,12 @@ class ApplicationService:
         actor.binding = bind_runtime(store, model=model, roots=store.record.grants or [str(store.workspace)],
                                      output=store.record.output or str(store.workspace), permission_mode=store.record.permission_mode,
                                      on_event=lambda kind, payload: self._progress(actor.session_id, kind, payload), **self.runtime_options)
+        try:
+            self._register_browser_run(store.record.snapshot())
+            browser_runtime.bind(self, actor.binding.runtime)
+        except BaseException:
+            self._close_binding(actor)
+            raise
         return actor.binding
 
     def _work(self, actor):
@@ -378,6 +413,7 @@ class ApplicationService:
                 actor.busy, actor.active_request = True, command['request_id']
                 self.journal.update(command['request_id'], 'running')
                 self._emit('command_changed', actor.session_id, self.receipt(command['request_id']))
+            execution_started = execution_failed = False
             try:
                 if command['operation'] == 'permissions':
                     # 空闲会话调整权限无需初始化模型或发送模型请求。
@@ -421,12 +457,17 @@ class ApplicationService:
                     action = binding.runner.steer
                 else:
                     raise ServiceError('invalid_command', '操作不能进入运行队列。')
+                if operation in {'resume', 'steer', 'approve', 'answer'}:
+                    # 只有已核对当前运行/待处理调用的用户操作才能重新登记异常撤权后的任务。
+                    self._register_browser_run(binding.store.record.snapshot())
+                execution_started = True
                 result = control.execute(action)
                 with self._condition:
                     actor.last_error = None
                     self.scheduler.record_result(actor.session_id, binding.store.record)
                     self.journal.update(command['request_id'], 'succeeded', result=self.clean(result))
             except BaseException as exc:
+                execution_failed = execution_started
                 error = {'code': exc.code, 'message': exc.message} if isinstance(exc, ServiceError) else {
                     'code': 'execution_failed', 'message': '执行未完成，请检查会话状态和宿主日志；未自动重放。'}
                 with self._condition:
@@ -434,6 +475,14 @@ class ApplicationService:
                     self.journal.update(command['request_id'], 'failed', error=error)
             finally:
                 with self._condition:
+                    if actor.binding is not None:
+                        state = actor.binding.store.record
+                        try:
+                            browser_runtime.finished(self, actor.session_id, state.run_id, 'failed' if execution_failed else state.status)
+                        except Exception:
+                            actor.last_error = {'code': 'browser_cleanup_failed', 'message': '浏览器任务权限清理失败，已关闭连接；请核对页面后重新启动服务。'}
+                            with suppress(Exception):
+                                browser_runtime.close(self)
                     actor.busy, actor.active_request, actor.control = False, None, None
                     self._emit('session_changed', actor.session_id, {})
                     self._emit('command_changed', actor.session_id, self.receipt(command['request_id']))
@@ -490,7 +539,12 @@ class ApplicationService:
                 except Exception as exc:
                     errors.append(exc)
         finally:
-            self._host.__exit__(None, None, None)
-            self._closed = True
+            try:
+                browser_runtime.close(self)
+            except Exception as exc:
+                errors.append(exc)
+            finally:
+                self._host.__exit__(None, None, None)
+                self._closed = True
         if errors:
             raise RuntimeError('运行线程已停止，部分组件关闭异常；请检查宿主日志。') from errors[0]

@@ -1,0 +1,7 @@
+{
+  "extension_id": "pifpifeecohfhgichcighmlafhfaldid",
+  "public_key_sha256": "f85f85442e75768272867cb05750b383c4dcf26abaeff7d111207c4dcf0d1b38",
+  "purpose": "固定本地开发扩展身份；不是发布签名或扩展源码真实性证明",
+  "private_key_saved": false,
+  "derivation": "SHA256(SPKI DER) 前 16 字节，每个十六进制位映射 a-p"
+}

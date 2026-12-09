@@ -12,7 +12,7 @@ from genesisai.core.extensions.tools.kernel.read_files.tool import TOOL
 
 def test_builtin_catalog_is_explicit_and_has_only_declarations():
     registry = ToolRegistry()
-    assert len(registry) == len(BUILTIN_MODULES) == 42
+    assert len(registry) == len(BUILTIN_MODULES) == 45
     assert registry.root == Path(genesisai.__file__).resolve().parent
     for descriptor in registry.values():
         assert descriptor.declaration is not None

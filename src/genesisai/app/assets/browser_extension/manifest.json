@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "GenesisAI 已授权标签页",
+  "version": "0.1.0",
+  "description": "仅为用户在扩展中选择的当前任务控制明确授权的标签页。",
+  "minimum_chrome_version": "118",
+  "permissions": [
+    "activeTab",
+    "debugger",
+    "nativeMessaging"
+  ],
+  "background": {
+    "service_worker": "background.mjs",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "GenesisAI 标签页授权",
+    "default_popup": "popup.html"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyCr6UOrDEnVrIUns6c8igG75xvsDBHpr2ch4mjldO+gXpjcCd7wNyoXzjA1om+fsl8/V5D7DcRcyOs5LS2LsMmpsQCYI6TpuyDpsc6sN5Yhn8Z3whh4qdnJnMtZoGyMid05zOTI/G42oTUWohwZM9jv2obxi+h50expuUYSVl7sX3OFg429csAdCAtSGaBCHRuksQWcbWkw8mo2xb7i/QIIVT/kuqlTxcjUVXVQc3KU67z6Pu70p2877sbm/3+KrlzvKDkCm+lFDo6F2jnLBDHFMVYbz8Lou7V1Nd1nRla1NUqCQ1m5aZRSOoyJu+pja8M8gebx0/hBiEO4VhQIyQQIDAQAB"
+}

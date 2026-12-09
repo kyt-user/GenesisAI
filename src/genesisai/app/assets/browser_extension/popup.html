@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GenesisAI 标签页授权</title><link rel="stylesheet" href="popup.css"></head>
+<body><main>
+  <h1>GenesisAI 标签页授权</h1>
+  <p id="status" role="status">尚未连接本机服务</p>
+  <p id="tab">正在读取当前标签页</p>
+  <button id="connect">连接本机服务</button>
+  <label for="session">授权给此任务</label><select id="session"><option value="">请先启动任务</option></select>
+  <button id="refresh">刷新任务列表</button>
+  <button id="grant" class="primary">授权当前标签页</button>
+  <button id="revoke">解除当前标签页控制</button>
+  <button id="stop" class="stop">停止全部浏览器操作</button>
+  <p class="note">仅授权当前网页来源。浏览器将显示调试提示；跨来源跳转或断连后需重新授权。不会导出 Cookie。密码、验证码和二次验证请手动完成。</p>
+  <details><summary>连接诊断</summary><pre id="diagnostic"></pre></details>
+  <p id="error" role="alert"></p>
+</main><script type="module" src="popup.mjs"></script></body></html>

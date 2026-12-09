@@ -2,6 +2,7 @@
 
 BUILTIN_MODULES = tuple('genesisai.core.extensions.tools.' + name + '.tool' for name in (
     'kernel.ask_user', 'kernel.attempt_completion', 'kernel.calculate_price', 'kernel.discover_tools',
+    'kernel.browser_tabs', 'kernel.browser_observe', 'kernel.browser_action',
     'kernel.editor', 'kernel.fetch_private_resource', 'kernel.fetch_web_content', 'kernel.inspect_project',
     'kernel.list_files', 'kernel.memory_maintenance', 'kernel.memory_read', 'kernel.memory_search',
     'kernel.memory_write', 'kernel.plan', 'kernel.read_files', 'kernel.read_image', 'kernel.read_job',

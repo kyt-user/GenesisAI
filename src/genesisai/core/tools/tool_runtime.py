@@ -479,7 +479,9 @@ class ToolRuntime:
                 images = result["data"].get("images")
                 if images is not None:
                     try:
-                        validate_content(images)
+                        # 无图片的观察仍可显式携带空图片列表；消息正文自身仍不允许为空。
+                        if not (isinstance(images, list) and not images):
+                            validate_content(images)
                         valid = isinstance(images, list) and all(
                             p["type"] == "image" for p in images
                         )

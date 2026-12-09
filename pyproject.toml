@@ -25,12 +25,13 @@ speech = ["faster-whisper>=1.2,<2"]
 [project.scripts]
 genesisai = "genesisai.app.cli:entry"
 genesis = "genesisai.app.cli:entry"
+genesisai-browser-host = "genesisai.core.browser.native_host:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-genesisai = ["model/default.yaml", "model/models.dev.*", "app/assets/pet/**", "app/assets/web/**", "core/prompt/templates/**/*.prompt.yaml", "core/extensions/skills/builtin/*/skill.yaml", "core/extensions/skills/builtin/*/SKILL.md"]
+genesisai = ["model/default.yaml", "model/models.dev.*", "app/assets/pet/**", "app/assets/web/**", "app/assets/browser_extension/**", "core/prompt/templates/**/*.prompt.yaml", "core/extensions/skills/builtin/*/skill.yaml", "core/extensions/skills/builtin/*/SKILL.md"]
 
 [tool.importlinter]
 root_package = "genesisai"

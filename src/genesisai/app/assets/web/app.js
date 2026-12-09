@@ -100,7 +100,11 @@ function renderSession(session) {
     button.addEventListener("click", () => command("queue_remove", { request_id: item.request_id })); li.append(button); return li;
     }));
   }
-  $("usage").textContent = `${session.rounds || 0} 轮 · ${(session.usage?.total_tokens || 0).toLocaleString()} tokens`;
+  const ownUsage = Number.isFinite(session.usage?.total_tokens) ? `${session.usage.total_tokens.toLocaleString()} tokens` : "用量尚未记录";
+  const budget = session.request_budget || {};
+  const budgetNumber = key => Number.isFinite(budget[key]) ? budget[key].toLocaleString() : "未记录";
+  $("usage").textContent = `${session.rounds || 0} 轮 · 当前会话：${ownUsage}`;
+  if (Object.keys(budget).length) $("usage").textContent += `；整项任务（含子任务）已确认 ${budgetNumber("known_usage_tokens")} tokens，待结算或未知用量预留 ${budgetNumber("retained_tokens")}，历史保守基线 ${budgetNumber("baseline_tokens")}。任务统计已包含当前会话，请勿相加。`;
   if (session.last_error) fail(new Error(text(session.last_error)));
   if (!session.busy) $("progress").textContent = labels[session.status] || session.status;
 }
