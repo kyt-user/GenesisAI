@@ -3,16 +3,24 @@ from pathlib import Path
 import subprocess
 import sys
 import time
-from types import SimpleNamespace
 
 import pytest
 
 from genesisai.core.jobs.service import JobService
+from genesisai.core.persistence.session import Session
 from genesisai.shared.run_control import RunControl
 
 
 def store(root):
-    return SimpleNamespace(root=Path(root), id="durable", record=SimpleNamespace(run_id="run_test"))
+    """真实持久化会话供独立作业宿主重新核验任务约束。"""
+    identity = Path(root) / 'fixture-session-id.txt'
+    if identity.exists():
+        return Session(root, identity.read_text(encoding='utf-8'))
+    session = Session(root, workspace=root)
+    session.record.run_id = 'run_test'
+    session.commit()
+    identity.write_text(session.id, encoding='utf-8')
+    return session
 
 
 def test_job_snapshot_read_retries_transient_sharing_lock(tmp_path, monkeypatch):
@@ -35,9 +43,12 @@ def test_actual_submitter_exit_preserves_execution_and_full_paged_output(tmp_pat
     script = """
 import json,sys
 from pathlib import Path
-from types import SimpleNamespace
 from genesisai.core.jobs.service import JobService
-s=SimpleNamespace(root=Path(sys.argv[1]),id='durable',record=SimpleNamespace(run_id='run_test'))
+from genesisai.core.persistence.session import Session
+s=Session(sys.argv[1],workspace=sys.argv[1])
+s.record.run_id='run_test'
+s.commit()
+(Path(sys.argv[1])/'fixture-session-id.txt').write_text(s.id,encoding='utf-8')
 j=JobService(s,str)
 result=j.start([sys.executable,'-X','utf8','-u','-c',"import time; time.sleep(.8); print('开始'+'x'*1200000+'尾部')"],sys.argv[1])
 print(result['job_id'],flush=True)

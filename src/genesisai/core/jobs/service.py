@@ -66,6 +66,9 @@ class JobService:
         return info
 
     def start(self, command, cwd, timeout=None, framework=None, task_id=None, *, env_from=None, interaction=None, write_paths=None, verification=None):
+        from genesisai.shared.task_constraints import require_writable
+        write_paths = [str(cwd)] if write_paths is None else write_paths
+        require_writable(write_paths, self.store.record.run_runtime.get('constraints', {}), self.store.workspace)
         from genesisai.shared.process_tree import mapped_environment
         from genesisai.core.jobs.input_channel import interaction as normalize_interaction
         interaction = normalize_interaction(interaction)

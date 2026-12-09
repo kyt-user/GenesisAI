@@ -83,7 +83,9 @@ def submit_tool(context, descriptor, implementation, args, preview):
     snapshot['root'] = str(store.root)
     snapshot['sources'] = deepcopy(record.sources)
     snapshot['artifacts'] = deepcopy(record.artifacts)
+    from genesisai.core.tools.task_constraints import write_targets
     data = {'name': descriptor.name, 'arguments': args, 'preview': preview,
+            'write_targets': write_targets(descriptor, args, preview, store.workspace),
             'authorization': context.authorization,
             'acceptance': accepted_tool.get(),
             'environment': {key: os.environ.get(key) for key in TOOL_ENVIRONMENT_KEYS},
@@ -192,6 +194,11 @@ def execute_tool(data, job_root):
         state, _ = Session.inspect(store.root, store.id)
         if any(state[key] != data['store'][key] for key in ('grants', 'output', 'permission_mode')):
             raise ToolError('confirmation_invalid', '作业排队期间授权范围已变化')
+        from genesisai.shared.task_constraints import require_writable
+        constraints = state['run_runtime'].get('constraints', {})
+        if data['side_effect'] and constraints.get('read_only'):
+            raise ToolError('task_constraint', '作业排队期间任务变为只读，操作未执行。', executed=False)
+        require_writable(data['write_targets'], constraints, store.workspace)
         with tool_worker(context, implementation, observer, tool_deadline.get()) as worker:
             preview = worker.request('prepare', data['arguments'])
             expected = data['preview']

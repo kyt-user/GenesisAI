@@ -15,7 +15,41 @@ from genesisai.core.tools.selection import FORMAT_TERMS
 _URL = re.compile(r"https?://[^\s<>()]+", re.I)
 _NETWORK_DENIAL = re.compile(r"禁止联网|不要联网|不许联网|离线(?:处理|完成|操作)|do not (?:access the network|browse)|no network", re.I)
 _DISCUSSION = re.compile(r"先讨论|先规划|只讨论|仅讨论|继续讨论|(?:不要|禁止|暂不)(?:再)?(?:执行|运行)|暂时不要(?:执行|开始|动手)|do not (?:execute|run)|discussion only", re.I)
-_READ_ONLY = re.compile(r"只读|仅分析|不要修改|不要写|暂时不要|do not (?:modify|edit)|read.only", re.I)
+_READ_ONLY = re.compile(r"只读|仅分析|(?:不要|禁止|不能|不得|不许|请勿)(?:修改|编辑|改动|写入|覆盖|删除|移动|重命名)|不要写|暂时不要|do not (?:modify|edit|write|delete)|read.only", re.I)
+_PATH_DENIAL = re.compile(
+    r"(?:暂时不要|不要|禁止|不能|不得|不许|请勿)(?:修改|编辑|改动|写入|覆盖|删除|移动|重命名)\s*(?:(?:测试)?文件\s*)?"
+    r"|\bdo not (?:modify|edit|write(?: to)?|delete)\s+(?:the file\s+)?", re.I)
+_CONSTRAINT_PATH = re.compile(
+    r'`([^`\r\n]+)`|"([^"\r\n]+)"|“([^”\r\n]+)”|\'([^\'\r\n]+)\''
+    r'|((?:[A-Za-z]:[\\/]|\.{0,2}[\\/])?[A-Za-z0-9_.-]+(?:[\\/][A-Za-z0-9_.-]+)*(?:\.[A-Za-z0-9_-]+|[\\/]))')
+
+
+def write_constraints(text):
+    """只将禁写动作紧邻的明确路径收窄为局部约束，歧义表述仍按全局只读。"""
+    paths, spans, ambiguous = [], [], False
+    for denial in _PATH_DENIAL.finditer(text):
+        cursor, found = denial.end(), []
+        while match := _CONSTRAINT_PATH.match(text, cursor):
+            path = next(value for value in match.groups() if value is not None)
+            if not path.strip() or any(char in path for char in '\0\r\n*?'):
+                break
+            found.append(path)
+            cursor = match.end()
+            separator = re.match(r'\s*(?:、|和|以及|及|,\s*|\band\b)\s*', text[cursor:], re.I)
+            if separator is None:
+                break
+            cursor += separator.end()
+            if not _CONSTRAINT_PATH.match(text, cursor) and ',' not in separator.group():
+                ambiguous = True
+        if found:
+            paths.extend(found)
+            spans.append((denial.start(), cursor))
+    remaining = text
+    for start, end in reversed(spans):
+        remaining = remaining[:start] + ' ' * (end - start) + remaining[end:]
+    return ambiguous or bool(_READ_ONLY.search(remaining)), list(dict.fromkeys(paths))
+
+
 _LOCAL_ACTION = re.compile(r"修复|重构|修改|运行|执行(?:脚本|命令|程序)|跑测试|移动文件|删除文件|(?<![a-z])(?:fix|refactor|pytest)(?![a-z])", re.I)
 _LOCAL_PATH = re.compile(r"[a-z]:[\\/]|(?:^|\s)(?:\./|/[^/])", re.I)
 _FILE_SUBJECT = re.compile(
@@ -242,7 +276,8 @@ class TaskProtocolSelector:
         if not _NETWORK_DENIAL.search(text) and (profile.startswith("web") or _URL.search(text) or any(w in text for w in ("联网", "上网", "官网", "查文档"))):
             routes.add("web")
         discussion_only = bool(_DISCUSSION.search(text))
-        current_read_only = discussion_only or bool(_READ_ONLY.search(text))
+        global_read_only, protected_paths = write_constraints(text)
+        current_read_only = discussion_only or global_read_only
         constraints = {"network_forbidden": bool(_NETWORK_DENIAL.search(text)), "read_only": current_read_only}
         constraint_updates = [{'key': key, 'value': True, 'scope': 'task'} for key, value in constraints.items() if value]
         active_open = bool(active_task and active_task.get("status") not in {"completed", "cancelled", "superseded"})
@@ -250,6 +285,10 @@ class TaskProtocolSelector:
         if previous and not new_task and (active_open or (followup and not active_task)):
             for key in constraints:
                 constraints[key] |= previous.get("constraints", {}).get(key, False)
+            protected_paths = list(dict.fromkeys([*previous.get('constraints', {}).get('protected_paths', []), *protected_paths]))
+        if protected_paths:
+            constraints['protected_paths'] = protected_paths
+            constraint_updates.append({'key': 'protected_paths', 'value': protected_paths, 'scope': 'task'})
         if followup and previous:
             routes.update(previous.get("capability_routes", []))
             if re.search(r"(?:现在)?(?:允许联网|可以联网)|联网权限已恢复", text):
@@ -268,7 +307,7 @@ class TaskProtocolSelector:
         # 续接只读方案不扩大权限；短确认仅能启动原目标已有且未被禁止的写入操作。
         objective = (active_task or {}).get("objective", "")
         planned_write_start = (continuation and explicit_start and _MUTATION_ACTION.search(objective)
-                               and not _READ_ONLY.search(objective))
+                               and not write_constraints(objective)[0])
         explicit_write = self.requests_execution(text, protocols) and _MUTATION_ACTION.search(text)
         if (explicit_write or planned_write_start) and not current_read_only:
             constraints['read_only'] = False

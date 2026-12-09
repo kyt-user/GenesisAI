@@ -304,8 +304,9 @@ def validate_record(data, expected_id=None):
             raise ValueError(f"会话字段 run_runtime.{name} 无效")
     if "constraints" in run_runtime:
         constraints = run_runtime["constraints"]
-        if (not isinstance(constraints, dict) or set(constraints) - {"read_only", "network_forbidden"}
-                or any(type(value) is not bool for value in constraints.values())):
+        from genesisai.shared.task_constraints import valid_constraint
+        if (not isinstance(constraints, dict)
+                or any(not valid_constraint(key, value) for key, value in constraints.items())):
             raise ValueError("会话字段 run_runtime.constraints 无效")
     for key in ("model_calls", "tools", "total_tokens"):
         value = run_runtime["budget"][key]

@@ -9,6 +9,7 @@ from dataclasses import replace
 from genesisai.core.tools.base import SchemaConfigError, SchemaValidationError, PartialToolResult
 from genesisai.core.tools.worker import tool_worker
 from genesisai.core.tools.permissions import accepted_tool, current_authorization
+from genesisai.core.tools.task_constraints import check_prepared
 from genesisai.shared.results import error_result
 from genesisai.shared.run_control import cancellation_requested
 from genesisai.shared.security import ToolError
@@ -58,6 +59,8 @@ class ToolExecutor:
                 invocation_context, implementation, self.context.runtime.observations.adapters.get(descriptor.name), deadline
             ) as worker:
                 preview = worker.request("prepare", args)
+                check_prepared(descriptor, args, preview, state.run_runtime.get('constraints', {}),
+                               self.context.store.workspace)
 
                 if descriptor.spec.awaits_input:
                     waiting = state.run_runtime.get("pending_question", {})

@@ -31,7 +31,7 @@ def execute_authorization_command(runtime, text):
             return {'task_id': task['id'] if task else None, 'constraints':
                     runtime.tasks.effective_constraints(task, runtime.store.record.run_id) if task else {}}
         payload = json.loads(argument)
-        if not isinstance(payload, dict) or payload.keys() - {'read_only', 'network_forbidden'}:
-            raise ToolError('validation_error', '/constraints 接受 read_only/network_forbidden')
+        if not isinstance(payload, dict) or payload.keys() - {'read_only', 'network_forbidden', 'protected_paths'}:
+            raise ToolError('validation_error', '/constraints 接受 read_only/network_forbidden/protected_paths')
         return runtime.tasks.update_constraints(payload, source='cli')
     raise ToolError('validation_error', '未知授权命令')

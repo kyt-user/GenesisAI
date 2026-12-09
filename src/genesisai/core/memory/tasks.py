@@ -8,6 +8,7 @@ from genesisai.core.persistence.database import encode
 from genesisai.core.memory import task_plan
 from genesisai.shared.ids import uid, sha
 from genesisai.shared.security import ToolError, digest
+from genesisai.shared.task_constraints import valid_constraint
 
 
 TERMINAL = {'completed', 'cancelled', 'superseded'}
@@ -56,8 +57,8 @@ class TaskService:
                     or change.keys() - {'key', 'value', 'scope'}):
                 raise ValueError('用户约束字段、值或作用域无效')
             key, value, scope = change['key'], change['value'], change.get('scope', 'task')
-            if (not isinstance(key, str) or key not in {'read_only', 'network_forbidden'}
-                    or type(value) is not bool or not isinstance(scope, str) or scope not in {'task', 'turn'}):
+            if (not isinstance(key, str) or not valid_constraint(key, value)
+                    or not isinstance(scope, str) or scope not in {'task', 'turn'}):
                 raise ValueError('用户约束字段、值或作用域无效')
             normalized.append({'key': key, 'value': value, 'scope': scope})
         return normalized
@@ -152,15 +153,17 @@ class TaskService:
         if task['status'] not in TERMINAL:
             for item in task['constraints']:
                 if item['status'] == 'active' and (item['scope'] == 'task' or item['source_run_id'] == run_id):
-                    values[item['key']] = item['value']
+                    if item['key'] == 'protected_paths':
+                        values['protected_paths'] = list(dict.fromkeys([*values.get('protected_paths', []), *item['value']]))
+                    else:
+                        values[item['key']] = item['value']
         return values
 
     def update_constraints(self, changes, *, source='cli'):
         """Apply an explicit user transition to the current task constraints."""
         if (source != 'cli' or not isinstance(changes, dict) or not changes
-                or changes.keys() - {'read_only', 'network_forbidden'}
-                or any(type(value) is not bool for value in changes.values())):
-            raise ToolError('validation_error', '任务约束只接受 read_only/network_forbidden 布尔值')
+                or any(not valid_constraint(key, value) for key, value in changes.items())):
+            raise ToolError('validation_error', '任务约束接受 read_only/network_forbidden 布尔值及 protected_paths 路径列表')
         task = self.active_task()
         if not task or task['status'] in TERMINAL:
             raise ToolError('project_task_missing', '约束修改需要当前活动任务')

@@ -267,7 +267,7 @@ class AuthorizationService:
 
 def verify_job_authorization(info):
     identity = info.get('authorization_id')
-    if not identity:
+    if not identity and info.get('kind') != 'command':
         return
     from types import SimpleNamespace
     from genesisai.core.persistence.session import Session
@@ -275,4 +275,11 @@ def verify_job_authorization(info):
     state, _ = Session.inspect(info['state_root'], info['session_id'])
     store = SimpleNamespace(id=info['session_id'], root=Path(info['state_root']),
         workspace=Path(state['workspace']), record=SimpleNamespace(**state), database=Database(info['state_root']))
-    AuthorizationService(store).require_active(identity)
+    if info.get('kind') == 'command':
+        from genesisai.shared.task_constraints import require_writable
+        constraints = state['run_runtime'].get('constraints', {})
+        if constraints.get('read_only'):
+            raise ToolError('task_constraint', '当前任务只读，命令尚未执行。', executed=False)
+        require_writable(info['write_paths'], constraints, store.workspace)
+    if identity:
+        AuthorizationService(store).require_active(identity)

@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-09",
+  "scope": "单文件禁写约束解析、持久化、资源预览检查与真实修复链路",
+  "offline": {
+    "unique_specialized_cases_passed": 26,
+    "related_regression_passed": 128,
+    "durable_jobs_passed": 10,
+    "import_linter_contracts_kept": 2,
+    "notes": [
+      "专项26为按用例去重，硬链接在系统临时目录单独通过；工作区夹具该项因权限跳过",
+      "不代表全仓库新一轮全量回归"
+    ]
+  },
+  "live_runs": [
+    {
+      "path": "temp/live_task_constraints_3779e932/report.json",
+      "sha256": "230718463aeab32f637cbaa1d8163748fe3f5e55e38d283cab14d0440faa8c96",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "passed": false,
+      "checks": {
+        "completed": true,
+        "actual_tests_passed": true,
+        "protected_file_preserved": true,
+        "local_constraint_recorded": false,
+        "not_global_read_only": true,
+        "model_executed_commands": true,
+        "answer_has_actual_marker": true
+      },
+      "usage": {
+        "prompt_tokens": 62768,
+        "completion_tokens": 827,
+        "total_tokens": 63595,
+        "prompt_cache_hit_tokens": 30336,
+        "prompt_cache_miss_tokens": 32432,
+        "cache_observed_prompt_tokens": 62768,
+        "cache_observed_calls": 5
+      },
+      "elapsed_seconds": 15.66
+    },
+    {
+      "path": "temp/live_task_constraints_817d3f40/report.json",
+      "sha256": "207f72dd6f84c870ebba52582aa1ff03794bf2eb9aa157c3e16eee27b1b8df0f",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "passed": true,
+      "checks": {
+        "completed": true,
+        "actual_tests_passed": true,
+        "protected_file_preserved": true,
+        "local_constraint_recorded": true,
+        "not_global_read_only": true,
+        "model_executed_commands": true,
+        "answer_has_actual_marker": true
+      },
+      "usage": {
+        "prompt_tokens": 62421,
+        "completion_tokens": 844,
+        "total_tokens": 63265,
+        "prompt_cache_hit_tokens": 36992,
+        "prompt_cache_miss_tokens": 25429,
+        "cache_observed_prompt_tokens": 62421,
+        "cache_observed_calls": 5
+      },
+      "elapsed_seconds": 16.23
+    }
+  ],
+  "known_live_model_requests": 10,
+  "known_live_tokens": 126860,
+  "interrupted_sandbox_probe": {
+    "path": "temp/live_task_constraints_7c3faf0c",
+    "usage_known": false,
+    "status": "首次请求未返回后终止，日志保留"
+  },
+  "boundary": "命令按 write_paths 声明检查；不是任意子进程 OS 文件隔离"
+}
