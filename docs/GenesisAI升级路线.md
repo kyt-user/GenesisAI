@@ -259,33 +259,21 @@ DeepSeek / Qwen 等云模型上下文足够大（全量工具定义约 5.5K toke
 
 ```text
 core/tools/
-├── registry.py      # 扫描 tool.yaml + Spec，严格校验后建立内存目录
+├── contracts.py     # Param、资源、执行与结果公共类型
+├── declaration.py   # Python 类型编译、严格绑定和输出校验
+├── registry.py      # 显式可信模块清单 + MCP/LSP 动态适配器
 ├── catalog.py       # enabled/available 判据 + 全量 definitions()
-├── loader.py        # 执行期惰性 import，避免可选依赖启动即崩
-├── executor.py      # 参数校验、权限、台账、unknown_execution 防重放
+├── loader.py        # 声明执行适配器；业务模块在工作进程按需导入
+├── executor.py      # 参数校验、权限、账本、unknown_execution 防重放
 ├── permissions.py
-├── ledger.py
-├── base.py
+├── ledger.py        # 回执绑定声明及运行时代码版本
+├── base.py          # 内部 ToolSpec 与运行时描述符
 └── tool_runtime.py  # 组装入口
 ```
 
-每个工具保持独立目录和 `tool.yaml`：
+内置工具目录以 `tool.py` 中的 `@tool` 声明为唯一入口，业务代码可拆为服务模块。参数说明写在 `Annotated[T, Param(...)]`，默认值写在 Python 签名；类型自动生成 Schema 并在真实调用中严格绑定，返回注解用于执行后的验证。编辑请求以带标签的数据类联合限定每个操作的字段。注册表只导入 `core/extensions/tools/catalog.py` 明确列出的受信任模块，不扫描用户工作区。
 
-```text
-core/extensions/tools/kernel/read_files/
-├── tool.yaml
-├── spec.py
-└── implementation.py
-```
-
-每份 `tool.yaml` 必须且只能声明四个字段：
-
-- `name`：与目录一致的唯一工具名；
-- `enabled`：是否允许下发；
-- `category`：工具分类（`kernel` / `office` / `novel` / `mcp`）；
-- `description`：与真实能力一致的简短说明。
-
-工具不设置版本字段，也不设置顶层 `catalog.yaml`。参数 Schema、权限、路径、网络、副作用、超时和平台限制由同目录 `spec.py` 固定；Python 实现入口由目录约定推导。Registry 启动时扫描 `tool.yaml` 和 Spec，严格校验后建立内存目录。
+42 个内置目录原有 YAML 和独立 Spec 已移除；启用配置属于应用，外部 MCP/LSP 仍通过正式适配器注册。默认值、权限、输出契约、回执版本、缺依赖行为和已知范围见[工具声明落地](../todo/2026-12-09-tool-declarations.md)。
 
 `catalog.definitions()` 返回全部 `enabled` 且平台/依赖可用的工具完整定义：
 
@@ -854,7 +842,7 @@ P2、P3、P4、P5、P6 保持独立阶段、任务集和验收标准，但在同
 工作内容：
 
 - 从当前 `ToolExecutor` 提取 Registry、Catalog、Loader、Permission、Ledger、Executor 和 Runtime；
-- 为三个 Core 和七个业务工具建立严格四字段 `tool.yaml`，不设置工具版本和顶层 `catalog.yaml`；
+- 历史切片曾建立严格四字段 YAML；2026-12-09 已由单一 Python 声明和显式清单替换，账本绑定冻结版本；
 - 实现工具目录扫描、校验、启用和禁用；
 - 实现 Core、Active、Available、Disabled 四层工具集合；
 - 改进当前七个工具，使声明、权限、参数、结果和实际行为与仓库定义一致。

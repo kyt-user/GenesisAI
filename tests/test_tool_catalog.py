@@ -104,7 +104,7 @@ def test_definitions_do_not_import_implementations(runtime):
     assert module not in sys.modules
 
     runtime.execute(tool_call("read_files", {"path": "note.md"}, "lazy"))
-    assert module in sys.modules
+    assert module not in sys.modules
 
 
 def test_on_demand_loading_meta_tools_are_gone(runtime):

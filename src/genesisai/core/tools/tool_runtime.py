@@ -89,7 +89,7 @@ class ToolRuntime:
             self.loader,
             self.store,
         )
-        self.ledger = CallLedger(self.store)
+        self.ledger = CallLedger(self.store, self.registry)
         self.context = ToolContext(
             store=self.store,
             access=self.access,

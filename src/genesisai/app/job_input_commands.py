@@ -18,7 +18,7 @@ def cli_input_text(text):
 
 def execute_job_input(store, logger, command):
     from genesisai.core.jobs.service import JobService
-    from genesisai.core.extensions.tools.kernel.write_job_input.spec import SPEC
+    from genesisai.core.extensions.tools.kernel.write_job_input.tool import TOOL
     if store is None:
         raise ValueError('请先选择拥有该作业的会话')
     parts = command.split(None, 1)
@@ -34,7 +34,7 @@ def execute_job_input(store, logger, command):
     # reads the committed Session and task/grant state via Session.inspect.
     detached = SimpleNamespace(id=store.id, root=store.root)
     jobs = JobService(detached, logger.journal.clean, logger)
-    deadline = min(tool_deadline.get() or float('inf'), time.monotonic() + SPEC.timeout_seconds)
+    deadline = min(tool_deadline.get() or float('inf'), time.monotonic() + TOOL.descriptor().spec.timeout_seconds)
     token = tool_deadline.set(deadline)
     try:
         return jobs.write_input(args, uid('cli_input'))

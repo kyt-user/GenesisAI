@@ -205,7 +205,7 @@ Cline 的内核只有 9 个工具，其余能力由 **4 条外部扩展路径**�
 - **现状**：缺失。
 - **当前实现**：`core/capabilities/` 管理 MCP 草稿、测试及用户验收，把通过验收的服务定义交给 `core/extensions/mcp/`；按需连接后以 `category="mcp"` 动态注册进同一 `ToolRegistry`。不再读取旧 `mcp.json`。
 - **契约**：MCP 工具与内置工具走**同一条** executor/permissions/ledger 管线；只读/写/网络权限按 MCP 注解映射。
-- **注意**：注册表需支持"动态（非 `tool.yaml`）来源"，与现 `_scan()` 的静态目录扫描并存。
+- **当前注册**：MCP/LSP 使用正式动态适配器；内置工具来自显式模块清单中的 `@tool` 声明，不扫描 YAML 或工作区。
 
 ### 4.4 Workflows 缝（斜杠工作流）
 
@@ -300,7 +300,7 @@ modules = ["genesisai.shared"]
 ### 7.2 命名与结构约定
 
 - 目录/符号一律 Python 惯用 `snake_case`（D4）。
-- 每个内置工具目录保持 `tool.yaml + spec.py + implementation.py` 三件套。
+- 每个内置工具目录以 `tool.py` 为唯一声明入口，业务服务可独立成文件；Schema 和执行策略从 Python 类型与装饰器编译，禁止重复手写。
 - 扩展缝各自的"来源目录"（skills/mcp/workflows/rules）与内置工具目录**物理隔离**，但汇入同一 registry。
 
 ### 7.3 门禁
@@ -370,10 +370,10 @@ modules = ["genesisai.shared"]
 
 - `core/extensions/{skills,rules,mcp,workflows}/` 四条缝就位，各带契约测试；`use_skill` 内核工具可用。
 
-### 11.4 内核收敛
+### 11.4 内核收敛（历史切片）
 
 - 工具面收敛为 **9 个内核工具**（`kernel` 分类）+ 保留工具包 `office`（10）+ `novel`（4），共 **23** 个 `tool.yaml` 工具目录。
-- MCP 动态工具按 `category="mcp"` 在运行期注册，无 `tool.yaml`。
+- MCP 动态工具按 `category="mcp"` 在运行期注册。当前内置已扩为 42 个 `@tool` 声明，旧目录协议已移除；见[工具声明落地](../todo/2026-12-09-tool-declarations.md)。
 
 ### 11.5 提供方收敛
 

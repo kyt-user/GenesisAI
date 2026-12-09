@@ -1,15 +1,13 @@
-"""按内置目录约定延迟加载工具实现。"""
+"""从声明构造受控实现，外部工具仍由其服务适配器注册。"""
 
 from __future__ import annotations
 
-import importlib
 from genesisai.shared.security import ToolError
 from genesisai.core.tools.base import ToolDescriptor
-from genesisai.core.tools.registry import CATEGORY_MODULES
 
 
 class ToolLoader:
-    """按内置目录约定延迟加载工具实现模块。"""
+    """声明和外部服务共享实现缓存，不保留旧目录约定回退。"""
     def __init__(self):
         self._cache: dict[str, object] = {}
         self._dynamic: set[str] = set()
@@ -31,18 +29,11 @@ class ToolLoader:
     def load(self, descriptor: ToolDescriptor):
         if descriptor.name in self._cache:
             return self._cache[descriptor.name]
-        module_name = f"{CATEGORY_MODULES[descriptor.category]}.{descriptor.name}.implementation"
-        try:
-            module = importlib.import_module(module_name)
-            implementation = module.Implementation()
-        except Exception as exc:
-            raise ToolError("tool_load_failed", f"工具实现加载失败：{descriptor.name}") from exc
-        if not callable(getattr(implementation, "prepare", None)) or not callable(
-            getattr(implementation, "execute", None)
-        ):
-            raise ToolError("tool_load_failed", f"工具实现契约无效：{descriptor.name}")
-        self._cache[descriptor.name] = implementation
-        return implementation
+        if descriptor.declaration is not None:
+            implementation = descriptor.declaration.implementation()
+            self._cache[descriptor.name] = implementation
+            return implementation
+        raise ToolError('tool_load_failed', f'工具没有声明入口或已注册的外部服务：{descriptor.name}')
 
     def load_many(self, descriptors: list[ToolDescriptor]) -> None:
         before = set(self._cache)

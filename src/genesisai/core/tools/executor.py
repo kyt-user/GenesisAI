@@ -166,7 +166,7 @@ class ToolExecutor:
                 execution_state="finished" if execution_started and getattr(exc, "executed", None) is not False else "not_started",
                 details=exc.details if isinstance(exc, SchemaValidationError) else None,
             )
-            if code == "duplicate_call_id":
+            if code in {"duplicate_call_id", "tool_definition_changed"}:
                 return result
 
         if self._can_record(call):
@@ -185,6 +185,7 @@ class ToolExecutor:
                         execution_state="unknown",
                     )
                     self.ledger.store.record.calls[call['id']] = {
+                        **self.ledger._version(call),
                         "call": call,
                         "state": "unknown",
                         "result": result,

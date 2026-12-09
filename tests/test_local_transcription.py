@@ -5,7 +5,7 @@ import subprocess
 
 import pytest
 
-from genesisai.core.extensions.tools.media.audio_transcribe.implementation import model_directory
+from genesisai.core.extensions.tools.media.audio_transcribe.service import model_directory
 from genesisai.shared.security import ToolError
 from test_upgrade_p2_p6 import runtime_for, execute
 

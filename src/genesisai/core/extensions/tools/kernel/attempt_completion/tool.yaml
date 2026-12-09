@@ -1,4 +1,0 @@
-name: attempt_completion
-enabled: true
-category: kernel
-description: 提交最终回答供宿主检查文件、验证结果和证据，通过后结束任务

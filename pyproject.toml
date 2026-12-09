@@ -30,7 +30,7 @@ genesis = "genesisai.app.cli:entry"
 where = ["src"]
 
 [tool.setuptools.package-data]
-genesisai = ["model/default.yaml", "model/models.dev.*", "app/assets/pet/**", "core/prompt/templates/**/*.prompt.yaml", "core/extensions/skills/builtin/*/skill.yaml", "core/extensions/skills/builtin/*/SKILL.md", "core/extensions/tools/*/*/tool.yaml"]
+genesisai = ["model/default.yaml", "model/models.dev.*", "app/assets/pet/**", "core/prompt/templates/**/*.prompt.yaml", "core/extensions/skills/builtin/*/skill.yaml", "core/extensions/skills/builtin/*/SKILL.md"]
 
 [tool.importlinter]
 root_package = "genesisai"

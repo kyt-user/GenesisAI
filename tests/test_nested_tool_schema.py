@@ -1,8 +1,8 @@
 import pytest
 
 from genesisai.core.tools.base import Tool, SchemaValidationError, SchemaConfigError, object_schema
-from genesisai.core.extensions.tools.kernel.fetch_web_content.spec import SPEC as WEB
-from genesisai.core.extensions.tools.kernel.run_commands.spec import SPEC as COMMAND
+from genesisai.core.extensions.tools.kernel.fetch_web_content.tool import TOOL as WEB
+from genesisai.core.extensions.tools.kernel.run_commands.tool import TOOL as COMMAND
 
 
 def tool(schema):

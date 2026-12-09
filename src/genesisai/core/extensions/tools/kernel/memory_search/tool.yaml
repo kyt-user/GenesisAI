@@ -1,4 +1,0 @@
-name: memory_search
-enabled: true
-category: kernel
-description: 检索当前工作区的历史原文、项目知识或代码索引；history 可按带时区的日期范围、会话、运行或任务筛选，默认当前会话优先；all/history 返回历史水位 snapshot 供改词与翻页复用，知识和代码不受此水位限制；片段不能代替原文，需用 memory_read 核对

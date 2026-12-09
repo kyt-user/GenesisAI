@@ -1,4 +1,0 @@
-name: read_job
-enabled: true
-category: kernel
-description: 列出本会话作业，或按 job_id 默认读取状态与输出；output=false 仅查询状态。wait_seconds 最多等待 30 秒，read_result 提供续读参数。外层 ok 仅表示查询成功，实际作业是否成功须看 data.status、exit_code 和验证任务的 passed；运行中不代表通过。前台依赖由宿主自动等待并收取，无需模型反复轮询。命令编码异常见 decoding_warnings，保存的日志及分页偏移统一为 UTF-8。

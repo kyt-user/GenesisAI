@@ -1,10 +1,10 @@
 """Cross-chapter evidence is paged, hash-bound and never a full-book guarantee."""
 from pathlib import Path
 import pytest
-from genesisai.core.extensions.tools.novel.chapter_outline.implementation import Implementation as Outline
-from genesisai.core.extensions.tools.novel.consistency_check.implementation import Implementation as Check
-from genesisai.core.extensions.tools.novel.chapter_read.implementation import Implementation as Read
-from genesisai.core.extensions.tools.novel.chapter_list.implementation import Implementation as ListChapters
+from genesisai.core.extensions.tools.novel.chapter_outline.tool import TOOL as Outline
+from genesisai.core.extensions.tools.novel.consistency_check.tool import TOOL as Check
+from genesisai.core.extensions.tools.novel.chapter_read.tool import TOOL as Read
+from genesisai.core.extensions.tools.novel.chapter_list.tool import TOOL as ListChapters
 from genesisai.core.persistence.session import Session
 from genesisai.core.tools.tool_runtime import ToolRuntime
 from genesisai.shared.security import ToolError
@@ -21,7 +21,7 @@ def test_all_chapter_blocks_reach_tail_and_cross_chapter_facts_survive_resume(tm
         args = {'path': 'chapter1.md', 'limit': 1000}
         pages = []
         while True:
-            page = Outline().execute(runtime.context, args)
+            page = Outline.implementation().execute(runtime.context, args)
             pages.append(page)
             if page['next'] is None: break
             args = page['next']
@@ -31,7 +31,7 @@ def test_all_chapter_blocks_reach_tail_and_cross_chapter_facts_survive_resume(tm
         reopened = Session(store.root, store.id)
         other = ToolRuntime(reopened, runtime.access, providers=[])
         try:
-            result = Check().execute(other.context, {'path': 'chapter2.md', 'fact_limit': 1})
+            result = Check.implementation().execute(other.context, {'path': 'chapter2.md', 'fact_limit': 1})
             assert result['next_fact_offset'] == 1
             assert result['assessment'] == 'heuristic_candidates_only'
             assert 'consistent' not in result
@@ -41,7 +41,7 @@ def test_all_chapter_blocks_reach_tail_and_cross_chapter_facts_survive_resume(tm
             assert result['chapter_coverage'][str(second)]['complete']
             assert any(f['entity'] == '张三' for f in result['facts'])
             first.write_text('Alice is 25 years old.', encoding='utf-8')
-            refreshed = Check().execute(other.context, {'path': 'chapter2.md'})
+            refreshed = Check.implementation().execute(other.context, {'path': 'chapter2.md'})
             assert str(first) not in refreshed['chapter_coverage']
             assert not refreshed['potential_differences']
         finally:
@@ -55,15 +55,15 @@ def test_partial_coverage_and_stale_cursor_are_explicit(tmp_path):
     try:
         source = workspace / 'chapter.md'
         source.write_text('Alice says hello.\n' * 3000, encoding='utf-8')
-        first = Check().execute(runtime.context, {'path': 'chapter.md', 'limit': 500})
+        first = Check.implementation().execute(runtime.context, {'path': 'chapter.md', 'limit': 500})
         assert not first['chapter_coverage'][str(source)]['complete']
         assert first['coverage']['end'] == 500 and first['next']['offset'] == 500
         runtime.context_budgeter.configure({'max_input_tokens': 8000})
-        page = Read().execute(runtime.context, {'path': 'chapter.md'})
+        page = Read.implementation().execute(runtime.context, {'path': 'chapter.md'})
         assert 0 < len(page['text']) < 20000 and page['next_offset'] == len(page['text'])
         source.write_text('changed', encoding='utf-8')
         with pytest.raises(ToolError, match='章节已变化'):
-            Check().execute(runtime.context, first['next'])
+            Check.implementation().execute(runtime.context, first['next'])
     finally:
         runtime.close()
 
@@ -73,7 +73,7 @@ def test_chapter_directory_has_no_1000_file_total_limit(tmp_path):
     try:
         for index in range(1005):
             (workspace / f'chapter{index:04d}.md').write_text('# Heading\nTail', encoding='utf-8')
-        result = ListChapters().execute(runtime.context, {'path': '.'})
+        result = ListChapters.implementation().execute(runtime.context, {'path': '.'})
         assert result['chapter_count'] == 1005
         assert result['chapters'][-1]['number'] == 1004
         assert result['total_words'] == 1005 * len('# Heading\nTail')

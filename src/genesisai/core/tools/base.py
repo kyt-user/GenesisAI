@@ -6,7 +6,7 @@ import sys
 import json
 from functools import lru_cache
 import importlib.util
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +40,10 @@ def _json_type(value) -> str:
 
 def _schema_failure(error) -> SchemaValidationError:
     """从 Schema 规则生成安全诊断，禁止使用可能回显实参的 error.message。"""
+    if error.context:
+        def leaves(item):
+            return [child for branch in item.context for child in leaves(branch)] if item.context else [item]
+        error = max(leaves(error), key=lambda item: (len(item.absolute_path), item.validator != 'type'))
     schema = error.schema if isinstance(error.schema, dict) else {}
     details = {
         "path": error.json_path,
@@ -243,7 +247,7 @@ class ToolSpec:
 
 @dataclass(frozen=True)
 class ToolDescriptor:
-    """YAML 目录信息与代码 Spec 组合后的只读注册项。"""
+    """声明编译结果或外部提供方的只读注册项。"""
 
     name: str
     enabled: bool
@@ -254,8 +258,21 @@ class ToolDescriptor:
     source: str = "builtin"
     scope: str = "application"
     provider: str | None = None
+    declaration: object | None = None
+
+    @property
+    def definition_fingerprint(self):
+        """内置使用冻结源码版本，外部适配使用提供方和契约版本。"""
+        if self.declaration is not None:
+            return self.declaration.fingerprint
+        from genesisai.shared.security import digest
+        return digest({'name': self.name, 'source': self.source, 'scope': self.scope,
+                       'provider': self.provider, 'spec': asdict(self.spec)})
 
     def validate_arguments(self, args):
+        if self.declaration is not None:
+            self.declaration.bind(args)
+            return
         if self.spec.external_schema:
             from .external_schema import validator
             if not isinstance(args, dict):
@@ -302,6 +319,8 @@ class ToolContext:
     hosted_providers: bool = True
     call_id: str | None = None
     authorization: dict | None = None
+    resources: dict = field(default_factory=dict)
+    plan: object = None
 
 
 def object_schema(required: list[str], **properties) -> dict:

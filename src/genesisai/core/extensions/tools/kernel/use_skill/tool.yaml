@@ -1,4 +1,0 @@
-name: use_skill
-enabled: true
-category: kernel
-description: 按阶段持久加载已注册 Skill 及其依赖，返回完整正文；operation=unload 卸载

@@ -20,7 +20,7 @@ class ToolCatalog:
     @staticmethod
     def _disabled_reason(descriptor) -> str | None:
         if not descriptor.enabled:
-            return "已在 tool.yaml 中禁用"
+            return "已在应用工具配置中禁用"
         return descriptor.spec.unavailable_reason()
 
     def available(self, name: str) -> bool:

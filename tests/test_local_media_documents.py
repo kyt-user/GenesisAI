@@ -44,7 +44,7 @@ def test_actual_scan_ocr_paging_without_network(runtime, monkeypatch):
     import requests
     from PIL import Image, ImageDraw, ImageFont
     from reportlab.pdfgen.canvas import Canvas
-    from genesisai.core.extensions.tools.office.pdf_ocr.implementation import Implementation
+    from genesisai.core.extensions.tools.office.pdf_ocr.tool import TOOL
     workspace, _, _, runtime = runtime
     bitmap = Image.new('RGB', (1500, 300), 'white')
     font_path = 'C:/Windows/Fonts/arial.ttf'
@@ -56,10 +56,10 @@ def test_actual_scan_ocr_paging_without_network(runtime, monkeypatch):
     for _ in range(2): canvas.drawImage(str(image_path), 0, 0, width=750, height=150); canvas.showPage()
     canvas.save()
     monkeypatch.setattr(requests.sessions.Session, 'request', lambda *a, **k: pytest.fail('OCR must not access network'))
-    first = Implementation().execute(runtime.context, {'path': str(path), 'limit': 1})
+    first = TOOL.implementation().execute(runtime.context, {'path': str(path), 'limit': 1})
     assert 'ALPHA7319' in first['items'][0]['text'].replace(' ', '')
     assert first['next']['offset'] == 1 and not first['coverage']['end_reached']
-    second = Implementation().execute(runtime.context, first['next'])
+    second = TOOL.implementation().execute(runtime.context, first['next'])
     assert second['items'][0]['number'] == 2 and second['coverage']['end_reached']
     assert second['network_used'] is False
     from genesisai.core.jobs import tool_operation
