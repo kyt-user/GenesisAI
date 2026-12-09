@@ -1,0 +1,1205 @@
+{
+  "date": "2026-12-09",
+  "root": "E:\\PROJECT\\GenesisAI\\temp",
+  "files": 83088,
+  "bytes": 3361862179,
+  "entries": [
+    {
+      "path": "temp/build_efficiency_evidence.py",
+      "files": 1,
+      "bytes": 2381,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/check_efficiency_baseline.py",
+      "files": 1,
+      "bytes": 1500,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/combined-efficiency-01",
+      "files": 214,
+      "bytes": 23338417,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/context-efficiency-measure-01",
+      "files": 4,
+      "bytes": 787208,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/edge-efficiency-01",
+      "files": 113,
+      "bytes": 9222541,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/efficiency-baseline-check.json",
+      "files": 1,
+      "bytes": 401,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/efficiency-collected-current.txt",
+      "files": 1,
+      "bytes": 191737,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/efficiency-collected.txt",
+      "files": 1,
+      "bytes": 191651,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/efficiency-coverage.json",
+      "files": 1,
+      "bytes": 7368,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/efficiency-own.patch",
+      "files": 1,
+      "bytes": 8282,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/efficiency-progress.patch",
+      "files": 1,
+      "bytes": 498,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/efficiency-remaining-files.txt",
+      "files": 1,
+      "bytes": 0,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/efficiency-stage-files.txt",
+      "files": 1,
+      "bytes": 1539,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/efficiency_coverage.py",
+      "files": 1,
+      "bytes": 2752,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/final-context-01",
+      "files": 103,
+      "bytes": 19971165,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/final-context-01.log",
+      "files": 1,
+      "bytes": 102,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/final-context-01.xml",
+      "files": 1,
+      "bytes": 5266,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/final-efficiency-01",
+      "files": 274,
+      "bytes": 19264351,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/final-efficiency-01.log",
+      "files": 1,
+      "bytes": 1529,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/final-efficiency-01.xml",
+      "files": 1,
+      "bytes": 5849,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/final-efficiency-02",
+      "files": 1193,
+      "bytes": 47224047,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/final-efficiency-02.log",
+      "files": 1,
+      "bytes": 1627,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/final-efficiency-02.xml",
+      "files": 1,
+      "bytes": 19758,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/final-efficiency-03",
+      "files": 22,
+      "bytes": 907113,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/final-efficiency-03.xml",
+      "files": 1,
+      "bytes": 2389,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/final-efficiency-04",
+      "files": 14,
+      "bytes": 643684,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/final-efficiency-04.xml",
+      "files": 1,
+      "bytes": 530,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/finalize_efficiency_evidence.py",
+      "files": 1,
+      "bytes": 2228,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/finalize_prepush_review.py",
+      "files": 1,
+      "bytes": 5483,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/fishpet-validation-f44ac7ac19d94be19cf3881782118264",
+      "files": 12,
+      "bytes": 816,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/full-efficiency-01",
+      "files": 1959,
+      "bytes": 53228047,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/full-efficiency-02",
+      "files": 9089,
+      "bytes": 375082112,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/full-efficiency-02.xml",
+      "files": 1,
+      "bytes": 180935,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/full-efficiency-03",
+      "files": 9090,
+      "bytes": 375271078,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/full-efficiency-03.log",
+      "files": 1,
+      "bytes": 12544,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/full-efficiency-03.xml",
+      "files": 1,
+      "bytes": 180936,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/ga-final-1207-a",
+      "files": 3538,
+      "bytes": 178918590,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/ga-final-1207-b",
+      "files": 3608,
+      "bytes": 185151003,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/general-agent-final-verified.xml",
+      "files": 1,
+      "bytes": 94045,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/general-agent-final.xml",
+      "files": 1,
+      "bytes": 95745,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/general-data-final.xml",
+      "files": 1,
+      "bytes": 1221,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/general-data-product-final.xml",
+      "files": 1,
+      "bytes": 8741,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/general-routing-final-v2.xml",
+      "files": 1,
+      "bytes": 19005,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/general-routing-final.xml",
+      "files": 1,
+      "bytes": 7928,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/general-routing-permission-final.xml",
+      "files": 1,
+      "bytes": 14414,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/general-routing-plan.xml",
+      "files": 1,
+      "bytes": 6205,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/general-routing-regression.xml",
+      "files": 1,
+      "bytes": 14857,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/general-routing-source-final.xml",
+      "files": 1,
+      "bytes": 18046,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/general-runtime-final.xml",
+      "files": 1,
+      "bytes": 11856,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/gf-1712-a",
+      "files": 285,
+      "bytes": 12621360,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/gf-1720-b",
+      "files": 56,
+      "bytes": 1689228,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/gf-1728-c",
+      "files": 311,
+      "bytes": 13253491,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/git-submit-1207-manifest.json",
+      "files": 1,
+      "bytes": 9701,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/git-submit-1207-message.txt",
+      "files": 1,
+      "bytes": 628,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/gm-ceeca9ec",
+      "files": 19909,
+      "bytes": 498442675,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/gm-ceeca9ec.xml",
+      "files": 1,
+      "bytes": 270512,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/gr-4468e741",
+      "files": 55,
+      "bytes": 1812888,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/gr-4468e741.xml",
+      "files": 1,
+      "bytes": 929,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/gr-final-a",
+      "files": 556,
+      "bytes": 27832064,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/gr1-1207",
+      "files": 193,
+      "bytes": 3635626,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/gr2-1207",
+      "files": 193,
+      "bytes": 3635639,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/gr3-1207",
+      "files": 15,
+      "bytes": 1067475,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/gr4-1207",
+      "files": 47,
+      "bytes": 3606248,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/gr5-1207",
+      "files": 225,
+      "bytes": 6172771,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/grp1-1207",
+      "files": 336,
+      "bytes": 8853585,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/grp2-1207",
+      "files": 336,
+      "bytes": 8785530,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/grs1-1207",
+      "files": 425,
+      "bytes": 10922197,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/history-recall-final-fix.xml",
+      "files": 1,
+      "bytes": 22368,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/history-recall-final.xml",
+      "files": 1,
+      "bytes": 68204,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/history-recall-neighbor-final.xml",
+      "files": 1,
+      "bytes": 3161,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/history-recall-route.xml",
+      "files": 1,
+      "bytes": 9811,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/hr-final-1207-a",
+      "files": 2991,
+      "bytes": 159114618,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/hr-final-fix-1207-a",
+      "files": 617,
+      "bytes": 44475828,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/hr-integrated-1207-a",
+      "files": 2150,
+      "bytes": 119321260,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/hr-route-1207-a",
+      "files": 222,
+      "bytes": 6407264,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/hr-route-review-1207-a",
+      "files": 6,
+      "bytes": 1032192,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/image-context-8427f44c",
+      "files": 289,
+      "bytes": 33291245,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/linux-adaptation-20261206",
+      "files": 3968,
+      "bytes": 478169595,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/live-context-recovery-82de62fdb7fc",
+      "files": 13,
+      "bytes": 5471719,
+      "category": "真实运行与会话证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/live-context-recovery-b04a87124676",
+      "files": 13,
+      "bytes": 4916006,
+      "category": "真实运行与会话证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/live-context-recovery-ebee507c4a86",
+      "files": 13,
+      "bytes": 7410348,
+      "category": "真实运行与会话证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/live-recall-230dfb18",
+      "files": 10,
+      "bytes": 3047578,
+      "category": "真实运行与会话证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/live-recall-649a71f9",
+      "files": 9,
+      "bytes": 726999,
+      "category": "真实运行与会话证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/live-recall-9a43de17",
+      "files": 12,
+      "bytes": 2644265,
+      "category": "真实运行与会话证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/live-recall-ace91d5c",
+      "files": 9,
+      "bytes": 1477587,
+      "category": "真实运行与会话证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/live-recall-c03c718a",
+      "files": 9,
+      "bytes": 1189022,
+      "category": "真实运行与会话证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/live_efficiency_78038d09",
+      "files": 39,
+      "bytes": 2882311,
+      "category": "真实运行与会话证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/live_efficiency_990f133a",
+      "files": 16,
+      "bytes": 3129655,
+      "category": "真实运行与会话证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/live_efficiency_ac44fed6",
+      "files": 31,
+      "bytes": 2166754,
+      "category": "真实运行与会话证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/live_efficiency_c8efc286",
+      "files": 9,
+      "bytes": 324139,
+      "category": "真实运行与会话证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/memory-neighbor-6643945727b845d1a2d6ac7db50fb342",
+      "files": 135,
+      "bytes": 12010012,
+      "category": "真实运行与会话证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/memory-recall-2a203e67b1474d54a4849cc30459a31f",
+      "files": 49,
+      "bytes": 12895412,
+      "category": "真实运行与会话证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/memory-recall-32c45e327aff4c1aa781aaa4a8fb961f",
+      "files": 54,
+      "bytes": 13297516,
+      "category": "真实运行与会话证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/memory-recall-7d21f0a0604941baa7b189083412a1d7",
+      "files": 59,
+      "bytes": 13701582,
+      "category": "真实运行与会话证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/memory-recall-d7b80c0e04cb4cc2ba296c325ca8a5df",
+      "files": 306,
+      "bytes": 36029200,
+      "category": "真实运行与会话证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/memory-recall-eb230871e886449793ed4fe7de8f8685",
+      "files": 319,
+      "bytes": 36864792,
+      "category": "真实运行与会话证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/memory-resume-c64f971c4fcb483a925cc3ecacb0b35b",
+      "files": 105,
+      "bytes": 4647919,
+      "category": "真实运行与会话证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/merge-main-20261208-afca21faee4c47f8863febbd2e6d1a22",
+      "files": 659,
+      "bytes": 27661320,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/optimization-baseline-20261208",
+      "files": 9,
+      "bytes": 142544,
+      "category": "原有改动备份基线",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/prepare_efficiency_commit.py",
+      "files": 1,
+      "bytes": 1519,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/prepush-adjacent-validation-20261204.xml",
+      "files": 1,
+      "bytes": 21402,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/prepush-commit-message.txt",
+      "files": 1,
+      "bytes": 577,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/prepush-content-audit.json",
+      "files": 1,
+      "bytes": 2530,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/prepush-final-validation-20261204.xml",
+      "files": 1,
+      "bytes": 112877,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/prepush-task-selection-validation-20261204.xml",
+      "files": 1,
+      "bytes": 16906,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/prepush_audit.py",
+      "files": 1,
+      "bytes": 2560,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/price-closeout-baseline-e1da01fdb048434aba054d21ae786c34",
+      "files": 201,
+      "bytes": 9344918,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/price-closeout-final-12d635e827d24716bfcb422c2874962f",
+      "files": 239,
+      "bytes": 11053409,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/price-closeout-fixed-72fc1e10370d49318a8f86a52e6c8a76",
+      "files": 522,
+      "bytes": 19241437,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/price-closeout-p12-diagnose-bd6478be18454845a09abaf3714afef6",
+      "files": 450,
+      "bytes": 11711513,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/price-closeout-red-2300f4c370ba42d78a16c5575231085c",
+      "files": 32,
+      "bytes": 1262587,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/probe-green-01",
+      "files": 35,
+      "bytes": 910869,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/probe-green-02",
+      "files": 72,
+      "bytes": 2102488,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/probe-red-01",
+      "files": 26,
+      "bytes": 841532,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/probe-red-02",
+      "files": 26,
+      "bytes": 841565,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/probe-red-03",
+      "files": 35,
+      "bytes": 891961,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/publish_validation_summary.py",
+      "files": 1,
+      "bytes": 3095,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/python-prefix-e33a020e",
+      "files": 1678,
+      "bytes": 26765580,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/qa-accept-252e7471",
+      "files": 436,
+      "bytes": 16589573,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/qa-context-fix-3df9bc86",
+      "files": 34,
+      "bytes": 1782264,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/qa-data-final-99f194bd",
+      "files": 29,
+      "bytes": 979631,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/qa-data-final-9d70a1b2",
+      "files": 29,
+      "bytes": 980764,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/qa-edges-48d2f1aa",
+      "files": 42,
+      "bytes": 2884889,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/qa-general-04043ace",
+      "files": 124,
+      "bytes": 4001567,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/qa-last-fix-3565a665",
+      "files": 16,
+      "bytes": 1579644,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/qa-last-green-571a77ab",
+      "files": 323,
+      "bytes": 26166138,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/qa-last-red-b155fcd2",
+      "files": 16,
+      "bytes": 1580891,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/qa-product-8fbea377",
+      "files": 412,
+      "bytes": 12772537,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/qa-read-files-path-repro-155716.json",
+      "files": 1,
+      "bytes": 1069,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/qa-short-155543-5586",
+      "files": 13,
+      "bytes": 545051,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/qa-snapshot-1a8c80d8",
+      "files": 7,
+      "bytes": 378658,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/qa-snapshot-9a76af7e",
+      "files": 7,
+      "bytes": 305745,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/recall-fixture-f320d6b1",
+      "files": 204,
+      "bytes": 8046862,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/recall-runtime-7d224e71",
+      "files": 430,
+      "bytes": 18518144,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/recall-sdk-stack-59be47c2",
+      "files": 7,
+      "bytes": 281974,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/recall-self-405c47bf",
+      "files": 3,
+      "bytes": 637233,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/recall-self-4a07283d",
+      "files": 3,
+      "bytes": 615630,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/recall-self-ac000247",
+      "files": 3,
+      "bytes": 615630,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/recall-snapshot-72c987d0",
+      "files": 131,
+      "bytes": 6796918,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/regress-budget-01",
+      "files": 331,
+      "bytes": 10243209,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/regress-budget-02",
+      "files": 61,
+      "bytes": 2269216,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/regress-budget-03",
+      "files": 61,
+      "bytes": 2269671,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/regress-phase1-01",
+      "files": 267,
+      "bytes": 6701905,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/regress-phase3-01",
+      "files": 329,
+      "bytes": 8009447,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/regress-phase4-01",
+      "files": 88,
+      "bytes": 15792441,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/regress-phase4-02",
+      "files": 91,
+      "bytes": 19494035,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/rem2",
+      "files": 193,
+      "bytes": 6148473,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/remaining-efficiency-01",
+      "files": 10943,
+      "bytes": 128001370,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/remaining-efficiency-01.log",
+      "files": 1,
+      "bytes": 3191,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/remaining-efficiency-01.xml",
+      "files": 1,
+      "bytes": 106625,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/remaining-efficiency-02.log",
+      "files": 1,
+      "bytes": 102,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/remaining-efficiency-02.xml",
+      "files": 1,
+      "bytes": 2328,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/review-context-post-20261206-16b732b8",
+      "files": 489,
+      "bytes": 31184157,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/review-context-pre-20261206-04b91ad3",
+      "files": 39,
+      "bytes": 5016844,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/review-context-preextra-20261206-7a021d7e",
+      "files": 20,
+      "bytes": 851895,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/review-input-20261206-9c127f4e",
+      "files": 45,
+      "bytes": 1146279,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/review-toolctx-post-20261206-c60878f1",
+      "files": 31,
+      "bytes": 831767,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/review-toolctx-pre-20261206-fd81b1a5",
+      "files": 31,
+      "bytes": 831674,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/stage-closeout-d6408791fe9b47499b1de4265458efd2",
+      "files": 2,
+      "bytes": 1775,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/steering-final-validation-20261204.xml",
+      "files": 1,
+      "bytes": 84780,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/tool-protocol-prepush-validation.json",
+      "files": 1,
+      "bytes": 22574,
+      "category": "报告、脚本与提交证据",
+      "action": "保留；本轮不删除或移动"
+    },
+    {
+      "path": "temp/tu-followup-20261209-a",
+      "files": 128,
+      "bytes": 4363991,
+      "category": "隔离测试工作区与资源副本",
+      "action": "保留；本轮不删除或移动"
+    }
+  ],
+  "skipped": [
+    {
+      "path": "temp/full-efficiency-02/test_overwrite_respects_redire0/workspace/output/redirected",
+      "reason": "保留链接，不跟随统计"
+    },
+    {
+      "path": "temp/full-efficiency-02/test_bundle_rejects_linked_anc0/linked",
+      "reason": "保留链接，不跟随统计"
+    },
+    {
+      "path": "temp/full-efficiency-03/test_overwrite_respects_redire0/workspace/output/redirected",
+      "reason": "保留链接，不跟随统计"
+    },
+    {
+      "path": "temp/full-efficiency-03/test_bundle_rejects_linked_anc0/linked",
+      "reason": "保留链接，不跟随统计"
+    },
+    {
+      "path": "temp/gm-ceeca9ec/test_overwrite_respects_redire0/workspace/output/redirected",
+      "reason": "保留链接，不跟随统计"
+    },
+    {
+      "path": "temp/gm-ceeca9ec/test_bundle_rejects_linked_anc0/linked",
+      "reason": "保留链接，不跟随统计"
+    },
+    {
+      "path": "temp/linux-adaptation-20261206/mounted-pytest-final/test_transport_error_reports_ecurrent",
+      "reason": "保留链接，不跟随统计"
+    },
+    {
+      "path": "temp/linux-adaptation-20261206/mounted-pytest-final/test_real_pty_resize_input_andcurrent",
+      "reason": "保留链接，不跟随统计"
+    },
+    {
+      "path": "temp/linux-adaptation-20261206/mounted-pytest-final/test_real_pty_echo_redacts_envcurrent",
+      "reason": "保留链接，不跟随统计"
+    },
+    {
+      "path": "temp/linux-adaptation-20261206/mounted-pytest-final/test_pipe_prompts_duplicates_ecurrent",
+      "reason": "保留链接，不跟随统计"
+    },
+    {
+      "path": "temp/linux-adaptation-20261206/mounted-pytest-final/test_lost_reply_after_commit_icurrent",
+      "reason": "保留链接，不跟随统计"
+    },
+    {
+      "path": "temp/linux-adaptation-20261206/mounted-pytest-final/test_json_escaping_does_not_recurrent",
+      "reason": "保留链接，不跟随统计"
+    },
+    {
+      "path": "temp/linux-adaptation-20261206/mounted-pytest-final/test_cancel_windows_before_comcurrent",
+      "reason": "保留链接，不跟随统计"
+    },
+    {
+      "path": "temp/linux-adaptation-20261206/mounted-pytest-final/test_cancel_before_slow_conneccurrent",
+      "reason": "保留链接，不跟随统计"
+    },
+    {
+      "path": "temp/linux-adaptation-20261206/mounted-pytest-final/test_blocked_pipe_write_is_ackcurrent",
+      "reason": "保留链接，不跟随统计"
+    }
+  ],
+  "policy": "统计时测试仍在运行，原路径保留；不跟随重解析链接；需要清理时按条目确认"
+}
