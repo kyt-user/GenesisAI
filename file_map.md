@@ -1,6 +1,6 @@
 # GenesisAI 源码地图与阅读指南
 
-本文件按 2026-11-09 的源码核对。五层依赖为 `shared ← model ← agent ← core ← app`，由 [pyproject.toml](pyproject.toml) 中的 import-linter 契约检查。现行用法见[用户指南](docs/用户指南.md)，历史重构过程见[五层架构重构规格](docs/GenesisAI五层架构重构规格.md)。
+本文件按 2026-12-09 的源码核对。五层依赖为 `shared ← model ← agent ← core ← app`，由 [pyproject.toml](pyproject.toml) 中的 import-linter 契约检查。现行用法见[用户指南](docs/用户指南.md)与[运行服务](docs/运行服务与多入口.md)，历史重构过程见[五层架构重构规格](docs/GenesisAI五层架构重构规格.md)。
 
 ## 一、目录地图
 
@@ -12,7 +12,7 @@ src/genesisai/
 ├── shared/                        # L1 数据契约、路径安全、预算与进程控制
 │   ├── messages.py  session.py
 │   ├── security.py  changes.py
-│   └── context_config.py  request_timeouts.py  run_control.py
+│   └── context_config.py  request_budget.py  request_timeouts.py  run_control.py
 ├── model/                         # L2 模型协议、配置与凭据
 │   ├── base.py  config.py  settings.py  credentials.py
 │   ├── capabilities.py            # 按实际端点与模型 ID 匹配图片能力
@@ -27,9 +27,11 @@ src/genesisai/
 ├── core/                          # L4 领域实现与服务组合
 │   ├── tools/                     # 注册、选择、审批、执行与账本
 │   │   ├── registry.py  catalog.py  selection.py  loader.py
+│   │   ├── declaration.py  contracts.py  task_constraints.py
 │   │   ├── authorization.py  permissions.py  ledger.py
 │   │   └── executor.py  worker.py  tool_runtime.py
 │   ├── jobs/                      # 独立作业、输入回执、结果和写入协调
+│   ├── browser/                   # 授权桥接、Native Messaging、截图与页面证据
 │   ├── persistence/               # SQLite 会话、资源、身份与文件持久化
 │   ├── memory/                    # 任务账本、版本知识、索引与后台维护
 │   ├── prompt/                    # 上下文预算、压缩、路由、来源与模板
@@ -39,7 +41,7 @@ src/genesisai/
 │   ├── development/               # 开发验证策略
 │   ├── research.py  price_calculations.py
 │   └── extensions/
-│       ├── tools/kernel/          # 23 个 YAML 声明工具
+│       ├── tools/kernel/          # 26 个 @tool 声明工具（含 3 个浏览器工具）
 │       ├── tools/office/          # 11 个文档工具（含 OCR）
 │       ├── tools/media/           # 4 个本地音视频工具
 │       ├── tools/novel/           # 4 个章节/事实工具
@@ -51,8 +53,11 @@ src/genesisai/
 │       ├── mcp/                   # stdio / Streamable HTTP 工具与资源
 │       ├── lsp/                   # 异步定义、引用、拉取诊断与结果分页
 │       └── workflows/             # 项目斜杠工作流
-└── app/                           # L5 CLI 组合根、交互和评估入口
+└── app/                           # L5 CLI、运行服务、网页与评估入口
     ├── cli.py  command_input.py  run_queue.py
+    ├── service.py  server.py  client.py  runtime_factory.py
+    ├── scheduler.py  schedule_time.py  schedule_cli.py  browser_runtime.py
+    ├── assets/web/  assets/browser_extension/
     ├── terminal_view.py  session_picker.py  onboarding.py
     ├── *_commands.py  attachments.py
     ├── desktop_pet.py  pet_window.py  pet_policy.py
@@ -63,7 +68,7 @@ src/genesisai/
 
 ## 二、运行流程
 
-1. [app/cli.py](src/genesisai/app/cli.py) 选择工作区、恢复或创建 Session、配置模型与权限，并组装 ToolRuntime 和 Runner。
+1. [app/cli.py](src/genesisai/app/cli.py) 选择工作区、恢复或创建 Session、配置模型与权限；独立 CLI 和[运行服务](src/genesisai/app/service.py)共用 [runtime_factory.py](src/genesisai/app/runtime_factory.py) 组装 ToolRuntime 和 Runner。连接模式的 CLI 与网页通过同一宿主提交操作。
 2. [agent/loop.py](src/genesisai/agent/loop.py) 经 [ports.py](src/genesisai/agent/ports.py) 调用宿主服务，推进任务、工具调用、验收和恢复。
 3. [context_budgeter.py](src/genesisai/core/prompt/context_budgeter.py) 组装政策、任务、规则、Skill、项目目录和历史，记录来源清单并按模型预算投影。
 4. [selection.py](src/genesisai/core/tools/selection.py) 按任务、Skill、已发现工具及预算选择本轮定义；模型用 `discover_tools` 查找更多能力。Catalog 管理可用性，不负责全量下发。
@@ -74,13 +79,14 @@ src/genesisai/
 
 ## 三、工具清单与计数口径
 
-当前有 **42 个通过 @tool 单一 Python 声明的工具**，此外运行时还注册 **10 个内置能力管理接口**。这两个数字不包含按配置注册的 LSP、外挂工具及 MCP 发现结果。依赖缺失、禁用配置、权限和任务约束会影响实际可用性；以 `/tools`、`/capabilities` 和 `discover_tools` 为准。
+当前有 **45 个通过 @tool 单一 Python 声明的工具**，此外运行时还注册 **10 个内置能力管理接口**。这两个数字不包含按配置注册的 LSP、外挂工具及 MCP 发现结果。依赖缺失、禁用配置、权限和任务约束会影响实际可用性；以 `/tools`、`/capabilities` 和 `discover_tools` 为准。
 
 | 分组                  | 工具                                                                                                                            |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | 文件与工程（5）       | `read_files`、`list_files`、`search_codebase`、`editor`、`inspect_project`                                            |
 | 命令与作业（4）       | `run_commands`、`read_job`、`stop_job`、`write_job_input`                                                               |
 | 网络与价格证据（4）   | `fetch_web_content`、`fetch_private_resource`、`render_web_page`、`calculate_price`                                     |
+| 授权浏览器（3）       | `browser_tabs`、`browser_observe`、`browser_action` |
 | 记忆与计划（5）       | `memory_search`、`memory_read`、`memory_write`、`memory_maintenance`、`plan`                                          |
 | 交互、发现与图片（5） | `ask_user`、`attempt_completion`、`discover_tools`、`use_skill`、`read_image`                                         |
 | Office（11）          | `docx_read/create/edit`、`xlsx_read/create/edit`、`pptx_read/create`、`pdf_read/create/ocr`（斜杠表示同前缀的多个工具） |
@@ -106,7 +112,10 @@ LSP 配置有效时注册 `lsp_query`、`read_lsp_result`、`cancel_lsp_query`�
 | 上下文与规则 | [prompt/context_budgeter.py](src/genesisai/core/prompt/context_budgeter.py)、[extensions/rules/](src/genesisai/core/extensions/rules/)                                                 | 完整原文、预算、来源及目录作用域                           |
 | 持久化与记忆 | [persistence/session.py](src/genesisai/core/persistence/session.py)、[memory/service.py](src/genesisai/core/memory/service.py)                                                         | SQLite 事务、来源失效、检索和分页                          |
 | 外挂生命周期 | [capabilities/service.py](src/genesisai/core/capabilities/service.py)、[capabilities/test_suite.py](src/genesisai/core/capabilities/test_suite.py)                                     | 草稿、冻结、真实测试、用户验收                             |
-| 实际工具     | [kernel/editor/](src/genesisai/core/extensions/tools/kernel/editor/)、[kernel/run_commands/](src/genesisai/core/extensions/tools/kernel/run_commands/)                                 | YAML、Spec、实现及标准观察                                 |
+| 实际工具     | [kernel/editor/](src/genesisai/core/extensions/tools/kernel/editor/)、[kernel/run_commands/](src/genesisai/core/extensions/tools/kernel/run_commands/)                                 | `@tool`、输入输出类型、实现及标准观察                      |
+| 共享预算     | [shared/request_budget.py](src/genesisai/shared/request_budget.py)、[agent/request_budget.py](src/genesisai/agent/request_budget.py) | 父子范围、持久预留、未知用量和终态封口 |
+| 多入口与计划 | [app/service.py](src/genesisai/app/service.py)、[app/scheduler.py](src/genesisai/app/scheduler.py)、[app/assets/web/](src/genesisai/app/assets/web/) | 会话串行操作、事件回放与宿主存活期调度 |
+| 浏览器桥接   | [core/browser/](src/genesisai/core/browser/)、[扩展说明](src/genesisai/app/assets/browser_extension/README.md) | 标签页授权、操作回执、截图和页面证据；真实验收边界见说明 |
 | 验证         | [tests/](tests/)、[app/evals/](src/genesisai/app/evals/)                                                                                                                               | 单元/集成回归、离线仿真和显式真实模型验收                  |
 
 ## 五、修改文档时的核对点
