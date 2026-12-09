@@ -29,7 +29,7 @@ Session 的 rounds=10 包含最后一次未发送的请求准备；实际请求�
 - 09:50:26 inspect：检查 `details` 弹窗及 2 层祖先样式。弹窗当时 `display:none`、visible=false、bounds 宽高均为 0；样式中的固定 width=620px、height=640px、overflow=hidden 可作为源码定位线索，**不能视为已打开弹窗并复现按钮不可达**。
 - 09:50:37 viewport：返回视口 320×480，操作已执行且再次观察；没有随后打开弹窗或截图的证据。
 
-三个浏览器结果均 `images=[]`、`visual_check=not_requested`。全部 9 条真实 provider_request 中，`image_url` 图片片段计数为 **0**；没有 screenshot 操作。此轮没有证明“模型收到截图”或“完成视觉判断”，不能用 DOM/样式观察代替图像验收。
+三个浏览器结果均 `images=[]`、`visual_check=not_requested`。全部 9 条真实 provider_request 中，`image_url` 图片片段计数为 **0**；没有 screenshot 操作。此轮没有证明“模型收到截图”或“完成视觉判断”，不能用 DOM/样式观察代替图像验收。 三次回执的 `code_evidence` 也均为 `recorded_changed_files={}`、`loaded_host_changed_modules=[]`、`page_loaded_revision=unverified`，没有页面已加载新源码版本的证据。
 
 授权期间曾误选一个非测试页面，随后关闭并撤销；该页没有模型页面观察或操作。公开审计不保存其标题、URL 或授权令牌。模型接续前主线程核对的两个有效授权均为本地测试页；09:50:37 任务结束时，两项本地授权分别以“任务已结束”正常撤销，service journal 可核对。
 

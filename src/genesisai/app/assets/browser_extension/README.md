@@ -90,4 +90,6 @@ Broker 的 `start(*, recover_stale=False)` 默认为拒绝覆盖端点。只有�
 
 `node --test tests/browser-extension.test.mjs`：15 项通过，含动作/来源/页面版本、未知回执、回执去重、固定 ID、语义容器和祖先样式。Python 浏览器桥接及默认注册专项：31 项通过；真实本机 TCP、OS stdio、工具工作进程与来源存储均执行，浏览器端是离线替身。应用服务生命周期另有 14 项通过；截图与既有图片管线组合由主线程验证。
 
-尚待用户完成扩展安装和准确标签页授权后，运行真实 Chrome/Edge 登录态搜索流程，以及 `tests/manual/run_browser_ui_acceptance.py` 的真实模型窄屏修复流程。此脚本默认仅准备，必须指定新的 `--attempt <id>`，工作区为 `--root/attempts/<id>/workspace`，安装绑定继续使用 `--root/state`。准备阶段在 `/sign-in` 点击按钮建立一次随机登录态，停止准备服务后使用同一 root、attempt 和端口加 `--run` 首次提交；已有请求必须用 `--resume` 显式恢复或重连，审批和问答仍由用户处理，不会重复首发或自动登录。实际浏览器版本、调试附加、截图尺寸、交互结果、前后代码/图片证据和人工介入都应记录；这些验收当前未通过，也未被模拟结果替代。
+扩展已完成一次实际加载与授权；完整登录保持和 UI 修复仍待验收。`tests/manual/run_browser_ui_acceptance.py` 默认仅准备，必须指定新 `--attempt <id>`，工作区为 `--root/attempts/<id>/workspace`，安装绑定继续使用 `--root/state`。新尝试可使用 `--run --wait-for-login --token-budget 450000 --stop-file`：先启动页面，用户在后续授权的同一浏览器中访问 `/sign-in` 登录并打开测试页，`/account` 实际收到正确 Cookie 后才首次提交；随后在 popup 绑定当前运行与标签页并回答正式问答。已有请求使用 `--resume`，沿用 `run-budget.json` 原预算，审批和问答仍需用户处理。当前 attempt 出现 `stop.request` 时优雅退出并留存最终报告。实际浏览器版本、前后代码/图片证据、交互结果及人工介入应分别记录，不能用模拟结果替代真实验收。
+
+2026-12-09 首轮实测：用户在 Edge 手动加载并授权测试页。真实模型成功列授权页、观察页面、检查祖先样式及切换 320×480 视口；预算停止前没有截图或源码修改。登录态在模型开始前已丢失，原因尚未证实，因此不宣称登录保持通过。原始批次、用量和人工介入记录保留，完整修复闭环继续验收。

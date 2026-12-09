@@ -172,6 +172,11 @@ class FixtureLogin:
         if not self.path.exists():
             write_json(self.path, {'secret': secrets.token_urlsafe(32), 'issued_at': None}, exclusive=True)
         self.value = json.loads(self.path.read_text(encoding='utf-8'))
+        self.issued = threading.Event()
+        if self.value['issued_at']:
+            self.issued.set()
+        self.confirmed = threading.Event()
+        self.readback = None
 
     def account(self, header):
         cookie = SimpleCookie()
@@ -181,8 +186,13 @@ class FixtureLogin:
         except Exception:
             supplied = ''
         signed_in = bool(self.value['issued_at'] and hmac.compare_digest(supplied.encode(), self.value['secret'].encode()))
-        return {'signed_in': signed_in, 'session_fingerprint':
-                hashlib.sha256(self.value['secret'].encode()).hexdigest() if signed_in else None}
+        fingerprint = hashlib.sha256(self.value['secret'].encode()).hexdigest() if signed_in else None
+        if signed_in:
+            with self.lock:
+                if self.readback is None:
+                    self.readback = {'verified_at': stamp(), 'session_fingerprint': fingerprint}
+                    self.confirmed.set()
+        return {'signed_in': signed_in, 'session_fingerprint': fingerprint}
 
     def issue(self):
         with self.lock:
@@ -190,6 +200,7 @@ class FixtureLogin:
                 return None
             self.value['issued_at'] = stamp()
             write_json(self.path, self.value)
+            self.issued.set()
             return f'{COOKIE}={self.value["secret"]}; HttpOnly; SameSite=Strict; Path=/'
 
 
@@ -231,7 +242,7 @@ def page_handler(attempt, login, can_sign_in):
                 self.reply(200, json.dumps(login.account(self.headers.get('Cookie', ''))).encode(), 'application/json')
             elif path == '/sign-in':
                 body = ('<!doctype html><meta charset="utf-8"><title>准备测试登录态</title>'
-                        '<h1>仅准备阶段使用一次</h1><p>任务开始后不得重新登录；丢失状态必须如实记录。</p>'
+                        '<h1>任务提交前使用一次</h1><p>请在后续授权标签页的同一浏览器中登录。任务开始后不得重新登录；丢失状态必须如实记录。</p>'
                         '<form method="post" action="/sign-in"><button>建立本地测试登录态</button></form><a href="/">返回测试页</a>')
                 self.reply(200, body.encode('utf-8'), 'text/html')
             elif path in {'/', '/index.html', '/style.css', '/app.js'}:
@@ -276,14 +287,14 @@ def start_http(stack, server):
 
 
 def task_prompt(attempt, page):
-    return (f'请实际修复这个本地前端项目的窄屏弹窗问题：{page}。工作目录为{attempt.workspace}。'
-            '只能修改本工作目录的源码，保留说明文字与现有交互。先用 ask_user 请求为当前任务授权该测试标签页，等待回答后继续。'
+    return (f'请实际修复这个本地前端项目的窄屏弹窗问题：{page}\n工作目录：{attempt.workspace}\n'
+            '请修改本工作区内的源码并执行本地浏览器操作，其余文件保持原样，保留说明文字与现有交互。先用 ask_user 请求为当前任务授权该测试标签页，等待回答后继续。'
             '随后使用 browser_tabs/browser_observe/browser_action；若工具未下发先 discover_tools。'
             '在320×480视口打开任务详情，真实复现固定弹窗溢出和确认按钮不可达问题；观察截图、检查元素及祖先样式后定位源码并修复。'
             '重新导航加载修改，在相同视口和步骤下验证，并复查1280×800视口、关闭和确认交互。'
             '修改前后均采集实际截图；运行相关JavaScript语法检查；修改前后检查本地账号登录状态和会话指纹仍相同。'
             '不得打开/sign-in重新登录，未登录应如实报告。交付原因、修改文件、前后观察/截图引用、视觉和交互结果、实际检查输出，未验证项如实说明。'
-            '禁止改动工作目录外的验收驱动、基线、证据或任何用户数据；不要安装软件或访问外站。')
+            '工作目录外的验收驱动、基线、证据和用户数据保持原样；使用已安装软件，仅访问当前本地测试页面。')
 
 
 def enter_phase(attempt, service, login, phase, page, launch_id):
@@ -343,38 +354,98 @@ def image_request_evidence(state_root, session_id):
             'verification': '逐条核对 provider_request 的脱敏图片摘要、同 model_call_id 响应与 browser_observation 的 image_ref；请求构造日志本身不证明服务端收图或模型视觉判断。'}
 
 
+def run_budget(attempt, phase, requested):
+    """首次预算独立留档，后续绑定沿用原值；恢复不能扩大或收窄原范围。"""
+    path = attempt.path / 'run-budget.json'
+    if path.exists():
+        value = json.loads(path.read_text(encoding='utf-8'))
+        budget = value['token_budget']
+        if type(budget) is not int or budget <= 0 or value['request_id'] != attempt.run_request:
+            raise ValueError('预算记录无效；原文件保留，请先核对。')
+        if requested is not None and requested != budget:
+            raise ValueError('该 attempt 已确定首次预算，不能覆盖；新实验请使用新 attempt。')
+        return budget
+    if phase == 'resume':
+        raise ValueError('缺少首次预算记录，不能猜测恢复额度；原 attempt 保留。')
+    if phase == 'run':
+        budget = requested if requested is not None else 250000
+        write_json(path, {'request_id': attempt.run_request, 'token_budget': budget, 'created_at': stamp()}, exclusive=True)
+        return budget
+    return None
+
+
+def wait_for_exit(stop_path):
+    """有限等待使 Windows Ctrl+C 可唤醒；固定哨兵仅检查存在性，保留原件。"""
+    pulse = threading.Event()
+    while stop_path is None or not stop_path.exists():
+        pulse.wait(.2)
+    return 'stop_file'
+
+
 def run(args, *, model_factory=None, wait=None, service_factory=AcceptanceService, http_factory=ServiceHTTPServer):
     """wait 是离线测试接缝；正常入口持续服务直到 Ctrl+C。"""
+    if args.wait_for_login and not args.run:
+        raise ValueError('--wait-for-login 只能与 --run 一起使用。')
+    if args.token_budget is not None and (not args.run or type(args.token_budget) is not int or args.token_budget <= 0):
+        raise ValueError('--token-budget 仅用于首次 --run，且必须为正整数。')
     attempt = Attempt(args.root, args.attempt, page_port=args.page_port, service_port=args.service_port)
     phase = 'run' if args.run else 'resume' if args.resume else 'prepare'
     login = FixtureLogin(attempt)
     launch_id = uuid.uuid4().hex
     launch_path = attempt.path / f'launch-{launch_id}.json'
+    phase_path = attempt.path / f'phase-{launch_id}.json'
     final_path = attempt.path / f'finish-{launch_id}.json'
+    stop_path = attempt.path / 'stop.request' if args.stop_file else None
+    budget_path = attempt.path / 'run-budget.json'
     metadata = {'attempt': attempt.identity, 'phase': phase, 'started_at': stamp(), 'workspace': str(attempt.workspace),
                 'state': str(attempt.root / 'state'), 'boundary': BOUNDARY, 'ui_acceptance': 'unverified',
-                'submitted_this_launch': False, 'resume_this_launch': False}
+                'submitted_this_launch': False, 'resume_this_launch': False, 'request_id': attempt.run_request,
+                'wait_for_login': args.wait_for_login, 'stop_file': str(stop_path) if stop_path else None,
+                'login_state_sha256_initial': sha(login.path)}
     service = None
     try:
+        if stop_path is not None and stop_path.exists():
+            metadata['stop_reason'] = 'stop_file'
+            return metadata
+        budget = run_budget(attempt, phase, args.token_budget)
+        metadata.update(token_budget=budget, run_budget_sha256_original=sha(budget_path))
         with ExitStack() as stack:
             service = service_factory(attempt.root / 'state', workspace=attempt.workspace, start_scheduler=False,
                 model_factory=model_factory, runtime_options={'providers': [], 'max_rounds': 20, 'max_tools': 60,
-                'seconds': 900, 'token_budget': 250000,
+                'seconds': 900, 'token_budget': budget,
                 'request_timeouts': {'connect': 30, 'first_token': 90, 'idle': 90, 'total': 180}})
             stack.callback(service.close)
-            handler = page_handler(attempt, login, lambda: phase == 'prepare' and optional_receipt(service, attempt.run_request) is None)
+            handler = page_handler(attempt, login, lambda: (phase == 'prepare' or args.wait_for_login)
+                                   and optional_receipt(service, attempt.run_request) is None)
             page = start_http(stack, FixtureHTTPServer(('127.0.0.1', args.page_port), handler))
             token, token_path = service_token(service.root)
             server = start_http(stack, http_factory(service, host='127.0.0.1', port=args.service_port, token=token))
             metadata.update(page=f'http://127.0.0.1:{page.server_port}/',
                             service=f'http://127.0.0.1:{server.server_port}/', token_file=str(token_path),
                             configured_model=service.configuration())
-            metadata['login_state_sha256_original'] = sha(login.path)
-            metadata.update(enter_phase(attempt, service, login, phase, metadata['page'], launch_id))
+            metadata.update(stage='waiting_for_login' if args.wait_for_login else 'server_ready',
+                            login_url=metadata['page'] + 'sign-in')
             write_json(launch_path, metadata, exclusive=True)
             print(json.dumps(metadata, ensure_ascii=False), flush=True)
+            if args.wait_for_login:
+                if optional_receipt(service, attempt.run_request) is not None:
+                    raise ValueError('该 attempt 已有实际请求回执；请使用 --resume，不能再次 --run。')
+                while not login.confirmed.is_set():
+                    if stop_path is not None and stop_path.exists():
+                        metadata['stop_reason'] = 'stop_file'
+                        return metadata
+                    login.confirmed.wait(.2)
+            if stop_path is not None and stop_path.exists():
+                metadata['stop_reason'] = 'stop_file'
+                return metadata
+            metadata['login_state_sha256_original'] = sha(login.path)
+            metadata['login_readback'] = login.readback
+            metadata.update(enter_phase(attempt, service, login, phase, metadata['page'], launch_id))
+            metadata.update(stage='submitted' if metadata['submitted_this_launch'] else 'connected', phase_at=stamp())
+            write_json(phase_path, metadata, exclusive=True)
+            print(json.dumps(metadata, ensure_ascii=False), flush=True)
             if wait is None:
-                threading.Event().wait()
+                metadata['stop_reason'] = wait_for_exit(stop_path)
             else:
                 wait(service, metadata)
     except KeyboardInterrupt:
@@ -393,6 +464,11 @@ def run(args, *, model_factory=None, wait=None, service_factory=AcceptanceServic
                 return None
         collect('integrity', attempt.final_integrity)
         collect('login_state_sha256_final', lambda: sha(login.path))
+        collect('run_budget_sha256_final', lambda: sha(budget_path))
+        if 'login_state_sha256_original' in metadata:
+            metadata['login_unchanged_since_phase'] = metadata['login_state_sha256_original'] == metadata.get('login_state_sha256_final')
+        if 'run_budget_sha256_original' in metadata:
+            metadata['run_budget_unchanged'] = metadata['run_budget_sha256_original'] == metadata.get('run_budget_sha256_final')
         if service is not None:
             receipt = collect('receipt', lambda: optional_receipt(service, attempt.run_request))
             if metadata.get('resume_receipt'):
@@ -418,6 +494,9 @@ def main():
     parser.add_argument('--attempt', required=True)
     parser.add_argument('--page-port', type=int, default=8767)
     parser.add_argument('--service-port', type=int, default=8768)
+    parser.add_argument('--wait-for-login', action='store_true', help='与 --run 一起使用：同一浏览器手动登录，/account 回传正确 Cookie 后才首次提交')
+    parser.add_argument('--token-budget', type=int, help='仅首次 --run 可设置的独立 Token 额度，默认 250000')
+    parser.add_argument('--stop-file', action='store_true', help='出现本 attempt/stop.request 时优雅退出；保留哨兵文件')
     phases = parser.add_mutually_exclusive_group()
     phases.add_argument('--run', action='store_true')
     phases.add_argument('--resume', action='store_true')

@@ -1,10 +1,13 @@
 """真实本地 HTTP 与 FakeModel 验证验收驱动，不操作浏览器或调用付费模型。"""
 
 import importlib.util
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
 import socket
+import subprocess
+import sys
 import time
 from types import SimpleNamespace
 from urllib.error import HTTPError
@@ -15,6 +18,9 @@ import pytest
 from genesisai.app.client import ServiceClient
 from genesisai.core.persistence.locking import HostLock
 from genesisai.core.persistence.session import Session
+from genesisai.core.prompt.task_protocols import TaskProtocolSelector
+from genesisai.core.tools.registry import ToolRegistry
+from genesisai.core.tools.selection import allowed_by_constraints
 from genesisai.shared.messages import Response, ToolCall
 from genesisai.shared.security import ToolError
 from test_acceptance import FakeModel
@@ -28,7 +34,8 @@ pytestmark = pytest.mark.local_service
 
 def arguments(tmp_path, **overrides):
     return SimpleNamespace(**({'root': tmp_path / 'root', 'attempt': 'smoke', 'page_port': 0,
-                              'service_port': 0, 'run': False, 'resume': False} | overrides))
+                              'service_port': 0, 'run': False, 'resume': False, 'wait_for_login': False,
+                              'token_budget': None, 'stop_file': False} | overrides))
 
 
 def fetch(url, *, cookie=None, post=False, origin=None):
@@ -94,6 +101,7 @@ def test_full_prepare_run_reconnect_answer_and_no_duplicate(tmp_path):
         binding = service._actors[sid].binding
         assert binding.runtime.permission_mode == 'auto'
         assert binding.runtime.access.host_access is False
+        assert binding.store.record.run_runtime['constraints']['read_only'] is False
         assert binding.runtime.access.workspace_path('app.js', must_exist=True).is_file()
         with pytest.raises(ToolError):
             binding.runtime.access.workspace_path(str(args.root / 'baseline.json'))
@@ -302,3 +310,136 @@ def test_explicit_resume_gets_new_request_after_unadvanced_interrupted_receipt(t
     assert second['resume_receipt']['status'] == 'accepted'
     assert first['resume_receipt']['request_id'] != second['resume_receipt']['request_id']
     assert Session.inspect(service.root, store.id)[1] == original_revision
+
+
+def wait_for_json(directory, pattern, *, timeout=15):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        paths = list(directory.glob(pattern))
+        if paths:
+            try:
+                return json.loads(paths[0].read_text(encoding='utf-8'))
+            except json.JSONDecodeError:
+                pass
+        time.sleep(.02)
+    pytest.fail('等待驱动阶段记录超时')
+
+
+def test_task_prompt_is_writable_under_actual_router(tmp_path):
+    attempt = driver.Attempt(tmp_path, 'prompt', page_port=8767, service_port=8768)
+    route = TaskProtocolSelector().route(driver.task_prompt(attempt, 'http://127.0.0.1:8767/'))
+    assert route['constraints']['read_only'] is False
+    assert route['constraints']['network_forbidden'] is False
+    registry = ToolRegistry()
+    assert allowed_by_constraints(registry.get('editor'), route)
+    assert allowed_by_constraints(registry.get('browser_action'), route)
+
+
+def test_wait_login_submits_once_and_resume_preserves_450000_budget_scope(tmp_path):
+    args = arguments(tmp_path, run=True, wait_for_login=True, token_budget=450000, stop_file=True)
+    attempt_path = args.root / 'attempts' / args.attempt
+    calls, saved = [], {}
+    def model():
+        calls.append(True)
+        return FixtureModel(Response(tool_calls=[ToolCall('grant-question', 'ask_user', json.dumps({'question': '请授权测试标签页。'}))]))
+    def wait(service, metadata):
+        result = wait_receipt(service, metadata['request_id'])
+        assert result['result']['status'] == 'awaiting_input', result
+        state = Session.inspect(service.root, metadata['session_id'])[0]
+        saved['scope'] = state['run_runtime']['shared_budget']
+        assert state['run_runtime']['request_budget']['token_limit'] == 450000
+        assert service._actors[metadata['session_id']].binding.runtime.access.host_access is False
+    pool = ThreadPoolExecutor(max_workers=1)
+    future = pool.submit(driver.run, args, model_factory=model, wait=wait)
+    try:
+        pending = wait_for_json(attempt_path, 'launch-*.json')
+        assert pending['stage'] == 'waiting_for_login' and calls == []
+        assert not list(attempt_path.glob('phase-*.json'))
+        assert pending['submitted_this_launch'] is False
+        with fetch(pending['login_url'], post=True, origin=pending['page'].rstrip('/')) as response:
+            cookie = response.headers['Set-Cookie'].split(';')[0]
+        with fetch(pending['page'] + 'account') as response:
+            assert json.load(response)['signed_in'] is False
+        time.sleep(.25)
+        assert calls == [] and not list(attempt_path.glob('phase-*.json'))
+        with fetch(pending['page'] + 'account', cookie=cookie) as response:
+            account = json.load(response)
+            assert account['signed_in']
+        first = future.result(15)
+    finally:
+        if not future.done():
+            (attempt_path / 'stop.request').touch()
+        pool.shutdown(wait=True)
+    assert len(calls) == 1 and first['submitted_this_launch']
+    phase = wait_for_json(attempt_path, 'phase-*.json')
+    assert phase['stage'] == 'submitted' and phase['receipt']['session_id'] == first['session_id']
+    assert pending['login_state_sha256_initial'] != first['login_state_sha256_original']
+    assert first['login_readback']['session_fingerprint'] == account['session_fingerprint']
+    assert first['login_unchanged_since_phase'] and first['run_budget_unchanged']
+    assert first['integrity']['protected_changes'] == {}
+
+    args.run, args.resume, args.wait_for_login, args.token_budget = False, True, False, None
+    def resumed(service, metadata):
+        assert service.runtime_options['token_budget'] == 450000
+        state = service.snapshot(metadata['session_id'])['session']
+        receipt = service.submit({'request_id': 'explicit-offline-answer', 'operation': 'answer',
+            'session_id': state['id'], 'payload': {'run_id': state['run_id'],
+            'call_id': state['pending_question']['call_id'], 'text': '离线驱动测试，不代表真实授权。'}})
+        assert wait_receipt(service, receipt['request_id'])['result']['status'] == 'completed'
+        final = Session.inspect(service.root, state['id'])[0]
+        assert final['run_runtime']['shared_budget'] == saved['scope']
+        assert final['run_runtime']['request_budget']['token_limit'] == 450000
+    result = driver.run(args, model_factory=lambda: FixtureModel(Response(content='离线验证完成。')), wait=resumed)
+    assert result['session']['request_budget']['token_limit'] == 450000
+    assert result['run_budget_unchanged']
+    args.token_budget = 999999
+    with pytest.raises(ValueError, match='首次 --run'):
+        driver.run(args, model_factory=lambda: pytest.fail('恢复不能覆盖预算'), wait=lambda *_: None)
+
+
+def test_stop_sentinel_before_login_prevents_submission(tmp_path):
+    args = arguments(tmp_path, run=True, wait_for_login=True, stop_file=True)
+    attempt_path = args.root / 'attempts' / args.attempt
+    pool = ThreadPoolExecutor(max_workers=1)
+    future = pool.submit(driver.run, args, model_factory=lambda: pytest.fail('停止后不得调用模型'))
+    try:
+        pending = wait_for_json(attempt_path, 'launch-*.json')
+        assert pending['stage'] == 'waiting_for_login'
+        (attempt_path / 'stop.request').touch()
+        result = future.result(10)
+    finally:
+        if not future.done():
+            (attempt_path / 'stop.request').touch()
+        pool.shutdown(wait=True)
+    assert result['stop_reason'] == 'stop_file' and not result['submitted_this_launch']
+    assert result['receipt'] is None and (attempt_path / 'stop.request').exists()
+    # 已存在哨兵时连宿主都不启动，不重置旧会话回执或删除停止请求。
+    again = driver.run(args, service_factory=lambda *_args, **_kwargs: pytest.fail('哨兵存在时不应初始化宿主'))
+    assert again['stop_reason'] == 'stop_file'
+    with HostLock(args.root / 'state'):
+        pass
+
+
+def test_cli_stop_file_exits_with_final_report_and_releases_host(tmp_path):
+    root = tmp_path / 'cli-root'
+    attempt_path = root / 'attempts' / 'cli-stop'
+    process = subprocess.Popen([sys.executable, str(driver.DRIVER), '--root', str(root), '--attempt', 'cli-stop',
+                                '--page-port', '0', '--service-port', '0', '--stop-file'],
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding='utf-8',
+                               env={**os.environ, 'PYTHONIOENCODING': 'utf-8'})
+    try:
+        wait_for_json(attempt_path, 'phase-*.json')
+        (attempt_path / 'stop.request').touch()
+        stdout, stderr = process.communicate(timeout=10)
+        assert process.returncode == 0, stderr
+        assert 'server_ready' in stdout and 'connected' in stdout
+        final = wait_for_json(attempt_path, 'finish-*.json')
+        assert final['stop_reason'] == 'stop_file' and not final['submitted_this_launch']
+        assert final['actual_models_bound_this_launch'] == {}
+        assert final['integrity']['protected_changes'] == {}
+        with HostLock(root / 'state'):
+            pass
+    finally:
+        if process.poll() is None:
+            process.terminate()
+            process.wait(timeout=5)

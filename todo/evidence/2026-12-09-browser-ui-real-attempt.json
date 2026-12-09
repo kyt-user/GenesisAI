@@ -228,7 +228,12 @@
       },
       "images_count": 0,
       "visual_check": "not_requested",
-      "observation_ref": "src_cb3341c853384ffd"
+      "observation_ref": "src_cb3341c853384ffd",
+      "code_evidence": {
+        "recorded_changed_files": {},
+        "loaded_host_changed_modules": [],
+        "page_loaded_revision": "unverified"
+      }
     },
     {
       "time_utc": "2026-12-09T09:50:26.806762+00:00",
@@ -261,6 +266,11 @@
           "overflow-x": "hidden",
           "overflow-y": "hidden"
         }
+      },
+      "code_evidence": {
+        "recorded_changed_files": {},
+        "loaded_host_changed_modules": [],
+        "page_loaded_revision": "unverified"
       }
     },
     {
@@ -280,6 +290,11 @@
         "executed": true,
         "observed_after_action": true,
         "task_complete_not_asserted": true
+      },
+      "code_evidence": {
+        "recorded_changed_files": {},
+        "loaded_host_changed_modules": [],
+        "page_loaded_revision": "unverified"
       }
     }
   ],
