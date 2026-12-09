@@ -1,0 +1,4 @@
+# 原项目 pyproject.toml 的 pet 可选依赖；需要 Python 3.11 或更新版本。
+PySide6-Essentials>=6.10,<7
+lunardate>=0.3,<1
+imageio-ffmpeg>=0.6,<1

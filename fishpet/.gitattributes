@@ -1,0 +1,4 @@
+# 备份与哈希校验按原始字节保存，检出时禁止换行转换。
+* -text whitespace=cr-at-eol
+# 快照保留源文件原有末尾空行，不为格式检查改写备份。
+snapshot/** whitespace=cr-at-eol,-blank-at-eof

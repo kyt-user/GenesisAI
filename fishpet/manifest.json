@@ -1,0 +1,770 @@
+{
+  "format_version": 1,
+  "created_at": "2026-12-09T15:02:54.101395+08:00",
+  "source_root": "E:\\PROJECT\\GenesisAI",
+  "source_commit": "02d5afdbb496ddb414ddf59e112caa2933205f1d",
+  "scope": "桌宠核心与全部素材，宿主接入和测试作为恢复参考；不是完整 GenesisAI 仓库",
+  "source_git_status_before_backup": " M docs/README.md\n M docs/问题及解决清单/目录.md\n M src/genesisai/agent/loop.py\n M src/genesisai/agent/recovery.py\n M src/genesisai/shared/prices.py\n M tests/test_progress_events.py\n M todo/2026-11-09-next-stage-goals.md\n M todo/README.md\n?? docs/ideas/background-caretaker.md\n?? docs/ideas/subagents.md\n?? docs/问题及解决清单/006-价格声明门禁误拦工程文本.md\n?? tests/test_price_claim_noise.py\n?? todo/2026-12-08-browser-extension.md\n?? todo/2026-12-08-local-runtime-and-interfaces.md\n?? todo/2026-12-08-multi-round-reliability-audit.md\n?? todo/2026-12-08-price-repair-audit.md\n?? todo/2026-12-08-scheduled-tasks.md\n?? todo/2026-12-08-tool-declaration-contract.md\n?? todo/2026-12-08-tool-declaration-probe-evidence.json\n?? todo/2026-12-08-tool-declaration-probe-verified.json\n?? todo/2026-12-08-tool-declaration-probe.md\n?? todo/2026-12-08-tool-system-redesign.md\n?? todo/2026-12-08-tool-usability-audit.md\n?? todo/2026-12-08-tool-usability-evidence.json\n?? todo/2026-12-08-tool-usability-followup.json\n?? todo/2026-12-08-ui-debugging.md\n?? todo/tool_declaration_probe.py\n?? todo/tool_usability_probe.py\n",
+  "snapshot_directory": "snapshot",
+  "source_file_count": 150,
+  "source_total_bytes": 398115800,
+  "observed_dependencies": {
+    "PySide6-Essentials": "6.12.0",
+    "shiboken6": "6.12.0",
+    "lunardate": "0.3.1",
+    "imageio-ffmpeg": "0.8.2",
+    "pytest": "9.2.0"
+  },
+  "files": [
+    {
+      "path": "src/genesisai/__init__.py",
+      "bytes": 103,
+      "sha256": "ff79e84f4a7680d234498e98aef891d50a36c6fa9a8eca060b84532e1bb312fb"
+    },
+    {
+      "path": "src/genesisai/__main__.py",
+      "bytes": 98,
+      "sha256": "f7fcc6fb172dd9d6c4b1b3b3b94baee8723f7436cc9cff75bd7562d98595f68a"
+    },
+    {
+      "path": "src/genesisai/app/__init__.py",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "src/genesisai/app/desktop_pet.py",
+      "bytes": 3506,
+      "sha256": "2999a5fa0fa89824eaf4d407a37784bcb1fce4d0090c4ee68865ee859e8e9193"
+    },
+    {
+      "path": "src/genesisai/app/pet_window.py",
+      "bytes": 19805,
+      "sha256": "b7e5417b4dbe0e053f85447425fe8e23aab5c3817ff1027a255bc0398166ab78"
+    },
+    {
+      "path": "src/genesisai/app/pet_policy.py",
+      "bytes": 7078,
+      "sha256": "5f3a46c53cfe249edf32a52dc017f7d3b09097037cbe1f0d0c7e9ac223055257"
+    },
+    {
+      "path": "src/genesisai/app/cli.py",
+      "bytes": 69774,
+      "sha256": "2e8fd3806e5106a4c7976dbbac90508aa784b76cc365af2791bf888e2976bbeb"
+    },
+    {
+      "path": "src/genesisai/app/command_input.py",
+      "bytes": 13999,
+      "sha256": "c2816c1add8c1ad98f7c8e7f4249dca2ed67117478c1277ff801af8793d90a48"
+    },
+    {
+      "path": "src/genesisai/app/run_queue.py",
+      "bytes": 8599,
+      "sha256": "5a247c0e2279698ef199d30248c9663c2de44eadfd7c9f74a8b2dfcc793d86b8"
+    },
+    {
+      "path": "src/genesisai/app/terminal_view.py",
+      "bytes": 47124,
+      "sha256": "29aa4cf6175c1da8d5124ad3fc6a4ae292ea7213d75309053775338e177d380c"
+    },
+    {
+      "path": "src/genesisai/app/terminal_text.py",
+      "bytes": 248,
+      "sha256": "bda33780ad41e53cec17bcc1d774acd8b0082d6230d723337e287e37263651ce"
+    },
+    {
+      "path": "src/genesisai/app/answer_markdown.py",
+      "bytes": 1391,
+      "sha256": "cce7c9ad0e42ebebb105c44f6ac971b83c198ff0593035de28987f60c662bde6"
+    },
+    {
+      "path": "src/genesisai/shared/run_control.py",
+      "bytes": 11285,
+      "sha256": "ac1a23b2dd1fa34bc89419ad5e29ea0e9f7417a27be1eaa26b46de4b18d2d2f9"
+    },
+    {
+      "path": "src/genesisai/shared/messages.py",
+      "bytes": 4238,
+      "sha256": "6dcc23d58ad3ad8c5b6cc2c87c2ac339c6807d9152806c3d0260f25046655459"
+    },
+    {
+      "path": "cli.py",
+      "bytes": 157,
+      "sha256": "958fbb216353a4746912a1175ccd075c52bffe16a963b4dc4b73b7938df599a8"
+    },
+    {
+      "path": "tests/test_desktop_pet.py",
+      "bytes": 6640,
+      "sha256": "81769fee5f16aa7265a9b837bbc7ea3826e9e1e19de7a7664d0a0621577bc9c9"
+    },
+    {
+      "path": "tests/test_pet_policy.py",
+      "bytes": 5527,
+      "sha256": "834cf795e5597536bca6738e6a64a8be689b0e4ca6300b0250b624e1bdad4cae"
+    },
+    {
+      "path": "tests/test_pet_platform.py",
+      "bytes": 3862,
+      "sha256": "16dea330059d1c9359a33eb035b932617065cbf014f5953a02b3b49ec72765eb"
+    },
+    {
+      "path": "tests/test_pet_video.py",
+      "bytes": 10863,
+      "sha256": "ce69745453c6c9090aaf4bb02a40294987cc07f05362a8d9f739916e11a6f95a"
+    },
+    {
+      "path": "tests/session_helpers.py",
+      "bytes": 475,
+      "sha256": "295bb5fac9a36176cd7e9fbdc69b37cfc44fd85d9f222a62e711f82fbca0ddaa"
+    },
+    {
+      "path": "tests/test_acceptance.py",
+      "bytes": 21478,
+      "sha256": "b65bb40fc4b7e25cc1339d804954da80451bbf3c9108a55a00dbf1e130079650"
+    },
+    {
+      "path": "tests/conftest.py",
+      "bytes": 1271,
+      "sha256": "c2d9d761a5a140c0f383aee6241229d5b36a1d7bef9eb6d4b09898a26c042711"
+    },
+    {
+      "path": "tests/test_image_assets.py",
+      "bytes": 4442,
+      "sha256": "648ece4d62098b6be8b72d9fe78067572b99f5371afaccb78f8de148c4c4384b"
+    },
+    {
+      "path": "tests/test_memory_architecture.py",
+      "bytes": 22882,
+      "sha256": "596fb8bdeb20e4f2c2e16a24a59f78913aefc43ba1d0473f8dd5900d987cb19b"
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 12330,
+      "sha256": "93055e24a2b7e03686996b9b62a01901972558ea61b0fbeba40099c04c712dcb"
+    },
+    {
+      "path": "README.md",
+      "bytes": 27554,
+      "sha256": "f8547b50d78df2fd723c946e7cb91059a900869c3d221a8aac937625228243fd"
+    },
+    {
+      "path": "pyproject.toml",
+      "bytes": 2237,
+      "sha256": "f5fdb1b2af46731e9370e7cf87d5701585b5a7a8764996037c73b4ebc17b70f2"
+    },
+    {
+      "path": "requirements-lock.txt",
+      "bytes": 1016,
+      "sha256": "8e660cb0457fd8d3fa38844563c42f1df16a9a9ec7cbb0eed2eba6b427eaf1c9"
+    },
+    {
+      "path": "file_map.md",
+      "bytes": 12711,
+      "sha256": "e93a2bce3e9140781f1914e1ad1bd8688b9f8b10d036ae95f6cb7876b279d171"
+    },
+    {
+      "path": "docs/商业使用说明.md",
+      "bytes": 2652,
+      "sha256": "5097981162ce9b92207d35ec17ae23a6f604ab6d915873ec5678236b51b5e4ba"
+    },
+    {
+      "path": "docs/用户指南.md",
+      "bytes": 50187,
+      "sha256": "2bda2e88736960c1d4e95cc4595ab490fda919472dbe74fbf351787347f0ca52"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/bird-atlas.png",
+      "bytes": 1169945,
+      "sha256": "6f5e8da03c42755991ecd6ff25b95f71dd75d4ab5e0b59c189ffd2a33a1e032e"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/bird-props.png",
+      "bytes": 786294,
+      "sha256": "5e37b175485b0b9aacbd702993a2e4255f128bd764bbadecf6174ef7868bc64e"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/animations.json",
+      "bytes": 15330,
+      "sha256": "f9bf52c48cf0235198f16a456bbac053c1e5c24f10a5c07d7fc5137b6cb19456"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/LICENSE.txt",
+      "bytes": 1090,
+      "sha256": "3010fc5c803744b900a567077b21a8b20ed9fdbcb7f9c57cce5074f63e5e07e8"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/三球抛接.webm",
+      "bytes": 4031036,
+      "sha256": "b35378b1c6233d7750d32d507d03b0f9c7995a0bd8c8bba2a729a0dce50613a3"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/下五子棋.webm",
+      "bytes": 3706651,
+      "sha256": "deae2350cf632fdd00568d17732b9e0ca43ea58cc56a0e2702dd46298ce8544d"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/东张西望.webm",
+      "bytes": 3008696,
+      "sha256": "acfbee76380cef26ebd22b11206165db25ec14bd465ae832562f1f4d4eb31a07"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/中秋赏月吃月饼.webm",
+      "bytes": 3464377,
+      "sha256": "eca9bec794a2d1bc1a4e76cbf459a5870030c8704cf2e2ff866efc4ad4d0c4e9"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/优雅女仆舞.webm",
+      "bytes": 4274260,
+      "sha256": "30f6e10ef582bbd7962374314660a78b32b73c27f879c07fc2494c0a7f8805b8"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/余额-分文不剩.webm",
+      "bytes": 3445852,
+      "sha256": "0fe70a0beadaec2cffe447baf6e2c17650acee778667e83c727602ac356c7ce4"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/余额-数金皱眉.webm",
+      "bytes": 2344512,
+      "sha256": "ee11bad7964494ccb0a735765aea966ee9e884d223a8f062bb42962a7703fe90"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/余额-袋空如洗.webm",
+      "bytes": 2713681,
+      "sha256": "fbab458573baf9c65b6ed8a6da983c919f132c7e988b9dddfc304d5e5210b29e"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/余额-金袋叮当.webm",
+      "bytes": 3687221,
+      "sha256": "418af725645954e97ec75bfeebeec918f1d772a3ad8acc1c9dff3ed08fde5cee"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/余额-钱袋如常.webm",
+      "bytes": 2733811,
+      "sha256": "0d85006ab1fa7a06a21d833f71a57acf7af4a389445bad3d9725db17487c1e22"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/余额-钱袋满溢.webm",
+      "bytes": 4337540,
+      "sha256": "e55a9cdc3a1f568b51d11bff314aa62e80c79645396f21b8b487affec753825c"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/偷吃零食被抓住.webm",
+      "bytes": 3210881,
+      "sha256": "2568c9fd35806a21b1990dbe3eeaaa2ea584be6435d980a89ab431748bc062ed"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/写代码.webm",
+      "bytes": 2758855,
+      "sha256": "dbf1796c63004119c70b2a827c3fc83d105a2a4fe7c002f852600b694c87f2d1"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/写福字.webm",
+      "bytes": 3554697,
+      "sha256": "027d0c59e8abebc35a2b5984b2c43b4c8fd56ee6dcdea9fb846390343374f5c2"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/凭空生花.webm",
+      "bytes": 4244323,
+      "sha256": "f5e158f174418f0cf8d3a46fe0950e49e439abf4f1c6002c7b76fd493097516b"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/动物环绕.webm",
+      "bytes": 6841960,
+      "sha256": "4e06aefdb5592cffa367d97577b1264f81e57fcde8f31ed134261ceafb5d4c14"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/原地专心玩魔方.webm",
+      "bytes": 3059872,
+      "sha256": "e12a85fb37a58569187746679acc70b9102b1f0cffc0f09da340a1a46459c324"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/原地小憩沉眠.webm",
+      "bytes": 3079713,
+      "sha256": "0a36b35e9ea5cc7afa111990fc0e62dde2351d91a383a75c2d33ece49382f63f"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/原地左转奔跑.webm",
+      "bytes": 4542583,
+      "sha256": "766e012dd9e39341c7697c0e385f1c1fbedf96f62d0ac14806e0f10684521028"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/原地敲击桌面互动.webm",
+      "bytes": 3028494,
+      "sha256": "bac9c196017abb02e91ffe917f444e4f9f6ee97ea51230e9f5e1e41719db5a17"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/原地漂浮踏步.webm",
+      "bytes": 4416178,
+      "sha256": "89aedea655096f8fec49b18a39778aacf3ab6675e9e6a68871f2e82db1f6e500"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/原地跳跃抓碎头顶物品.webm",
+      "bytes": 4246717,
+      "sha256": "f927c7a748a87f0962b126ba294ebd8d6401509b3209f2d913c408d126a449d9"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/原地蹲下玩玩具汽车.webm",
+      "bytes": 3426579,
+      "sha256": "f5e3e91531caaa5e45b99c8b90d3ef91429c433fbd65075e6f0263e1c8b326ad"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/原地重力下蹲压缩.webm",
+      "bytes": 1623690,
+      "sha256": "0ac93c59b90f424cb6a7edef2e80072cab394bd0ca5689368d11b1722b3d37e5"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/变鸽子.webm",
+      "bytes": 3743451,
+      "sha256": "e859acd560149026de08d25a77fee4fe571682b5357780cf30bc4ec4f167b8af"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/可爱宅舞.webm",
+      "bytes": 4297710,
+      "sha256": "50822594f24ba5ea07a584d4723f8d035ca4e1a7bbe6716d994697f8511bd2d5"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/吃Token.webm",
+      "bytes": 4201236,
+      "sha256": "e3314fe35dec1c382d619ef11be8ff6ef1fbe9370af940aef6ac86e551a9d8b4"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/吃冰淇淋融化.webm",
+      "bytes": 3746812,
+      "sha256": "6063ffdc200129544e31a2ef8a7a517cdae825ac22f94dcd910fce4093805e34"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/吃午餐.webm",
+      "bytes": 3698730,
+      "sha256": "d62a37c8de490c3c74bd17b29ef60222762804458986c21752578949b9c8ccf2"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/吃大闸蟹.webm",
+      "bytes": 3962398,
+      "sha256": "9ee652791e8af8b0f9a6c7ee14bd88540600287156ed72045472f6b835b46d62"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/吃年糕.webm",
+      "bytes": 3289030,
+      "sha256": "06319ff7a1ee106c6a6b8a7d59b233eae47e7085ef8b39d57214c8a4c2d2c769"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/吃早餐.webm",
+      "bytes": 3145885,
+      "sha256": "822760794ae230e8b60bb5fda3031bd9ec81037ef5472b420e4ee1621193a56d"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/吃晚餐.webm",
+      "bytes": 5255353,
+      "sha256": "58c66fdcc6d6e48d0f31fb3cfdf8813bc2b327e39057b1e5bd24daf23cb85172"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/吃汤圆.webm",
+      "bytes": 3067317,
+      "sha256": "3bcccd5e31944b82c2d6e3d841923d491d8b0710fe83c448cccf02774ef490d0"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/吃白饭.webm",
+      "bytes": 3478518,
+      "sha256": "bf4ef4c3d79ce58797e969fb88c42a0f3c7580c3e73ffd09b17a59da08271de0"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/吃粽子.webm",
+      "bytes": 3153289,
+      "sha256": "31889f7ec6d65d9984179cac1820947e1fcc020334b8d6130d592935a7254dc3"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/吃糖葫芦.webm",
+      "bytes": 3473676,
+      "sha256": "da12ef5e46d5918715f7d3ce34f5005db3512850a280e92e6ccb60fe711cee31"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/吃腊八粥.webm",
+      "bytes": 3392157,
+      "sha256": "6fb6b3f3311e7c8f438613edb71f4358d00f3586e1fb72dcdb4e083a93c1ab02"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/吃西瓜.webm",
+      "bytes": 3619115,
+      "sha256": "d477f686f857d4d691f665bafd17c71d31ef63eabda0fbef6f21d3a1e3a0e954"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/吃重阳糕.webm",
+      "bytes": 3425068,
+      "sha256": "debba234adad67a98ec75ef31bbb65405509f6cd12c36a1cee9fd289ef88c1cf"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/吃长寿面.webm",
+      "bytes": 3544131,
+      "sha256": "792ccb903e1045c68ed7b12e04cd62c0d25f34bb69f107e5346564c89b040062"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/吃青团.webm",
+      "bytes": 2752799,
+      "sha256": "8095977ccd6e5a79c8ed851ef2112295d36f95e40d5dce7e4ef12d96e320ac52"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/吃饺子.webm",
+      "bytes": 4073917,
+      "sha256": "d820500e87f4c12b7996ba7d6549661c5865f134df897fcc8831a1c549cd01fd"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/吹气球.webm",
+      "bytes": 5126656,
+      "sha256": "28eab0d64b7202ddc3ee8576cbd596858b9e05eb9498e09bc92fde268b2440bb"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/吹笛子.webm",
+      "bytes": 5112012,
+      "sha256": "b82a11fa1167c6a30883d4b6047304a1293fd7aed5e1d19367fecabdafb6d314"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/哈欠连天.webm",
+      "bytes": 3179934,
+      "sha256": "2c9ffa7a2df1aae21ccbbcf152a80b09a9b94e5815fce613ea24671e6d3bdbd5"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/堆雪人.webm",
+      "bytes": 3663240,
+      "sha256": "41c1eaa0ea4dc4a73c32cf68d476576cbe74312297e936fc3a73a9831fa51dd4"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/大口吃零食.webm",
+      "bytes": 5872820,
+      "sha256": "886e504ee2e54f057e21d2c8021f37af4811106dd85de45ebd7fb90b6c398819"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/女仆屈膝礼仪.webm",
+      "bytes": 2667987,
+      "sha256": "c66cb5fa642079c4dbe8741929bfd4664d9458466d90b8a168813c32d6e02f50"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/小幅度原地360度旋转展示.webm",
+      "bytes": 4240943,
+      "sha256": "aaa56005ce66bc841466d63f66df4167d49cd1d918fd8699807a545e19802ba2"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/小提琴演奏.webm",
+      "bytes": 4301256,
+      "sha256": "af7bb5f77edef3957b2613db1876203ce0dfa81a50806ea40d48e9bdd932cd82"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/工作状态-原地踱步张望.webm",
+      "bytes": 3284686,
+      "sha256": "f7028f536288f0a645d4a39881773be5687c0b67859bf85ec8ea0216bd14d668"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/工作状态-垂头叹气冒汗.webm",
+      "bytes": 1488759,
+      "sha256": "58cdaef70e4be0cecda4c5299ccdd17e556cb7cac8ed71bb5408443da99b29f1"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/工作状态-忙碌点按.webm",
+      "bytes": 3344570,
+      "sha256": "c1234bdc459c87d42eb36e8713a5c7350b805b1ab3dd9c2dd9cf5300178df32b"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/工作状态-思考冒泡.webm",
+      "bytes": 2848204,
+      "sha256": "63711d2a17548c4c3ba78557e8d0372ab4ef51a914a64eb97368f2663c95ce14"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/工作状态-清点归档.webm",
+      "bytes": 2615581,
+      "sha256": "1aa36f5e2eef37b42bf4f93fd7757a7f157dfc9e33b769444e3584b21d3b7fca"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/工作状态-雀跃庆祝.webm",
+      "bytes": 3445208,
+      "sha256": "6d8eade1a9c95552f891eb9d3ae8826a5647567bd69ac70d28d301aba07e0c6e"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/待机呼吸休闲.webm",
+      "bytes": 3184959,
+      "sha256": "c02c19943a221162517918f07e5eecb0bc3265d60a696a2635252167075c70f0"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/悠闲哼歌.webm",
+      "bytes": 4219988,
+      "sha256": "08a60a6aa32f5be2d939610c450163a70f26e077a4435390f88d531e6f648c89"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/扑克魔术.webm",
+      "bytes": 3386446,
+      "sha256": "90802955eee9a095d4e46cbc0e406481d1ae4d64dfbf7af8aed9a5f13f5f5f48"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/打瞌睡被惊醒.webm",
+      "bytes": 3398168,
+      "sha256": "195d6a8ce2ac0e967410e0ef2e308549dd70d0b3475641f31bc99b0a8b39ac19"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/抽陀螺.webm",
+      "bytes": 3783482,
+      "sha256": "c0ca995c65fde458aa3279ebd98ce23efa16308b69e9af2e72478a0430f8c9a8"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/拆礼物.webm",
+      "bytes": 3782676,
+      "sha256": "5e1ca340e92225e2dd6090cecddb48bd16b71f583fb4483d3efc1f69b39dafeb"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/插茱萸赏菊.webm",
+      "bytes": 3442333,
+      "sha256": "28d48b2a20bdb2e44b6fe643c90e89bf67f0f06aa3291449fdcb1e5a48efbdc0"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/摇扇纳凉.webm",
+      "bytes": 3713881,
+      "sha256": "20676a1c44cdf4f8203e3b8ed117ea58b2fca5737159e942c4938d9adda5dfbf"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/撸猫.webm",
+      "bytes": 2553823,
+      "sha256": "c17bf4662056af575e7a9d762db354e05059fdfd9501a161deeaae111981bf1c"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/收红包.webm",
+      "bytes": 3372645,
+      "sha256": "48a0f967c4649d0cc8e6c8db56adc3618c23ea5ecaa2ee69a822e4a41ecce824"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/放孔明灯.webm",
+      "bytes": 4310513,
+      "sha256": "38c170b1cee2d0d6602e17064507a59b6519063de614a63b173423e1cc66902a"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/放河灯.webm",
+      "bytes": 2623138,
+      "sha256": "e9c41343dc73edd15037995420733d916aa8f107d856e315e0e5707536a74941"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/放烟花.webm",
+      "bytes": 8738069,
+      "sha256": "f757e3f84bed75cf588b9fd7549e87d8827c496098bc5d436bd832d93f01a322"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/放风筝.webm",
+      "bytes": 5642663,
+      "sha256": "6727891ea5c3933b4c1279fa0c82ade3d9a9cfa4bd4026ad8f7878699efc4d4c"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/整体换装试色.webm",
+      "bytes": 3694767,
+      "sha256": "9d479c08d5f4acd573bb6b651bc38a7e96f0a7fad6f922c798156b887a2257ce"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/是啊，吃什么.webm",
+      "bytes": 3920051,
+      "sha256": "30aa530cae0754f368487b7e59fa18da95b9d6c161a6126c139dedd45da65a05"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/晨间刷牙.webm",
+      "bytes": 3100275,
+      "sha256": "cb7dba056c85b982a37635445d37b23a93dce8e69a9b7e354af2f55ee86ef49c"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/涮火锅.webm",
+      "bytes": 3256081,
+      "sha256": "f84441b6e9a39674bd219e474f303f40562cb1ce93d6fcadcf99966ca9523c71"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/深度思考碎碎念.webm",
+      "bytes": 3254409,
+      "sha256": "69b7d8a2020865eab6914315e1813b3173a01fa819f36f73dc3c75da7fc9bf92"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/点击回应-傲娇生气.webm",
+      "bytes": 2689012,
+      "sha256": "429eab884e8b57c3e799392675f417cbecae99e6ef6b51ecd2747aa5a40e2cf8"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/点击回应-元气挥手.webm",
+      "bytes": 3072309,
+      "sha256": "b6998863af44caae44985edd3a8bf079a47382c2eacca3180c1d3e4beb52a94d"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/点击回应-害羞惊讶.webm",
+      "bytes": 3877563,
+      "sha256": "f9e44d57ad221ccf01f500084afbbc0b23664e2957cf915bba7c98c9f16c3d5b"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/点击回应-开心跃动.webm",
+      "bytes": 3718859,
+      "sha256": "b6639513ed6a906d8b81d7d576ef50c4ca0d3501c37fb591fd1b6a21d52038b3"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/点击回应-挠痒咯咯笑.webm",
+      "bytes": 3018116,
+      "sha256": "a0e0141e5c49337b1cf5cf96f967089f680490e784bf23b6a52dc1214055f01d"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/照镜子.webm",
+      "bytes": 3798049,
+      "sha256": "30d18f000a055d7bb0f9297c2159250f48adc2808effb3e524f7ae511094c81a"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/玩水枪.webm",
+      "bytes": 3786127,
+      "sha256": "29bf73ad9a00aba1e493b5b648e12a39c096606687471a2dcd841ea4763a80c1"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/玩游戏气急败坏.webm",
+      "bytes": 3962127,
+      "sha256": "69c043b284e6899e46c28158a88027beefb5e4775f99e52193ae299a77f624f3"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/用鲸鱼尾巴拍打地面.webm",
+      "bytes": 2869696,
+      "sha256": "5ca18957098ad6f2edaddcaf641becdfc6ed0e41f08705015b2736e29be33093"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/碎碎念-发呆碎碎念.webm",
+      "bytes": 2441328,
+      "sha256": "ae9bf868ac54e1831e644e681878383b83d3acae4de4ec605d40c1cdd53978e5"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/碎碎念-对屏碎碎念.webm",
+      "bytes": 2725710,
+      "sha256": "acaef82ab0ddf117b169ec9b0166eb641428c4ffe3dc5c42c02daf2e3ec8452d"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/碎碎念-擦桌碎碎念.webm",
+      "bytes": 2613717,
+      "sha256": "a1d1c310365fed59170d14d2237aa6ee9de8d96845e3f33faa08e6e3cadbd900"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/穿针乞巧.webm",
+      "bytes": 3407781,
+      "sha256": "882984be3f49a13f9f4ccd6082f9424f8c9ec152d72fa101cb00266338656a30"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/舞狮头.webm",
+      "bytes": 4618783,
+      "sha256": "7a9d42a8deb909b03bfbf3d66c6b31c3b9c7adf604d42904389bbb3d22f687f6"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/荡秋千.webm",
+      "bytes": 4457653,
+      "sha256": "f814477f983bdc332cd3e54b12552d8443940f81ffefc64feac9f39e6e1b5987"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/萌化小幽灵.webm",
+      "bytes": 3093242,
+      "sha256": "efb4f52c55a240f8336f489f498803c087dd7180b14393513da992d4a1a7c9cd"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/蓝鲸现世.webm",
+      "bytes": 3435857,
+      "sha256": "3700e2443aab685ff88d86ceaa4ece2a6ffd1751aa8787fd7fd61aeed807895d"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/蝴蝶蜜蜂环绕头顶开花.webm",
+      "bytes": 5951481,
+      "sha256": "6f2896e0198620a78af6ac819d26ac36fca61e61e159ba647447dd02a84bd56d"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/螃蟹走路.webm",
+      "bytes": 4180935,
+      "sha256": "754a11bb876444f36853f8668ae1c205ff1f9b167015632bc707ef3522b3afa5"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/被吓一跳.webm",
+      "bytes": 2188426,
+      "sha256": "b018647521a70fc9212c10ff4920319a814c270d5d7f2ab9796237a930ded7a2"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/被落叶淹没.webm",
+      "bytes": 5287507,
+      "sha256": "a51e0f6db5a339e58c26b11a0e6c84fde029aff3767271b73e4a209ade78ab3e"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/被鼠标拖拽悬空反馈.webm",
+      "bytes": 3315828,
+      "sha256": "b873d4816c670c5ff7c8ebeb3e8ad926c20d0f4a3fe92d83f8b5976723dd0816"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/装点圣诞树.webm",
+      "bytes": 5567315,
+      "sha256": "9cc86f2aa7dc9597bc76bd3c421627204fd369d75c205c595977aebece2cefba"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/讨糖南瓜灯.webm",
+      "bytes": 3441730,
+      "sha256": "5832fce821e017ceb87c3f006a334794e611d5408d8a1d45b9e89dfeda106307"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/超大伸懒腰.webm",
+      "bytes": 2884408,
+      "sha256": "a0f7dec5230a66bc8ce87f4609942003e3b628da220b600117cd13b8a0e538ba"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/踢毽子.webm",
+      "bytes": 3875214,
+      "sha256": "eb3f2a72c248f8027214d48bd85123f877b4e116891569242217e9739d8fdd44"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/轻快摇摆舞.webm",
+      "bytes": 3896317,
+      "sha256": "36ef13480426d4c29115cf538ad51d3972e10074d67c8e02a9b2ad7e33468a13"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/轻快记录.webm",
+      "bytes": 3160270,
+      "sha256": "7b6be8ba7f0bdcf38618f9ca3a6a23f72be988c821dd3caebef6e4b3c046cef2"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/骑木马.webm",
+      "bytes": 4947606,
+      "sha256": "70517189a01aa530e51579dc6460076d0e06cbc062f46d37b5d8f9118ea63adc"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/fish/鲸鱼吐泡泡特效.webm",
+      "bytes": 3084305,
+      "sha256": "1b61f6e80ac86de5e5f1137351bc7dcc04367bfc51f6de2094e08426c25c5ae0"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/Lemi-Xiao-Nai-PaoTi.txt",
+      "bytes": 264,
+      "sha256": "3c824e0c8b47590f6e7b1b7be39b96c6c1e728c553f87e18c0b4cf2ed8e0934f"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/LemiXiaoNaiPaoTi.ttf",
+      "bytes": 4605844,
+      "sha256": "61926227303d75a15dbf1821880ac3d28e44420095d3d7290f43a0472ec7227f"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/look me.png",
+      "bytes": 47626,
+      "sha256": "bc082a349342ebef622042f0f156d8b1d289bc1872a78cc4a4f4fbb2f48c1875"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/spritesheet.webp",
+      "bytes": 1867218,
+      "sha256": "4b79a11d6802214fc54a5a87084f1e89fb59cda58ffd844e9c586782d00133e4"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/出错了.png",
+      "bytes": 52394,
+      "sha256": "3ee46ab952eb9912c044f63fb40a6e509635bf3d767d680aabdfe81dea0bc2e4"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/向右看.png",
+      "bytes": 34301,
+      "sha256": "f35e326dda695dd41f6c90e6fa15e30c143931bbee94ffe997fa037c7de38863"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/听歌.png",
+      "bytes": 55400,
+      "sha256": "22e2d54d517d14ed9bcaa766c18aca658f6ff2e246cd28ecaa2ce7bcb44f4bcb"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/在干嘛.png",
+      "bytes": 52921,
+      "sha256": "a2d261217ea73b996c68c9a95a3eb8dfc0c92d662ce03ab3011077867da2be6d"
+    },
+    {
+      "path": "src/genesisai/app/assets/pet/工作中.png",
+      "bytes": 13376,
+      "sha256": "835d69705402274e24a162c2680abe438ff6512123d3c29126c75c9031f64c14"
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "verified_at": "2026-12-09T15:07:12.236293+08:00",
+  "snapshot_integrity": {
+    "passed": true,
+    "file_count": 150,
+    "total_bytes": 398115800,
+    "source_compared": true,
+    "animation_count": 106,
+    "errors": []
+  },
+  "pytest": {
+    "files": [
+      "snapshot/tests/test_pet_policy.py",
+      "snapshot/tests/test_pet_platform.py",
+      "snapshot/tests/test_pet_video.py"
+    ],
+    "tests": 45,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 4.068,
+    "environment": "Windows；QT_QPA_PLATFORM=offscreen；PYTHONPATH 指向备份 snapshot/src；禁用缓存和 conftest",
+    "report": "validation-pytest.xml"
+  },
+  "standalone_smoke": {
+    "passed": true,
+    "exit_code": 0,
+    "command": "python -B run_pet.py --status running --message 备份启动检查 --seconds 0.5",
+    "environment": "QT_QPA_PLATFORM=offscreen"
+  },
+  "syntax_check": [
+    "run_pet.py",
+    "verify_backup.py"
+  ],
+  "harness_integration_implemented": false,
+  "manual_visual_inspection_performed": false,
+  "notes": [
+    "未进行真实 Harness 会话联调；装配建议为待实施设计。",
+    "无桌面测试不能替代透明、置顶、拖动等实际桌面验收。",
+    "本轮未运行依赖完整 GenesisAI 宿主的 test_desktop_pet.py。"
+  ],
+  "delivery_files": [
+    {
+      "path": "DeepSeek-Harness装配建议.md",
+      "sha256": "8f02f0e10d4622872453c22d1d623a138f70f11fc8b158c3b2be22b1c4e09c0d"
+    },
+    {
+      "path": "README.md",
+      "sha256": "a2e76835d6711fa6720b457e036d87fa35563a08263bf9cd8e2556071d283952"
+    },
+    {
+      "path": "run_pet.py",
+      "sha256": "34d6269609afce5ff69971a2c76dc2fcc207d3bb166f8319ab18cb2284044179"
+    },
+    {
+      "path": "verify_backup.py",
+      "sha256": "48134506579e6ec2a6ed9d125316ad1a653eefa376be1865c34dcb8c97f5d9eb"
+    },
+    {
+      "path": "requirements-pet.txt",
+      "sha256": "0ede3eac68a39e5b6f4f9dd1fdaa5983cb4cc3bfe66fb7457c6e6669082a674f"
+    },
+    {
+      "path": "requirements-pet-observed.txt",
+      "sha256": "da2bf1beb70b4b281fa6317339f7c351000523422e4141010bd4dea15681c86b"
+    }
+  ],
+  "local_document_links_valid": true
+}

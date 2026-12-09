@@ -1,0 +1,6 @@
+# 备份时本机已安装的直接运行依赖，供同平台复现参考。
+# 此文件不是所有平台、所有传递依赖的通用锁文件。
+PySide6-Essentials==6.12.0
+shiboken6==6.12.0
+lunardate==0.3.1
+imageio-ffmpeg==0.8.2
