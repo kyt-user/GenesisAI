@@ -1,0 +1,789 @@
+{
+  "date": "2026-12-09",
+  "measurement": "len(json.dumps(value, ensure_ascii=False)); Python 默认分隔符；字符，不是 Token 或价格",
+  "scope": "默认45项受信任catalog；不含动态工具，不是某次实际下发集合",
+  "summary": {
+    "tools": 45,
+    "by_category": {
+      "kernel": 26,
+      "media": 4,
+      "novel": 4,
+      "office": 11
+    },
+    "definition_list_before_chars": 81578,
+    "definition_list_after_chars": 71093,
+    "parameters_without_defs": 45,
+    "parameters_with_defs": 0,
+    "results_without_defs": 13,
+    "results_with_defs": 32,
+    "definition_list_saved_chars": 10485
+  },
+  "source_sha256": "0f5e767b8f017037b5833966eb84494bc85ed4dbca8f80a249e9d5fabdac163f",
+  "rows": [
+    {
+      "name": "ask_user",
+      "category": "kernel",
+      "before": {
+        "definition_chars": 757,
+        "parameters_chars": 636,
+        "result_chars": 306
+      },
+      "after": {
+        "definition_chars": 524,
+        "parameters_chars": 403,
+        "result_chars": 306
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "attempt_completion",
+      "category": "kernel",
+      "before": {
+        "definition_chars": 681,
+        "parameters_chars": 553,
+        "result_chars": 306
+      },
+      "after": {
+        "definition_chars": 448,
+        "parameters_chars": 320,
+        "result_chars": 306
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "audio_transcribe",
+      "category": "media",
+      "before": {
+        "definition_chars": 1470,
+        "parameters_chars": 1261,
+        "result_chars": 1294
+      },
+      "after": {
+        "definition_chars": 1237,
+        "parameters_chars": 1028,
+        "result_chars": 1294
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "browser_action",
+      "category": "kernel",
+      "before": {
+        "definition_chars": 3640,
+        "parameters_chars": 3403,
+        "result_chars": 3089
+      },
+      "after": {
+        "definition_chars": 3407,
+        "parameters_chars": 3170,
+        "result_chars": 3089
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "browser_observe",
+      "category": "kernel",
+      "before": {
+        "definition_chars": 2118,
+        "parameters_chars": 1814,
+        "result_chars": 2845
+      },
+      "after": {
+        "definition_chars": 1885,
+        "parameters_chars": 1581,
+        "result_chars": 2845
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "browser_tabs",
+      "category": "kernel",
+      "before": {
+        "definition_chars": 479,
+        "parameters_chars": 316,
+        "result_chars": 834
+      },
+      "after": {
+        "definition_chars": 246,
+        "parameters_chars": 83,
+        "result_chars": 601
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": false
+    },
+    {
+      "name": "calculate_price",
+      "category": "kernel",
+      "before": {
+        "definition_chars": 1917,
+        "parameters_chars": 1722,
+        "result_chars": 306
+      },
+      "after": {
+        "definition_chars": 1684,
+        "parameters_chars": 1489,
+        "result_chars": 306
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "chapter_list",
+      "category": "novel",
+      "before": {
+        "definition_chars": 652,
+        "parameters_chars": 535,
+        "result_chars": 808
+      },
+      "after": {
+        "definition_chars": 419,
+        "parameters_chars": 302,
+        "result_chars": 575
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": false
+    },
+    {
+      "name": "chapter_outline",
+      "category": "novel",
+      "before": {
+        "definition_chars": 932,
+        "parameters_chars": 792,
+        "result_chars": 1975
+      },
+      "after": {
+        "definition_chars": 699,
+        "parameters_chars": 559,
+        "result_chars": 1975
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "chapter_read",
+      "category": "novel",
+      "before": {
+        "definition_chars": 738,
+        "parameters_chars": 624,
+        "result_chars": 780
+      },
+      "after": {
+        "definition_chars": 505,
+        "parameters_chars": 391,
+        "result_chars": 547
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": false
+    },
+    {
+      "name": "consistency_check",
+      "category": "novel",
+      "before": {
+        "definition_chars": 1250,
+        "parameters_chars": 1103,
+        "result_chars": 4317
+      },
+      "after": {
+        "definition_chars": 1017,
+        "parameters_chars": 870,
+        "result_chars": 4317
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "discover_tools",
+      "category": "kernel",
+      "before": {
+        "definition_chars": 1324,
+        "parameters_chars": 1176,
+        "result_chars": 306
+      },
+      "after": {
+        "definition_chars": 1091,
+        "parameters_chars": 943,
+        "result_chars": 306
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "docx_create",
+      "category": "office",
+      "before": {
+        "definition_chars": 1502,
+        "parameters_chars": 1349,
+        "result_chars": 1144
+      },
+      "after": {
+        "definition_chars": 1269,
+        "parameters_chars": 1116,
+        "result_chars": 911
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": false
+    },
+    {
+      "name": "docx_edit",
+      "category": "office",
+      "before": {
+        "definition_chars": 1106,
+        "parameters_chars": 951,
+        "result_chars": 1144
+      },
+      "after": {
+        "definition_chars": 873,
+        "parameters_chars": 718,
+        "result_chars": 911
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": false
+    },
+    {
+      "name": "docx_read",
+      "category": "office",
+      "before": {
+        "definition_chars": 1284,
+        "parameters_chars": 1137,
+        "result_chars": 1152
+      },
+      "after": {
+        "definition_chars": 1051,
+        "parameters_chars": 904,
+        "result_chars": 1152
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "editor",
+      "category": "kernel",
+      "before": {
+        "definition_chars": 10471,
+        "parameters_chars": 10027,
+        "result_chars": 3572
+      },
+      "after": {
+        "definition_chars": 10238,
+        "parameters_chars": 9794,
+        "result_chars": 3339
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": false
+    },
+    {
+      "name": "fetch_private_resource",
+      "category": "kernel",
+      "before": {
+        "definition_chars": 3393,
+        "parameters_chars": 3159,
+        "result_chars": 306
+      },
+      "after": {
+        "definition_chars": 3160,
+        "parameters_chars": 2926,
+        "result_chars": 306
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "fetch_web_content",
+      "category": "kernel",
+      "before": {
+        "definition_chars": 4256,
+        "parameters_chars": 3979,
+        "result_chars": 306
+      },
+      "after": {
+        "definition_chars": 4023,
+        "parameters_chars": 3746,
+        "result_chars": 306
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "inspect_project",
+      "category": "kernel",
+      "before": {
+        "definition_chars": 1214,
+        "parameters_chars": 911,
+        "result_chars": 306
+      },
+      "after": {
+        "definition_chars": 981,
+        "parameters_chars": 678,
+        "result_chars": 306
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "list_files",
+      "category": "kernel",
+      "before": {
+        "definition_chars": 910,
+        "parameters_chars": 788,
+        "result_chars": 306
+      },
+      "after": {
+        "definition_chars": 677,
+        "parameters_chars": 555,
+        "result_chars": 306
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "media_audio",
+      "category": "media",
+      "before": {
+        "definition_chars": 1071,
+        "parameters_chars": 914,
+        "result_chars": 1088
+      },
+      "after": {
+        "definition_chars": 838,
+        "parameters_chars": 681,
+        "result_chars": 855
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": false
+    },
+    {
+      "name": "media_probe",
+      "category": "media",
+      "before": {
+        "definition_chars": 735,
+        "parameters_chars": 591,
+        "result_chars": 1184
+      },
+      "after": {
+        "definition_chars": 502,
+        "parameters_chars": 358,
+        "result_chars": 1184
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "memory_maintenance",
+      "category": "kernel",
+      "before": {
+        "definition_chars": 1048,
+        "parameters_chars": 867,
+        "result_chars": 306
+      },
+      "after": {
+        "definition_chars": 815,
+        "parameters_chars": 634,
+        "result_chars": 306
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "memory_read",
+      "category": "kernel",
+      "before": {
+        "definition_chars": 1870,
+        "parameters_chars": 1600,
+        "result_chars": 306
+      },
+      "after": {
+        "definition_chars": 1637,
+        "parameters_chars": 1367,
+        "result_chars": 306
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "memory_search",
+      "category": "kernel",
+      "before": {
+        "definition_chars": 2027,
+        "parameters_chars": 1795,
+        "result_chars": 306
+      },
+      "after": {
+        "definition_chars": 1794,
+        "parameters_chars": 1562,
+        "result_chars": 306
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "memory_write",
+      "category": "kernel",
+      "before": {
+        "definition_chars": 2822,
+        "parameters_chars": 2642,
+        "result_chars": 306
+      },
+      "after": {
+        "definition_chars": 2589,
+        "parameters_chars": 2409,
+        "result_chars": 306
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "pdf_create",
+      "category": "office",
+      "before": {
+        "definition_chars": 938,
+        "parameters_chars": 794,
+        "result_chars": 1144
+      },
+      "after": {
+        "definition_chars": 705,
+        "parameters_chars": 561,
+        "result_chars": 911
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": false
+    },
+    {
+      "name": "pdf_ocr",
+      "category": "office",
+      "before": {
+        "definition_chars": 1494,
+        "parameters_chars": 1302,
+        "result_chars": 1006
+      },
+      "after": {
+        "definition_chars": 1261,
+        "parameters_chars": 1069,
+        "result_chars": 1006
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "pdf_read",
+      "category": "office",
+      "before": {
+        "definition_chars": 1126,
+        "parameters_chars": 988,
+        "result_chars": 1152
+      },
+      "after": {
+        "definition_chars": 893,
+        "parameters_chars": 755,
+        "result_chars": 1152
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "plan",
+      "category": "kernel",
+      "before": {
+        "definition_chars": 3316,
+        "parameters_chars": 3186,
+        "result_chars": 306
+      },
+      "after": {
+        "definition_chars": 3083,
+        "parameters_chars": 2953,
+        "result_chars": 306
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "pptx_create",
+      "category": "office",
+      "before": {
+        "definition_chars": 1365,
+        "parameters_chars": 1207,
+        "result_chars": 1144
+      },
+      "after": {
+        "definition_chars": 1132,
+        "parameters_chars": 974,
+        "result_chars": 911
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": false
+    },
+    {
+      "name": "pptx_read",
+      "category": "office",
+      "before": {
+        "definition_chars": 1130,
+        "parameters_chars": 988,
+        "result_chars": 1152
+      },
+      "after": {
+        "definition_chars": 897,
+        "parameters_chars": 755,
+        "result_chars": 1152
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "read_files",
+      "category": "kernel",
+      "before": {
+        "definition_chars": 2648,
+        "parameters_chars": 2275,
+        "result_chars": 5750
+      },
+      "after": {
+        "definition_chars": 2415,
+        "parameters_chars": 2042,
+        "result_chars": 5517
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": false
+    },
+    {
+      "name": "read_image",
+      "category": "kernel",
+      "before": {
+        "definition_chars": 1410,
+        "parameters_chars": 1221,
+        "result_chars": 306
+      },
+      "after": {
+        "definition_chars": 1177,
+        "parameters_chars": 988,
+        "result_chars": 306
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "read_job",
+      "category": "kernel",
+      "before": {
+        "definition_chars": 1591,
+        "parameters_chars": 1184,
+        "result_chars": 12574
+      },
+      "after": {
+        "definition_chars": 1358,
+        "parameters_chars": 951,
+        "result_chars": 12574
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "render_web_page",
+      "category": "kernel",
+      "before": {
+        "definition_chars": 3799,
+        "parameters_chars": 3621,
+        "result_chars": 306
+      },
+      "after": {
+        "definition_chars": 3566,
+        "parameters_chars": 3388,
+        "result_chars": 306
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "run_commands",
+      "category": "kernel",
+      "before": {
+        "definition_chars": 2859,
+        "parameters_chars": 2439,
+        "result_chars": 10551
+      },
+      "after": {
+        "definition_chars": 2626,
+        "parameters_chars": 2206,
+        "result_chars": 10551
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "search_codebase",
+      "category": "kernel",
+      "before": {
+        "definition_chars": 2498,
+        "parameters_chars": 2275,
+        "result_chars": 306
+      },
+      "after": {
+        "definition_chars": 2265,
+        "parameters_chars": 2042,
+        "result_chars": 306
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "stop_job",
+      "category": "kernel",
+      "before": {
+        "definition_chars": 518,
+        "parameters_chars": 414,
+        "result_chars": 306
+      },
+      "after": {
+        "definition_chars": 285,
+        "parameters_chars": 181,
+        "result_chars": 306
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "use_skill",
+      "category": "kernel",
+      "before": {
+        "definition_chars": 784,
+        "parameters_chars": 646,
+        "result_chars": 306
+      },
+      "after": {
+        "definition_chars": 551,
+        "parameters_chars": 413,
+        "result_chars": 306
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "video_frames",
+      "category": "media",
+      "before": {
+        "definition_chars": 1206,
+        "parameters_chars": 1028,
+        "result_chars": 1152
+      },
+      "after": {
+        "definition_chars": 973,
+        "parameters_chars": 795,
+        "result_chars": 919
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": false
+    },
+    {
+      "name": "write_job_input",
+      "category": "kernel",
+      "before": {
+        "definition_chars": 1390,
+        "parameters_chars": 1138,
+        "result_chars": 306
+      },
+      "after": {
+        "definition_chars": 1157,
+        "parameters_chars": 905,
+        "result_chars": 306
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    },
+    {
+      "name": "xlsx_create",
+      "category": "office",
+      "before": {
+        "definition_chars": 1082,
+        "parameters_chars": 966,
+        "result_chars": 1144
+      },
+      "after": {
+        "definition_chars": 849,
+        "parameters_chars": 733,
+        "result_chars": 911
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": false
+    },
+    {
+      "name": "xlsx_edit",
+      "category": "office",
+      "before": {
+        "definition_chars": 1134,
+        "parameters_chars": 1020,
+        "result_chars": 1144
+      },
+      "after": {
+        "definition_chars": 901,
+        "parameters_chars": 787,
+        "result_chars": 911
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": false
+    },
+    {
+      "name": "xlsx_read",
+      "category": "office",
+      "before": {
+        "definition_chars": 1533,
+        "parameters_chars": 1370,
+        "result_chars": 1152
+      },
+      "after": {
+        "definition_chars": 1300,
+        "parameters_chars": 1137,
+        "result_chars": 1152
+      },
+      "definition_saved_chars": 233,
+      "parameters_jsonvalue_definition": false,
+      "result_jsonvalue_definition": true
+    }
+  ]
+}

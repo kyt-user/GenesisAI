@@ -48,7 +48,20 @@ _JSON_DEFINITION = {'anyOf': [
 
 
 def _complete_schema(schema):
-    """把异构 JSON 的唯一递归定义放在根节点，嵌套字段共享同一引用。"""
+    """只有声明实际引用异构 JSON 时才附加递归定义，所有嵌套字段共享根引用。"""
+    def referenced(node):
+        if not isinstance(node, dict):
+            return False
+        if node.get('$ref') == '#/$defs/JsonValue':
+            return True
+        # 只遍历本编译器生成的 Schema 子节点，default/enum/说明中的字面数据不是引用。
+        children = list(node.get('properties', {}).values())
+        for keyword in ('anyOf', 'oneOf'):
+            children.extend(node.get(keyword, []))
+        children.extend(node.get(keyword) for keyword in ('items', 'additionalProperties'))
+        return any(referenced(child) for child in children)
+    if not referenced(schema):
+        return dict(schema)
     return {**schema, '$defs': {'JsonValue': _JSON_DEFINITION}}
 
 

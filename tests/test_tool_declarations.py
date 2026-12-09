@@ -10,7 +10,7 @@ import pytest
 import cloudpickle
 
 from genesisai.core.tools import (
-    Continuation, DeclarationError, Failure, Job, Param, ReadPath, ToolContext, ToolResult, WritePath, tool,
+    Continuation, DeclarationError, Failure, Job, JsonValue, Param, ReadPath, ToolContext, ToolResult, WritePath, tool,
 )
 from genesisai.core.tools.base import SchemaValidationError
 from genesisai.core.tools.declaration import schema_for
@@ -39,6 +39,22 @@ class Add:
 class Remove:
     operation: Literal['remove']
     name: str
+
+
+@dataclass(frozen=True)
+class JsonEnvelope:
+    operation: Literal['json']
+    payload: list[dict[str, JsonValue]]
+    count: int = 3
+
+
+@tool
+def declaration_json(ctx: ToolContext, *, request: Annotated[JsonEnvelope | Remove, Param('递归 JSON 或删除说明', discriminator='operation')],
+                     optional: Annotated[JsonValue, Param('可省略的异构 JSON')] = None) -> dict[str, JsonValue]:
+    """验证带默认值的嵌套异构 JSON 经真实工作进程仍遵循严格契约。"""
+    return {'payload': request.payload if isinstance(request, JsonEnvelope) else request.name,
+            'optional': optional, 'count': request.count if isinstance(request, JsonEnvelope) else 0,
+            'worker_pid': os.getpid()}
 
 
 @tool
@@ -159,7 +175,7 @@ def declaration_runtime(tmp_path):
     # 测试模块不安装到子进程路径；按值冻结测试用函数和数据类。
     cloudpickle.register_pickle_by_value(sys.modules[__name__])
     workspace, output, store, runtime = runtime_for(tmp_path)
-    for definition in (declaration_sum, declaration_nested, declaration_read, declaration_bad_write, declaration_partial):
+    for definition in (declaration_sum, declaration_nested, declaration_read, declaration_bad_write, declaration_partial, declaration_json):
         runtime.register_tool(definition.descriptor(), definition.implementation())
     yield workspace, output, store, runtime
     runtime.close()
@@ -183,6 +199,62 @@ def test_real_worker_constructs_nested_arguments(declaration_runtime):
     runtime = declaration_runtime[-1]
     result = execute(runtime, 'declaration_nested', {'request': {'operation': 'add', 'item': {'name': '甲'}}, 'note': None})
     assert result['ok'] and result['data']['value'] == '2:None', result
+
+
+def test_unused_json_definition_is_absent_from_input_and_output_schemas():
+    for definition in (declaration_sum, declaration_nested, declaration_read):
+        assert '$defs' not in definition.parameters
+        assert '$defs' not in definition.result_schema
+
+
+def test_nested_json_reference_keeps_one_root_definition_and_defaults():
+    from genesisai.core.tools.declaration import _complete_schema
+    schema = declaration_json.parameters
+    assert set(schema['$defs']) == {'JsonValue'}
+    assert schema['properties']['optional']['default'] is None
+    assert '$defs' not in schema['properties']['request']
+    assert _complete_schema(schema) == schema
+    assert set(declaration_json.result_schema['$defs']) == {'JsonValue'}
+    # 文案或默认 JSON 数据恰好含 $ref 不代表 Schema 真的依赖该定义。
+    literal = {'type': 'object', 'default': {'$ref': '#/$defs/JsonValue'},
+               'description': '#/$defs/JsonValue', 'enum': [{'$ref': '#/$defs/JsonValue'}]}
+    assert _complete_schema(literal) == literal
+    # 字段名与 Schema 关键字相同，也必须继续检查该字段的类型引用。
+    nested = {'type': 'object', 'properties': {'default': {'type': 'array', 'items': {'$ref': '#/$defs/JsonValue'}}}}
+    assert '$defs' in _complete_schema(nested)
+    assert '$defs' not in nested
+
+
+@pytest.mark.parametrize('value', [float('nan'), float('inf'), {1: '非字符串键'}, {'nested': (1, 2)}, {'nested': object()}])
+def test_recursive_json_values_still_reject_invalid_python_values(value):
+    with pytest.raises(SchemaValidationError):
+        declaration_json.bind({'request': {'operation': 'json', 'payload': [{'value': value}]}})
+    from genesisai.shared.security import ToolError
+    with pytest.raises(ToolError) as result:
+        _invalid_json_output(value)
+    assert result.value.error_type == 'invalid_result'
+
+
+def _invalid_json_output(value):
+    """构造独立返回值探针，实际走声明输出校验。"""
+    @tool
+    def invalid_json(ctx: ToolContext) -> dict[str, JsonValue]:
+        """返回不符合 JSON 契约的 Python 对象。"""
+        return {'value': value}
+    return invalid_json.implementation().execute(None, {})
+
+
+def test_real_worker_retains_recursive_json_and_rejects_invalid_nested_fields(declaration_runtime):
+    _, _, store, runtime = declaration_runtime
+    payload = [{'nested': [None, True, 1, 1.5, '中文', {'deep': [False, []]}]}]
+    result = execute(runtime, 'declaration_json', {'request': {'operation': 'json', 'payload': payload}})
+    assert result['ok'], result
+    assert result['data']['payload'] == payload
+    assert result['data']['optional'] is None and result['data']['count'] == 3
+    assert result['data']['worker_pid'] != os.getpid()
+    rejected = execute(runtime, 'declaration_json', {'request': {'operation': 'json', 'payload': payload, 'count': True}}, 'invalid_json_count')
+    assert rejected['error']['execution_state'] == 'not_started'
+    assert store.record.calls['invalid_json_count']['executed'] is False
 
 
 def test_declared_read_uses_existing_durable_job_and_access(declaration_runtime, tmp_path):
