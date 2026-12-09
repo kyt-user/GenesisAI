@@ -514,6 +514,43 @@ class RecoveryMixin:
         sources = '、'.join(f'[{ref}]' for ref in refs[-3:])
         return reason + f' 已读取的来源为 {sources}，但当前问题尚未形成可验证答案。'
 
+    # 只有本轮确实涉及价格时，才把"回答里没有价格"判为缺口。
+    PRICE_CONTEXT = re.compile(
+        r'价格|售价|报价|费用|总额|单价|运费|汇率|收费|金额|多少钱'
+        r'|\b(?:prices?|pricing|fees?|quotation|exchange rate|how much)\b'
+        r'|\bwhat\s+(?:does|do|will|would)\b.{0,120}\bcost\b', re.I)
+
+    def _price_context_active(self):
+        """判断本轮任务是否真的涉及价格，避免一次误判把纠正后的回答终止。"""
+        record = self.store.record
+        state = record.run_runtime
+        objective = state.get('objective', '')
+        # “预算/成本”也用于 token、上下文和算法，不单独作为货币语境。
+        if self.PRICE_CONTEXT.search(objective) or self._price_claims(objective):
+            return True
+        # 新工程任务仍保留历史来源供追溯，但不能因此继承上一轮的价格缺口。
+        refs = set(state['evidence_refs'])
+        if record.history and not (state.get('followup') or state.get('task_continuation')):
+            refs.difference_update(record.history[-1].get('evidence_refs', []))
+        for activity in state.get('tool_activity', []):
+            if not activity.get('ok'):
+                continue
+            if activity.get('tool') == 'calculate_price':
+                return True
+            # 同一来源本轮可能再次主动读取；以成功工具结果恢复其当前语境。
+            result = record.calls.get(activity['call_id'], {}).get('result') or {}
+            data = result.get('data') or {}
+            refs.update(result.get('source_refs') or [])
+            if isinstance(data, dict):
+                refs.update(data.get('source_refs') or [])
+        if any(record.sources.get(ref, {}).get('kind') == 'price_calculation' for ref in refs):
+            return True
+        for item in state.get('evidence', {}).values():
+            text = item.get('text_span') or ''
+            if item.get('source_ref') in refs and (self.PRICE_CONTEXT.search(text) or self._price_claims(text)):
+                return True
+        return False
+
     def _price_gap(self):
         state = self.store.record.run_runtime
         if state['evidence_refs']:

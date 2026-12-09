@@ -10,11 +10,28 @@ CURRENCIES = {'cny': 'CNY', 'rmb': 'CNY', '人民币': 'CNY', '元': 'CNY', '¥'
     'hkd': 'HKD', '港元': 'HKD', 'aud': 'AUD', 'cad': 'CAD'}
 NUMBER = r'[+-]?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?'
 CODE = r'CNY|RMB|USD|EUR|GBP|JPY|HKD|AUD|CAD'
-PREFIX = rf'(?<![A-Za-z0-9_])(?:{CODE})|人民币|美元|欧元|英镑|日元|港元|[¥￥$€£]'
-SUFFIX = rf'(?:{CODE})(?![A-Za-z0-9_])|人民币|美元|欧元|英镑|日元|港元|元'
+WORD = r'人民币|美元|欧元|英镑|日元|港元'
+# 左边界必须覆盖整个候选分支，否则中文币种词会绕过标识符边界。
+PREFIX = rf'(?<![A-Za-z0-9_])(?:{CODE}|{WORD}|[¥￥$€£])'
+# "元"只在收尾位置才算货币单位，避免"元素""元件"等普通词被当成金额。
+YUAN = r'元(?=$|[\s，。；、！？：,.;:!?)）】\]」』》〉"\'`*_~/|%+\-]|起|整|以|左|右|多|余|钱|每|上下)'
+SUFFIX = rf'(?:{CODE})(?![A-Za-z0-9_])|{WORD}|{YUAN}'
+# 金额左侧排除编号连字符，避免 "UID-03 元素" 里的 03 被当作金额。
 PRICE_CLAIM = re.compile(rf'(?P<sign>[+-]?)(?P<currency>{PREFIX})\s*'
     rf'(?P<amount>{NUMBER})(?![A-Za-z0-9_]|[.,][0-9])|'
-    rf'(?<![A-Za-z0-9_,.])(?P<suffix_amount>{NUMBER})\s*(?P<suffix_currency>{SUFFIX})', re.I)
+    rf'(?<![A-Za-z0-9_,.\-/–—])(?P<suffix_amount>{NUMBER})\s*(?P<suffix_currency>{SUFFIX})', re.I)
+# 代码围栏、网址、来源引用和长标识符不参与价格识别，替换为等长空白以保留原文偏移。
+# 行内反引号属于常见报价排版，保留参与识别。
+NOISE = re.compile(
+    r'```.*?```|https?://[^\s)\]}"\'，。；、]+|src_[0-9a-f]{8,}'
+    r'|(?<![A-Za-z0-9_])(?=[A-Za-z0-9_+./\\-]*[A-Za-z])[A-Za-z0-9_+./\\-]{16,}(?![A-Za-z0-9_])',
+    re.S)
+
+
+def mask_noise(content):
+    """遮蔽代码围栏、链接、来源引用和长标识符，返回与原文等长的文本。"""
+    text = content or ''
+    return NOISE.sub(lambda match: ' ' * len(match.group(0)), text)
 
 
 def decimal(value):
@@ -34,16 +51,25 @@ def canonical(value):
     return text.rstrip('0').rstrip('.') if '.' in text else text
 
 
-def price_claims(content):
-    values = set()
-    for match in PRICE_CLAIM.finditer(content or ''):
+def price_claim_spans(content):
+    """提取价格声明及其在原文中的字符区间，供语境判定复用。"""
+    text = mask_noise(content)
+    spans = []
+    for match in PRICE_CLAIM.finditer(text):
         code = match['currency'] or match['suffix_currency']
         raw = match['amount'] or match['suffix_amount']
         if match['sign']:
             if raw[0] in '+-': continue
             raw = match['sign'] + raw
-        try: values.add((CURRENCIES[code.casefold()], canonical(raw)))
-        except ToolError: continue
+        try: spans.append((CURRENCIES[code.casefold()], canonical(raw), match.start(), match.end()))
+        except (ToolError, KeyError): continue
+    return spans
+
+
+def price_claims(content):
+    values = set()
+    for code, amount, _, _ in price_claim_spans(content):
+        values.add((code, amount))
     return values
 
 

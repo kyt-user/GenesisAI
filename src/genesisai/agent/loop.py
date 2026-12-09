@@ -864,7 +864,7 @@ class Runner(RequestBudgetMixin, JobWaitMixin, SteeringMixin, RecoveryMixin, Rec
         if unsupported_prices:
             return self._recover_unsupported_prices()
         if (state["recovery_counts"].get("evidence_claim") and not self._price_claims(answer_text)
-                and not answer_text.lstrip().startswith("[[PARTIAL]]")):
+                and not answer_text.lstrip().startswith("[[PARTIAL]]") and self._price_context_active()):
             return self._price_gap()
         self.store.verify_artifacts(current_run_only=True)
         EvidenceBundle(self.store).verify()

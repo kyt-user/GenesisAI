@@ -102,6 +102,59 @@ def test_process_narrative_preserves_protocol_reference_and_price_gates(env, tex
     assert not values(events, 'assistant_progress')
 
 
+def test_price_gap_is_inactive_for_non_price_task(env):
+    """非询价任务不因历史计数被判为价格缺口。"""
+    runner, _ = capture(FakeModel(), env[3])
+    assert runner._price_context_active() is False
+
+
+@pytest.mark.parametrize('objective', [
+    '这个商品多少钱？', 'What is the price of this product?', 'What does this product cost?',
+])
+def test_price_recovery_keeps_missing_quote_partial(env, objective):
+    """真实询价不能靠删掉无依据报价就把任务标为完成。"""
+    runner, _ = capture(FakeModel(
+        Response(content='售价 USD 999。'), Response(content='暂时没有查到相关资料。'),
+    ), env[3])
+    result = runner.start(objective)
+    assert result['status'] == 'partial'
+    assert env[2].record.run_runtime['stop_reason'] == 'unsupported_evidence_claim'
+    assert 'USD 999' not in result['answer']
+
+
+@pytest.mark.parametrize('with_old_calculation', [False, True])
+@pytest.mark.parametrize('objective', [
+    '解释工程任务编号的含义。', '解释 token 预算和上下文预算的区别。', '解释算法的时间成本。',
+])
+def test_non_price_recovery_delivers_corrected_answer(env, with_old_calculation, objective):
+    """工程任务纠正无依据价格后正常交付，未引用的旧计算不影响本轮。"""
+    _, _, store, runtime = env
+    if with_old_calculation:
+        store.record.sources['src_0123456789abcdef'] = {'kind': 'price_calculation', 'text': 'USD 10'}
+    answer = 'UID-03 元素检查负责检查页面元素。'
+    runner, _ = capture(FakeModel(Response(content='USD 999。'), Response(content=answer)), runtime)
+    result = runner.start(objective)
+    assert result['status'] == 'completed' and result['answer'] == answer
+    assert store.record.run_runtime['recovery_counts']['evidence_claim'] == 1
+
+
+@pytest.mark.parametrize('followup', [False, True])
+@pytest.mark.parametrize('reread', [False, True])
+def test_price_context_distinguishes_inherited_evidence_from_followup(env, followup, reread):
+    """历史报价仅在追问或本轮主动重读时有效，不污染另一个工程任务。"""
+    _, _, store, runtime = env
+    ref = 'src_0123456789abcdef'
+    store.record.history.append({'evidence_refs': [ref]})
+    state = store.record.run_runtime
+    state.update(objective='解释工程编号。', followup=followup, evidence_refs=[ref],
+                 evidence={'quoted': {'source_ref': ref, 'text_span': '售价 USD 10'}})
+    if reread:
+        store.record.calls['read_again'] = {'result': {'ok': True, 'data': {'source_refs': [ref]}}}
+        state['tool_activity'] = [{'call_id': 'read_again', 'tool': 'fetch_web_content', 'ok': True}]
+    runner, _ = capture(FakeModel(), runtime)
+    assert runner._price_context_active() is (followup or reread)
+
+
 def test_retries_isolate_reasoning_and_only_close_complete_response(env):
     class APIConnectionError(Exception):
         pass
