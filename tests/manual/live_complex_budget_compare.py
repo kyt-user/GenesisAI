@@ -145,6 +145,14 @@ def execute_control(store, progress, action):
     return RunControl(progress,inbox=inbox).execute(action)
 
 
+def restrict_file_access(runtime, workspace, acceptance):
+    """auto 仍免常规确认；文件读取限工作区与验收器，写入限工作区，命令不是 OS 沙箱。"""
+    workspace, acceptance = workspace.resolve(), acceptance.resolve()
+    runtime.access.host_access = False
+    runtime.access.roots = [workspace, acceptance]
+    runtime.access.output = runtime.access.workspace = workspace
+
+
 def run_variant(args):
     root, repo = args.root.resolve(), args.repo.resolve()
     if (args.continue_confirmations or args.approve_generated_starters) and args.variant != 'candidate':
@@ -208,6 +216,10 @@ def run_variant(args):
             store.record.apply(grants=[str(workspace),str(acceptance)],output=str(workspace),permission_mode='auto')
             store.commit()
         runtime=ToolRuntime(store,Access([workspace,acceptance],workspace,store.root,workspace_root=workspace),providers=[],permission_mode='auto')
+        restrict_file_access(runtime,workspace,acceptance)
+        report['file_access_boundary']={'host_access':False,'read_roots':[str(workspace),str(acceptance)],
+            'write_workspace':str(workspace),'commands_are_os_sandboxed':False,
+            'historical_note':'该限制仅作用于本版驱动后续运行，旧比较与其日志未更改'}
         report['session_id']=store.id
         runner=Runner(model,runtime,**manifest['limits'],on_event=progress)
         if prior is None:

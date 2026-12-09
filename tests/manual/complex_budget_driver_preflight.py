@@ -8,7 +8,7 @@ import sys
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from complex_budget_fixture import prepare
-from live_complex_budget_compare import confirm_generated_starters, execute_control, isolation_probe, write_json
+from live_complex_budget_compare import confirm_generated_starters, execute_control, isolation_probe, restrict_file_access, write_json
 
 
 class FakeModel:
@@ -50,12 +50,28 @@ def main():
     store.record.apply(grants=[str(workspace)],output=str(workspace),permission_mode='auto')
     store.commit()
     def runtime_for(current):
-        return ToolRuntime(current,Access([workspace],workspace,current.root,workspace_root=workspace),
-                           providers=[],permission_mode='auto')
+        runtime=ToolRuntime(current,Access([workspace,attempt/'acceptance.py'],workspace,current.root,workspace_root=workspace),
+                            providers=[],permission_mode='auto')
+        restrict_file_access(runtime,workspace,attempt/'acceptance.py')
+        return runtime
     calls=[ToolCall(id='delete_'+name,name='editor',arguments=json.dumps({
         'operation':'delete','path':'eventlog/'+name+'.py'})) for name in ('parser','stats','cli')]
     runtime=runtime_for(store)
     try:
+        checks={}
+        for name,tool,arguments in (
+            ('parent_attempt_denied','list_files',{'path':str(attempt)}),
+            ('unrelated_source_denied','read_files',{'path':str(args.source/'src/genesisai/agent/loop.py')}),
+            ('fixed_acceptance_allowed','read_files',{'path':str(attempt/'acceptance.py')}),
+        ):
+            value=runtime.execute({'id':'scope_'+name,'name':tool,'arguments':json.dumps(arguments)})
+            if name.endswith('_denied'):
+                assert value.get('ok') is False and value['error']['code']=='permission_denied',value
+                checks[name]=True
+            else:
+                assert value.get('ok') and '固定验收器' in json.dumps(value,ensure_ascii=False),value
+                checks[name]=True
+        report['file_scope_checks']=checks
         runner=Runner(FakeModel(Response(tool_calls=calls,finish_reason='tool_calls',usage={'total_tokens':100})),
                       runtime,token_budget=100000,max_rounds=6,max_tools=10,seconds=120)
         first=execute_control(store,lambda *a:None,lambda:runner.start('删除这三个合成占位源码文件：eventlog/parser.py、stats.py、cli.py，然后如实报告。'))
@@ -80,6 +96,7 @@ def main():
         after=dict(restored.record.run_runtime['request_budget'])
         assert restored.record.run_id==run_id
         assert restored.record.run_runtime['shared_budget']==scope
+        assert runtime.access.host_access is False
         assert result['status']=='completed',result
         assert after['requests']==3 and after['charged_tokens']==300,after
         assert after['tools']==4 and after['closed_by']==scope['scope'],after

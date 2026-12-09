@@ -392,5 +392,17 @@
   },
   "offline_confirmation_preflight": "temp/complex-budget-confirmation-preflight-20261209-c/report.json",
   "outbound_scope_audit": "temp/complex-budget-ab-20261209-a/outbound-scope.json",
-  "approval_review": "首次候选4命令执行前自动审批拒绝；核实合成数据与api.deepseek.com目的地后，同一命令复核获准；拒绝阶段零模型请求"
+  "approval_review": "首次候选4命令执行前自动审批拒绝；核实合成数据与api.deepseek.com目的地后，同一命令复核获准；拒绝阶段零模型请求",
+  "post_audit_corrections": {
+    "analysis": "todo/2026-12-09-complex-budget-failure-analysis.md",
+    "evidence": "todo/evidence/2026-12-09-complex-budget-failure-analysis.json",
+    "baseline_truncation": "三次completion=reasoning=4096，正文和工具调用均为空；不是已输出的代码正文截断",
+    "historical_host_access": true,
+    "scope_statement_corrected": "旧outbound-scope只检查Access构造roots，遗漏auto使host_access=True；只授予的说法不能作为权限保证",
+    "original_outbound_scope_sha256": "2885bab9e6c8fffc72ac04154347f2818f5b9808d629298050c6a833eba1f4dd",
+    "original_outbound_scope_preserved": true,
+    "actual_observed_data": "合成文件/验收器/任务副本，父attempt目录元数据，应用系统提示与工具Schema，当前作业和解释器信息；未见其他文件正文或凭据正文",
+    "future_driver_only": "显式host_access=False与精确roots；任意命令仍非OS沙箱，不重跑旧比较",
+    "offline_scope_and_resume_check": "temp/complex-budget-confirmation-preflight-20261209-d/report.json"
+  }
 }

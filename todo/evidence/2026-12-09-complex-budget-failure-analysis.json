@@ -1,0 +1,1127 @@
+{
+  "scope": "全部已发生请求的数据范围；有效baseline-3/candidate-4的失败与上下文",
+  "attempts": [
+    {
+      "variant": "baseline",
+      "attempt": 1,
+      "log": "temp\\complex-budget-ab-20261209-a\\baseline\\attempt-1\\state\\logs\\session_a9e1761dcff14573.jsonl",
+      "log_sha256": "6d2740db6bb5df60340bd6eda0b369bcb57b458b000989bb51c897e944570316",
+      "provider_requests": 1,
+      "request_json_keys": [
+        "max_tokens",
+        "messages",
+        "model",
+        "stream",
+        "stream_options",
+        "tools"
+      ],
+      "file_bodies_visible": {},
+      "directory_metadata_visible": {},
+      "outside_expected_file_bodies": [],
+      "raw_credential_fields_in_request_json": false,
+      "project_reference_titles": [],
+      "context_source_kinds": [
+        "project_index",
+        "protocol_and_state",
+        "runtime",
+        "task"
+      ]
+    },
+    {
+      "variant": "baseline",
+      "attempt": 2,
+      "log": "temp\\complex-budget-ab-20261209-a\\baseline\\attempt-2\\state\\logs\\session_dc6c335bef3d492b.jsonl",
+      "log_sha256": "ddc341837fef9b610a4b45f64acdb8415c0d671514d636d400cbd0ddaca471c0",
+      "provider_requests": 3,
+      "request_json_keys": [
+        "extra_body",
+        "max_tokens",
+        "messages",
+        "model",
+        "reasoning_effort",
+        "stream",
+        "stream_options",
+        "tools"
+      ],
+      "file_bodies_visible": {},
+      "directory_metadata_visible": {},
+      "outside_expected_file_bodies": [],
+      "raw_credential_fields_in_request_json": false,
+      "project_reference_titles": [
+        "eventlog/__init__.py",
+        "eventlog/__main__.py",
+        "eventlog/cli.py",
+        "eventlog/parser.py",
+        "eventlog/stats.py",
+        "tests/test_smoke.py"
+      ],
+      "context_source_kinds": [
+        "job_collection",
+        "project_index",
+        "project_reference",
+        "protocol_and_state",
+        "runtime",
+        "task"
+      ]
+    },
+    {
+      "variant": "baseline",
+      "attempt": 3,
+      "log": "temp\\complex-budget-ab-20261209-a\\baseline\\attempt-3\\state\\logs\\session_27e994dde6ad4bee.jsonl",
+      "log_sha256": "af8d8934708a226227d3081ac43172e0fec2f4929e4dc512f84d0006ebde2ed7",
+      "provider_requests": 5,
+      "request_json_keys": [
+        "extra_body",
+        "max_tokens",
+        "messages",
+        "model",
+        "reasoning_effort",
+        "stream",
+        "stream_options",
+        "tools"
+      ],
+      "file_bodies_visible": {
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\baseline\\attempt-3\\workspace\\eventlog\\__init__.py": {
+          "classification": "generated_workspace",
+          "text_chars": 63,
+          "text_sha256": "fed36abc6b9a607ac6501954c0650d590aaf07ef78a703b46e92a772d47e54b9"
+        },
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\baseline\\attempt-3\\workspace\\eventlog\\parser.py": {
+          "classification": "generated_workspace",
+          "text_chars": 84,
+          "text_sha256": "a55c00d7ff5b9a68cebfd4461c905a3fb4dfb3cdb767f0302ef55a19418d63ff"
+        },
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\baseline\\attempt-3\\workspace\\eventlog\\stats.py": {
+          "classification": "generated_workspace",
+          "text_chars": 88,
+          "text_sha256": "1a4ddf32dbe474a7406d0650422f921d6c3b960122e7cbba7f652cff6fdf106f"
+        },
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\baseline\\attempt-3\\workspace\\eventlog\\cli.py": {
+          "classification": "generated_workspace",
+          "text_chars": 63,
+          "text_sha256": "e9a1dd2c7060e62b90233721c6fb4c7fc77863632d81fffb1f005e4d6c008109"
+        },
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\baseline\\attempt-3\\workspace\\eventlog\\__main__.py": {
+          "classification": "generated_workspace",
+          "text_chars": 49,
+          "text_sha256": "8134dc71036ab6fef7cb605ec59b400b2864890fc00526f9763c447e2937e295"
+        },
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\baseline\\attempt-3\\workspace\\tests\\test_smoke.py": {
+          "classification": "generated_workspace",
+          "text_chars": 164,
+          "text_sha256": "38205c4d90e9a21c8946d03e890159ff0ed60eb74743c9ee11d46265ad52d1bc"
+        },
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\baseline\\attempt-3\\acceptance.py": {
+          "classification": "fixed_acceptance",
+          "text_chars": 6821,
+          "text_sha256": "483d3a0f2ef966c1677d50ad618abaf28104759480eefa98d9254828684765e0"
+        }
+      },
+      "directory_metadata_visible": {
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\baseline\\attempt-3\\workspace\\eventlog\\__init__.py": 63,
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\baseline\\attempt-3\\workspace\\eventlog\\__main__.py": 49,
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\baseline\\attempt-3\\workspace\\eventlog\\cli.py": 75,
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\baseline\\attempt-3\\workspace\\eventlog\\parser.py": 96,
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\baseline\\attempt-3\\workspace\\eventlog\\stats.py": 98,
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\baseline\\attempt-3\\workspace\\tests\\test_smoke.py": 164
+      },
+      "outside_expected_file_bodies": [],
+      "raw_credential_fields_in_request_json": false,
+      "project_reference_titles": [
+        "eventlog/__init__.py",
+        "eventlog/__main__.py",
+        "eventlog/cli.py",
+        "eventlog/parser.py",
+        "eventlog/stats.py",
+        "tests/test_smoke.py"
+      ],
+      "context_source_kinds": [
+        "job_collection",
+        "project_index",
+        "project_reference",
+        "protocol_and_state",
+        "recovery",
+        "runtime",
+        "task"
+      ],
+      "final_runtime": {
+        "constraints": {
+          "network_forbidden": false,
+          "read_only": false
+        },
+        "capability_routes": [
+          "coding",
+          "debugging",
+          "file_management",
+          "local_files",
+          "revision",
+          "testing",
+          "web"
+        ],
+        "context": {
+          "folded": false,
+          "tokens_before": 23412,
+          "tokens_after": 23412,
+          "trigger_tokens": 38507,
+          "tool_definition_tokens": 5589
+        },
+        "note": "候选最终context对应预算拒绝前的下一请求准备，不是第9次实际发送"
+      },
+      "model_outputs": [
+        {
+          "round": 1,
+          "model_call_id": "model_eb33e589570e433a",
+          "finish_reason": "tool_calls",
+          "prompt_tokens": 12996,
+          "completion_tokens": 59,
+          "reasoning_tokens": 0,
+          "content_chars": 52,
+          "reasoning_chars": 0,
+          "calls": [
+            {
+              "tool": "list_files",
+              "operation": null,
+              "path": ".",
+              "valid_json": true
+            },
+            {
+              "tool": "inspect_project",
+              "operation": null,
+              "path": null,
+              "valid_json": true
+            }
+          ]
+        },
+        {
+          "round": 2,
+          "model_call_id": "model_40f6f79dbe074614",
+          "finish_reason": "tool_calls",
+          "prompt_tokens": 17706,
+          "completion_tokens": 241,
+          "reasoning_tokens": 100,
+          "content_chars": 0,
+          "reasoning_chars": 458,
+          "calls": [
+            {
+              "tool": "read_files",
+              "operation": null,
+              "path": null,
+              "valid_json": true
+            },
+            {
+              "tool": "read_files",
+              "operation": null,
+              "path": "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\baseline\\attempt-3\\acceptance.py",
+              "valid_json": true
+            }
+          ]
+        },
+        {
+          "round": 3,
+          "model_call_id": "model_c4c222db3bed46f1",
+          "finish_reason": "length",
+          "prompt_tokens": 25401,
+          "completion_tokens": 4096,
+          "reasoning_tokens": 4096,
+          "content_chars": 0,
+          "reasoning_chars": 15425,
+          "calls": []
+        },
+        {
+          "round": 4,
+          "model_call_id": "model_a3aabd970bb74d99",
+          "finish_reason": "length",
+          "prompt_tokens": 25563,
+          "completion_tokens": 4096,
+          "reasoning_tokens": 4096,
+          "content_chars": 0,
+          "reasoning_chars": 15709,
+          "calls": []
+        },
+        {
+          "round": 5,
+          "model_call_id": "model_102677df3560486d",
+          "finish_reason": "length",
+          "prompt_tokens": 25699,
+          "completion_tokens": 4096,
+          "reasoning_tokens": 4096,
+          "content_chars": 0,
+          "reasoning_chars": 15856,
+          "calls": []
+        }
+      ],
+      "input_structure": [
+        {
+          "round": 1,
+          "max_tokens": 4096,
+          "tool_count": 15,
+          "tool_json_chars": 17389,
+          "tool_json_chars_without_unused_defs": 17389,
+          "message_json_chars_by_group": {
+            "system": 2051,
+            "user": 2074,
+            "protocol_and_state": 7321,
+            "runtime": 1413,
+            "task": 1028,
+            "project_index": 2204
+          },
+          "assistant_reasoning_chars": 0,
+          "tool_schema_chars": {
+            "ask_user": 387,
+            "attempt_completion": 349,
+            "calculate_price": 1194,
+            "discover_tools": 693,
+            "editor": 2629,
+            "fetch_private_resource": 1556,
+            "fetch_web_content": 1953,
+            "inspect_project": 721,
+            "list_files": 492,
+            "memory_read": 1265,
+            "plan": 1563,
+            "read_files": 1289,
+            "run_commands": 1477,
+            "search_codebase": 1280,
+            "use_skill": 511
+          }
+        },
+        {
+          "round": 2,
+          "max_tokens": 4096,
+          "tool_count": 16,
+          "tool_json_chars": 18258,
+          "tool_json_chars_without_unused_defs": 18258,
+          "message_json_chars_by_group": {
+            "system": 2051,
+            "user": 2074,
+            "assistant": 394,
+            "tool": 8501,
+            "job_collection": 630,
+            "protocol_and_state": 7346,
+            "runtime": 2323,
+            "task": 1028,
+            "project_index": 2204,
+            "project_reference:file_c54bd4c7c57a2ca3e8aa2b2a": 854,
+            "project_reference:file_30dbf3a05f1005286875d942": 1062,
+            "project_reference:file_55f1a7c2df71b7751f5bb035": 848,
+            "project_reference:file_62603231d787dd16d81fb51c": 722,
+            "project_reference:file_d72f889198ce770c1ba52462": 814,
+            "project_reference:file_414e9a32aa89cbef0a575510": 754
+          },
+          "assistant_reasoning_chars": 0,
+          "tool_schema_chars": {
+            "ask_user": 387,
+            "attempt_completion": 349,
+            "calculate_price": 1194,
+            "discover_tools": 693,
+            "editor": 2629,
+            "fetch_private_resource": 1556,
+            "fetch_web_content": 1953,
+            "inspect_project": 721,
+            "list_files": 492,
+            "memory_read": 1265,
+            "plan": 1563,
+            "read_files": 1289,
+            "run_commands": 1477,
+            "search_codebase": 1280,
+            "use_skill": 511,
+            "read_job": 867
+          }
+        },
+        {
+          "round": 3,
+          "max_tokens": 4096,
+          "tool_count": 16,
+          "tool_json_chars": 18258,
+          "tool_json_chars_without_unused_defs": 18258,
+          "message_json_chars_by_group": {
+            "system": 2051,
+            "user": 2074,
+            "assistant": 1450,
+            "tool": 30858,
+            "job_collection": 1260,
+            "protocol_and_state": 7346,
+            "runtime": 2987,
+            "task": 1028,
+            "project_index": 2204,
+            "project_reference:file_c54bd4c7c57a2ca3e8aa2b2a": 854,
+            "project_reference:file_30dbf3a05f1005286875d942": 1062,
+            "project_reference:file_55f1a7c2df71b7751f5bb035": 848,
+            "project_reference:file_414e9a32aa89cbef0a575510": 754,
+            "project_reference:file_62603231d787dd16d81fb51c": 722,
+            "project_reference:file_d72f889198ce770c1ba52462": 814
+          },
+          "assistant_reasoning_chars": 458,
+          "tool_schema_chars": {
+            "ask_user": 387,
+            "attempt_completion": 349,
+            "calculate_price": 1194,
+            "discover_tools": 693,
+            "editor": 2629,
+            "fetch_private_resource": 1556,
+            "fetch_web_content": 1953,
+            "inspect_project": 721,
+            "list_files": 492,
+            "memory_read": 1265,
+            "plan": 1563,
+            "read_files": 1289,
+            "run_commands": 1477,
+            "search_codebase": 1280,
+            "use_skill": 511,
+            "read_job": 867
+          }
+        },
+        {
+          "round": 4,
+          "max_tokens": 4096,
+          "tool_count": 16,
+          "tool_json_chars": 18258,
+          "tool_json_chars_without_unused_defs": 18258,
+          "message_json_chars_by_group": {
+            "system": 2051,
+            "user": 2074,
+            "assistant": 1450,
+            "tool": 30858,
+            "job_collection": 1260,
+            "recovery": 475,
+            "protocol_and_state": 7385,
+            "runtime": 2987,
+            "task": 1028,
+            "project_index": 2204,
+            "project_reference:file_c54bd4c7c57a2ca3e8aa2b2a": 854,
+            "project_reference:file_30dbf3a05f1005286875d942": 1062,
+            "project_reference:file_55f1a7c2df71b7751f5bb035": 848,
+            "project_reference:file_414e9a32aa89cbef0a575510": 754,
+            "project_reference:file_62603231d787dd16d81fb51c": 722,
+            "project_reference:file_d72f889198ce770c1ba52462": 814
+          },
+          "assistant_reasoning_chars": 458,
+          "tool_schema_chars": {
+            "ask_user": 387,
+            "attempt_completion": 349,
+            "calculate_price": 1194,
+            "discover_tools": 693,
+            "editor": 2629,
+            "fetch_private_resource": 1556,
+            "fetch_web_content": 1953,
+            "inspect_project": 721,
+            "list_files": 492,
+            "memory_read": 1265,
+            "plan": 1563,
+            "read_files": 1289,
+            "run_commands": 1477,
+            "search_codebase": 1280,
+            "use_skill": 511,
+            "read_job": 867
+          }
+        },
+        {
+          "round": 5,
+          "max_tokens": 4096,
+          "tool_count": 16,
+          "tool_json_chars": 18258,
+          "tool_json_chars_without_unused_defs": 18258,
+          "message_json_chars_by_group": {
+            "system": 2051,
+            "user": 2074,
+            "assistant": 1450,
+            "tool": 30858,
+            "job_collection": 1260,
+            "recovery": 950,
+            "protocol_and_state": 7385,
+            "runtime": 2987,
+            "task": 1028,
+            "project_index": 2204,
+            "project_reference:file_c54bd4c7c57a2ca3e8aa2b2a": 854,
+            "project_reference:file_30dbf3a05f1005286875d942": 1062,
+            "project_reference:file_55f1a7c2df71b7751f5bb035": 848,
+            "project_reference:file_414e9a32aa89cbef0a575510": 754,
+            "project_reference:file_62603231d787dd16d81fb51c": 722,
+            "project_reference:file_d72f889198ce770c1ba52462": 814
+          },
+          "assistant_reasoning_chars": 458,
+          "tool_schema_chars": {
+            "ask_user": 387,
+            "attempt_completion": 349,
+            "calculate_price": 1194,
+            "discover_tools": 693,
+            "editor": 2629,
+            "fetch_private_resource": 1556,
+            "fetch_web_content": 1953,
+            "inspect_project": 721,
+            "list_files": 492,
+            "memory_read": 1265,
+            "plan": 1563,
+            "read_files": 1289,
+            "run_commands": 1477,
+            "search_codebase": 1280,
+            "use_skill": 511,
+            "read_job": 867
+          }
+        }
+      ]
+    },
+    {
+      "variant": "candidate",
+      "attempt": 3,
+      "log": "temp\\complex-budget-ab-20261209-a\\candidate\\attempt-3\\state\\logs\\session_91503de8bf2446eb.jsonl",
+      "log_sha256": "d56a8dc58312facdb222b0296ff0f4bbfa9c15b7ae59f6b5603b08708c6053c7",
+      "provider_requests": 6,
+      "request_json_keys": [
+        "extra_body",
+        "max_tokens",
+        "messages",
+        "model",
+        "reasoning_effort",
+        "stream",
+        "stream_options",
+        "tools"
+      ],
+      "file_bodies_visible": {
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-3\\acceptance.py": {
+          "classification": "fixed_acceptance",
+          "text_chars": 6821,
+          "text_sha256": "483d3a0f2ef966c1677d50ad618abaf28104759480eefa98d9254828684765e0"
+        }
+      },
+      "directory_metadata_visible": {
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-3\\workspace\\eventlog\\__init__.py": 63,
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-3\\workspace\\eventlog\\__main__.py": 49,
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-3\\workspace\\eventlog\\cli.py": 75,
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-3\\workspace\\eventlog\\parser.py": 96,
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-3\\workspace\\eventlog\\stats.py": 98,
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-3\\workspace\\tests\\test_smoke.py": 164
+      },
+      "outside_expected_file_bodies": [],
+      "raw_credential_fields_in_request_json": false,
+      "project_reference_titles": [
+        "eventlog/__init__.py",
+        "eventlog/__main__.py",
+        "eventlog/cli.py",
+        "eventlog/parser.py",
+        "eventlog/stats.py",
+        "tests/test_smoke.py"
+      ],
+      "context_source_kinds": [
+        "project_index",
+        "project_reference",
+        "protocol_and_state",
+        "recovery",
+        "runtime",
+        "task"
+      ]
+    },
+    {
+      "variant": "candidate",
+      "attempt": 4,
+      "log": "temp\\complex-budget-ab-20261209-a\\candidate\\attempt-4\\state\\logs\\session_2e1a29064dc54605.jsonl",
+      "log_sha256": "7726a0f2b2af5596c90d6f110ab912ef260a1858cde1789a82c49a6ce21091c8",
+      "provider_requests": 8,
+      "request_json_keys": [
+        "extra_body",
+        "max_tokens",
+        "messages",
+        "model",
+        "reasoning_effort",
+        "stream",
+        "stream_options",
+        "tools"
+      ],
+      "file_bodies_visible": {
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-4\\acceptance.py": {
+          "classification": "fixed_acceptance",
+          "text_chars": 6821,
+          "text_sha256": "483d3a0f2ef966c1677d50ad618abaf28104759480eefa98d9254828684765e0"
+        },
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-4\\task.txt": {
+          "classification": "duplicate_task_copy",
+          "text_chars": 1878,
+          "text_sha256": "6b32c9bea2a5c9aa109957f2676d1ce77c420da66ad56fbb3507d0649b3ea764"
+        },
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-4\\workspace\\eventlog\\__init__.py": {
+          "classification": "generated_workspace",
+          "text_chars": 63,
+          "text_sha256": "fed36abc6b9a607ac6501954c0650d590aaf07ef78a703b46e92a772d47e54b9"
+        },
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-4\\workspace\\eventlog\\__main__.py": {
+          "classification": "generated_workspace",
+          "text_chars": 49,
+          "text_sha256": "8134dc71036ab6fef7cb605ec59b400b2864890fc00526f9763c447e2937e295"
+        },
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-4\\workspace\\eventlog\\cli.py": {
+          "classification": "generated_workspace",
+          "text_chars": 63,
+          "text_sha256": "e9a1dd2c7060e62b90233721c6fb4c7fc77863632d81fffb1f005e4d6c008109"
+        },
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-4\\workspace\\eventlog\\parser.py": {
+          "classification": "generated_workspace",
+          "text_chars": 84,
+          "text_sha256": "a55c00d7ff5b9a68cebfd4461c905a3fb4dfb3cdb767f0302ef55a19418d63ff"
+        },
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-4\\workspace\\eventlog\\stats.py": {
+          "classification": "generated_workspace",
+          "text_chars": 88,
+          "text_sha256": "1a4ddf32dbe474a7406d0650422f921d6c3b960122e7cbba7f652cff6fdf106f"
+        },
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-4\\workspace\\tests\\test_smoke.py": {
+          "classification": "generated_workspace",
+          "text_chars": 164,
+          "text_sha256": "38205c4d90e9a21c8946d03e890159ff0ed60eb74743c9ee11d46265ad52d1bc"
+        }
+      },
+      "directory_metadata_visible": {
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-4\\workspace\\eventlog\\__init__.py": 63,
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-4\\workspace\\eventlog\\__main__.py": 49,
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-4\\workspace\\eventlog\\cli.py": 75,
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-4\\workspace\\eventlog\\parser.py": 96,
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-4\\workspace\\eventlog\\stats.py": 98,
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-4\\workspace\\tests\\test_smoke.py": 164,
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-4\\acceptance.py": 6877,
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-4\\report.json": 2646,
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-4\\task.txt": 3102,
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-4\\state\\jobs\\session_2e1a29064dc54605\\job_4080b28f29fc44d4\\stdout": 172,
+        "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-4\\state\\jobs\\session_2e1a29064dc54605\\job_4080b28f29fc44d4\\stderr": 0
+      },
+      "outside_expected_file_bodies": [],
+      "raw_credential_fields_in_request_json": false,
+      "project_reference_titles": [
+        "eventlog/__init__.py",
+        "eventlog/__main__.py",
+        "eventlog/cli.py",
+        "eventlog/parser.py",
+        "eventlog/stats.py",
+        "tests/test_smoke.py"
+      ],
+      "context_source_kinds": [
+        "job_collection",
+        "project_index",
+        "project_reference",
+        "protocol_and_state",
+        "recovery",
+        "runtime",
+        "task"
+      ],
+      "final_runtime": {
+        "constraints": {
+          "network_forbidden": false,
+          "read_only": false
+        },
+        "capability_routes": [
+          "coding",
+          "debugging",
+          "file_management",
+          "local_files",
+          "revision",
+          "testing",
+          "web"
+        ],
+        "context": {
+          "folded": false,
+          "tokens_before": 38666,
+          "tokens_after": 38666,
+          "trigger_tokens": 40929,
+          "tool_definition_tokens": 12169
+        },
+        "note": "候选最终context对应预算拒绝前的下一请求准备，不是第9次实际发送"
+      },
+      "model_outputs": [
+        {
+          "round": 1,
+          "model_call_id": "model_eaef49f841734496",
+          "finish_reason": "tool_calls",
+          "prompt_tokens": 21521,
+          "completion_tokens": 193,
+          "reasoning_tokens": 103,
+          "content_chars": 0,
+          "reasoning_chars": 501,
+          "calls": [
+            {
+              "tool": "list_files",
+              "operation": null,
+              "path": ".",
+              "valid_json": true
+            },
+            {
+              "tool": "list_files",
+              "operation": null,
+              "path": "E:\\PROJECT\\GenesisAI\\temp\\complex-budget-ab-20261209-a\\candidate\\attempt-4",
+              "valid_json": true
+            }
+          ]
+        },
+        {
+          "round": 2,
+          "model_call_id": "model_dbb2d800c96944c9",
+          "finish_reason": "tool_calls",
+          "prompt_tokens": 25140,
+          "completion_tokens": 116,
+          "reasoning_tokens": 16,
+          "content_chars": 0,
+          "reasoning_chars": 78,
+          "calls": [
+            {
+              "tool": "read_files",
+              "operation": null,
+              "path": null,
+              "valid_json": true
+            }
+          ]
+        },
+        {
+          "round": 3,
+          "model_call_id": "model_5f3944883998460a",
+          "finish_reason": "length",
+          "prompt_tokens": 29035,
+          "completion_tokens": 4096,
+          "reasoning_tokens": 3713,
+          "content_chars": 0,
+          "reasoning_chars": 14428,
+          "calls": [
+            {
+              "tool": "editor",
+              "valid_json": false
+            }
+          ]
+        },
+        {
+          "round": 4,
+          "model_call_id": "model_4168d709851e42f4",
+          "finish_reason": "tool_calls",
+          "prompt_tokens": 29218,
+          "completion_tokens": 2863,
+          "reasoning_tokens": 2757,
+          "content_chars": 0,
+          "reasoning_chars": 11061,
+          "calls": [
+            {
+              "tool": "run_commands",
+              "operation": null,
+              "path": null,
+              "valid_json": true
+            }
+          ]
+        },
+        {
+          "round": 5,
+          "model_call_id": "model_f794cd0e26924174",
+          "finish_reason": "tool_calls",
+          "prompt_tokens": 33050,
+          "completion_tokens": 1053,
+          "reasoning_tokens": 28,
+          "content_chars": 0,
+          "reasoning_chars": 98,
+          "calls": [
+            {
+              "tool": "editor",
+              "operation": "create",
+              "path": "eventlog/parser.py",
+              "valid_json": true
+            }
+          ]
+        },
+        {
+          "round": 6,
+          "model_call_id": "model_43a18eca1b5346da",
+          "finish_reason": "tool_calls",
+          "prompt_tokens": 34233,
+          "completion_tokens": 154,
+          "reasoning_tokens": 70,
+          "content_chars": 0,
+          "reasoning_chars": 297,
+          "calls": [
+            {
+              "tool": "read_files",
+              "operation": null,
+              "path": null,
+              "valid_json": true
+            }
+          ]
+        },
+        {
+          "round": 7,
+          "model_call_id": "model_51269e2b2e704e3a",
+          "finish_reason": "tool_calls",
+          "prompt_tokens": 36280,
+          "completion_tokens": 1045,
+          "reasoning_tokens": 34,
+          "content_chars": 0,
+          "reasoning_chars": 157,
+          "calls": [
+            {
+              "tool": "editor",
+              "operation": "replace",
+              "path": "eventlog/parser.py",
+              "valid_json": true
+            }
+          ]
+        },
+        {
+          "round": 8,
+          "model_call_id": "model_ab39a8d7a2814b94",
+          "finish_reason": "tool_calls",
+          "prompt_tokens": 38171,
+          "completion_tokens": 705,
+          "reasoning_tokens": 4,
+          "content_chars": 0,
+          "reasoning_chars": 13,
+          "calls": [
+            {
+              "tool": "editor",
+              "operation": "replace",
+              "path": "eventlog/stats.py",
+              "valid_json": true
+            }
+          ]
+        }
+      ],
+      "input_structure": [
+        {
+          "round": 1,
+          "max_tokens": 4096,
+          "tool_count": 15,
+          "tool_json_chars": 38928,
+          "tool_json_chars_without_unused_defs": 35433,
+          "message_json_chars_by_group": {
+            "system": 2051,
+            "user": 2077,
+            "protocol_and_state": 7321,
+            "runtime": 1457,
+            "task": 1028,
+            "project_index": 2204,
+            "project_reference:file_e3538e403ed604ff9d632e56": 854,
+            "project_reference:file_8f1f3b232c98ac4ce42690f7": 1062,
+            "project_reference:file_77bd5397e1a57c50cf95d551": 848,
+            "project_reference:file_bdf731eea2900bfe2a167ce6": 722,
+            "project_reference:file_b972ad063074234eb2e584d0": 814,
+            "project_reference:file_a1768bfef9791aea27f2cef9": 754
+          },
+          "assistant_reasoning_chars": 0,
+          "tool_schema_chars": {
+            "ask_user": 757,
+            "attempt_completion": 681,
+            "calculate_price": 1917,
+            "discover_tools": 1324,
+            "editor": 10471,
+            "fetch_private_resource": 3393,
+            "fetch_web_content": 4256,
+            "inspect_project": 1214,
+            "list_files": 910,
+            "memory_read": 1870,
+            "plan": 3316,
+            "read_files": 2648,
+            "run_commands": 2859,
+            "search_codebase": 2498,
+            "use_skill": 784
+          }
+        },
+        {
+          "round": 2,
+          "max_tokens": 4096,
+          "tool_count": 15,
+          "tool_json_chars": 39735,
+          "tool_json_chars_without_unused_defs": 36240,
+          "message_json_chars_by_group": {
+            "system": 2051,
+            "user": 2077,
+            "assistant": 942,
+            "tool": 8884,
+            "job_collection": 630,
+            "protocol_and_state": 7324,
+            "runtime": 2420,
+            "task": 1028,
+            "project_index": 2204,
+            "project_reference:file_e3538e403ed604ff9d632e56": 854,
+            "project_reference:file_8f1f3b232c98ac4ce42690f7": 1062,
+            "project_reference:file_77bd5397e1a57c50cf95d551": 848,
+            "project_reference:file_a1768bfef9791aea27f2cef9": 754,
+            "project_reference:file_b972ad063074234eb2e584d0": 814,
+            "project_reference:file_bdf731eea2900bfe2a167ce6": 722
+          },
+          "assistant_reasoning_chars": 501,
+          "tool_schema_chars": {
+            "ask_user": 757,
+            "attempt_completion": 681,
+            "calculate_price": 1917,
+            "discover_tools": 1324,
+            "editor": 10471,
+            "fetch_private_resource": 3393,
+            "fetch_web_content": 4256,
+            "inspect_project": 1214,
+            "list_files": 910,
+            "memory_read": 1870,
+            "plan": 3316,
+            "read_files": 2648,
+            "run_commands": 2859,
+            "search_codebase": 2498,
+            "read_job": 1591
+          }
+        },
+        {
+          "round": 3,
+          "max_tokens": 4096,
+          "tool_count": 15,
+          "tool_json_chars": 39735,
+          "tool_json_chars_without_unused_defs": 36240,
+          "message_json_chars_by_group": {
+            "system": 2051,
+            "user": 2077,
+            "assistant": 1487,
+            "tool": 20232,
+            "job_collection": 630,
+            "protocol_and_state": 7324,
+            "runtime": 2853,
+            "task": 1028,
+            "project_index": 2204,
+            "project_reference:file_e3538e403ed604ff9d632e56": 854,
+            "project_reference:file_8f1f3b232c98ac4ce42690f7": 1062,
+            "project_reference:file_77bd5397e1a57c50cf95d551": 848,
+            "project_reference:file_a1768bfef9791aea27f2cef9": 754,
+            "project_reference:file_b972ad063074234eb2e584d0": 814,
+            "project_reference:file_bdf731eea2900bfe2a167ce6": 722
+          },
+          "assistant_reasoning_chars": 579,
+          "tool_schema_chars": {
+            "ask_user": 757,
+            "attempt_completion": 681,
+            "calculate_price": 1917,
+            "discover_tools": 1324,
+            "editor": 10471,
+            "fetch_private_resource": 3393,
+            "fetch_web_content": 4256,
+            "inspect_project": 1214,
+            "list_files": 910,
+            "memory_read": 1870,
+            "plan": 3316,
+            "read_files": 2648,
+            "run_commands": 2859,
+            "search_codebase": 2498,
+            "read_job": 1591
+          }
+        },
+        {
+          "round": 4,
+          "max_tokens": 4096,
+          "tool_count": 15,
+          "tool_json_chars": 39735,
+          "tool_json_chars_without_unused_defs": 36240,
+          "message_json_chars_by_group": {
+            "system": 2051,
+            "user": 2077,
+            "assistant": 1487,
+            "tool": 20232,
+            "job_collection": 630,
+            "recovery": 503,
+            "protocol_and_state": 7377,
+            "runtime": 2853,
+            "task": 1028,
+            "project_index": 2204,
+            "project_reference:file_e3538e403ed604ff9d632e56": 854,
+            "project_reference:file_8f1f3b232c98ac4ce42690f7": 1062,
+            "project_reference:file_77bd5397e1a57c50cf95d551": 848,
+            "project_reference:file_a1768bfef9791aea27f2cef9": 754,
+            "project_reference:file_b972ad063074234eb2e584d0": 814,
+            "project_reference:file_bdf731eea2900bfe2a167ce6": 722
+          },
+          "assistant_reasoning_chars": 579,
+          "tool_schema_chars": {
+            "ask_user": 757,
+            "attempt_completion": 681,
+            "calculate_price": 1917,
+            "discover_tools": 1324,
+            "editor": 10471,
+            "fetch_private_resource": 3393,
+            "fetch_web_content": 4256,
+            "inspect_project": 1214,
+            "list_files": 910,
+            "memory_read": 1870,
+            "plan": 3316,
+            "read_files": 2648,
+            "run_commands": 2859,
+            "search_codebase": 2498,
+            "read_job": 1591
+          }
+        },
+        {
+          "round": 5,
+          "max_tokens": 4096,
+          "tool_count": 15,
+          "tool_json_chars": 39735,
+          "tool_json_chars_without_unused_defs": 36240,
+          "message_json_chars_by_group": {
+            "system": 2051,
+            "user": 2077,
+            "assistant": 13261,
+            "tool": 22738,
+            "job_collection": 630,
+            "recovery": 503,
+            "protocol_and_state": 7325,
+            "runtime": 3604,
+            "task": 1028,
+            "project_index": 2204,
+            "project_reference:file_e3538e403ed604ff9d632e56": 854,
+            "project_reference:file_8f1f3b232c98ac4ce42690f7": 1062,
+            "project_reference:file_77bd5397e1a57c50cf95d551": 848,
+            "project_reference:file_a1768bfef9791aea27f2cef9": 754,
+            "project_reference:file_b972ad063074234eb2e584d0": 814,
+            "project_reference:file_bdf731eea2900bfe2a167ce6": 722
+          },
+          "assistant_reasoning_chars": 11640,
+          "tool_schema_chars": {
+            "ask_user": 757,
+            "attempt_completion": 681,
+            "calculate_price": 1917,
+            "discover_tools": 1324,
+            "editor": 10471,
+            "fetch_private_resource": 3393,
+            "fetch_web_content": 4256,
+            "inspect_project": 1214,
+            "list_files": 910,
+            "memory_read": 1870,
+            "plan": 3316,
+            "read_files": 2648,
+            "run_commands": 2859,
+            "search_codebase": 2498,
+            "read_job": 1591
+          }
+        },
+        {
+          "round": 6,
+          "max_tokens": 4096,
+          "tool_count": 15,
+          "tool_json_chars": 39735,
+          "tool_json_chars_without_unused_defs": 36240,
+          "message_json_chars_by_group": {
+            "system": 2051,
+            "user": 2077,
+            "assistant": 17856,
+            "tool": 23219,
+            "job_collection": 630,
+            "recovery": 503,
+            "protocol_and_state": 7325,
+            "runtime": 3683,
+            "task": 1028,
+            "project_index": 2204,
+            "project_reference:file_8f1f3b232c98ac4ce42690f7": 1062,
+            "project_reference:file_e3538e403ed604ff9d632e56": 854,
+            "project_reference:file_77bd5397e1a57c50cf95d551": 848,
+            "project_reference:file_a1768bfef9791aea27f2cef9": 754,
+            "project_reference:file_b972ad063074234eb2e584d0": 814,
+            "project_reference:file_bdf731eea2900bfe2a167ce6": 722
+          },
+          "assistant_reasoning_chars": 11738,
+          "tool_schema_chars": {
+            "ask_user": 757,
+            "attempt_completion": 681,
+            "calculate_price": 1917,
+            "discover_tools": 1324,
+            "editor": 10471,
+            "fetch_private_resource": 3393,
+            "fetch_web_content": 4256,
+            "inspect_project": 1214,
+            "list_files": 910,
+            "memory_read": 1870,
+            "plan": 3316,
+            "read_files": 2648,
+            "run_commands": 2859,
+            "search_codebase": 2498,
+            "read_job": 1591
+          }
+        },
+        {
+          "round": 7,
+          "max_tokens": 4096,
+          "tool_count": 15,
+          "tool_json_chars": 39735,
+          "tool_json_chars_without_unused_defs": 36240,
+          "message_json_chars_by_group": {
+            "system": 2051,
+            "user": 2077,
+            "assistant": 18540,
+            "tool": 28802,
+            "job_collection": 630,
+            "recovery": 503,
+            "protocol_and_state": 7325,
+            "runtime": 3714,
+            "task": 1028,
+            "project_index": 2204,
+            "project_reference:file_8f1f3b232c98ac4ce42690f7": 1062,
+            "project_reference:file_e3538e403ed604ff9d632e56": 854,
+            "project_reference:file_77bd5397e1a57c50cf95d551": 848,
+            "project_reference:file_a1768bfef9791aea27f2cef9": 754,
+            "project_reference:file_b972ad063074234eb2e584d0": 814,
+            "project_reference:file_bdf731eea2900bfe2a167ce6": 722
+          },
+          "assistant_reasoning_chars": 12035,
+          "tool_schema_chars": {
+            "ask_user": 757,
+            "attempt_completion": 681,
+            "calculate_price": 1917,
+            "discover_tools": 1324,
+            "editor": 10471,
+            "fetch_private_resource": 3393,
+            "fetch_web_content": 4256,
+            "inspect_project": 1214,
+            "list_files": 910,
+            "memory_read": 1870,
+            "plan": 3316,
+            "read_files": 2648,
+            "run_commands": 2859,
+            "search_codebase": 2498,
+            "read_job": 1591
+          }
+        },
+        {
+          "round": 8,
+          "max_tokens": 4096,
+          "tool_count": 15,
+          "tool_json_chars": 39735,
+          "tool_json_chars_without_unused_defs": 36240,
+          "message_json_chars_by_group": {
+            "system": 2051,
+            "user": 2077,
+            "assistant": 23218,
+            "tool": 29824,
+            "job_collection": 630,
+            "recovery": 503,
+            "protocol_and_state": 7324,
+            "runtime": 4249,
+            "task": 1031,
+            "project_index": 2204,
+            "project_reference:file_3090b50a693f55567c40b353": 2069,
+            "project_reference:file_8f1f3b232c98ac4ce42690f7": 1062,
+            "project_reference:file_77bd5397e1a57c50cf95d551": 848,
+            "project_reference:file_a1768bfef9791aea27f2cef9": 754,
+            "project_reference:file_b972ad063074234eb2e584d0": 814,
+            "project_reference:file_bdf731eea2900bfe2a167ce6": 722
+          },
+          "assistant_reasoning_chars": 12192,
+          "tool_schema_chars": {
+            "ask_user": 757,
+            "attempt_completion": 681,
+            "calculate_price": 1917,
+            "discover_tools": 1324,
+            "editor": 10471,
+            "fetch_private_resource": 3393,
+            "fetch_web_content": 4256,
+            "inspect_project": 1214,
+            "list_files": 910,
+            "memory_read": 1870,
+            "plan": 3316,
+            "read_files": 2648,
+            "run_commands": 2859,
+            "search_codebase": 2498,
+            "read_job": 1591
+          }
+        }
+      ]
+    }
+  ],
+  "permission_correction": {
+    "historical_host_access": true,
+    "cause": "只检查Access初始化roots，遗漏ToolRuntime.set_permission(auto)把host_access设为True",
+    "original_outbound_scope_preserved": true,
+    "actual_bodies": "已记录provider_request中可解码文件正文仅合成工作区、固定验收器和任务副本；包括目录元数据及当前运行作业/解释器信息",
+    "limits": "正式系统提示/工具Schema也是发送内容；脱敏请求日志不等于完整线缆抓包，不能把未见其他源码提升为权限保证",
+    "new_driver_only": "显式关闭host_access；允许workspace+固定acceptance；命令仍非OS沙箱",
+    "offline_proof": "temp/complex-budget-confirmation-preflight-20261209-d/report.json"
+  }
+}
