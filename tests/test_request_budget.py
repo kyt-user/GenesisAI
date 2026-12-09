@@ -5,7 +5,14 @@ import pytest
 
 from genesisai.agent.loop import Runner
 from genesisai.shared.messages import Response, Message
-from test_acceptance import FakeModel, env
+from test_acceptance import FakeModel, env, call, response
+
+
+def waiting_response(usage=None):
+    """保留活动预算范围，便于直接验证摘要和后续预留。"""
+    result = response(call('ask_user', {'question': '需要继续吗？', 'options': ['继续', '停止']}))
+    result.usage = usage or {}
+    return result
 
 
 def test_no_request_is_sent_when_next_input_cannot_fit(env):
@@ -29,7 +36,7 @@ def test_task_defaults_are_finite_and_explicit_values_win(env):
 
 def test_usage_settles_reservation_and_unknown_usage_remains_charged(env):
     store, runtime = env[2:]
-    runner = Runner(FakeModel(Response(content='你好', usage={'prompt_tokens': 20,
+    runner = Runner(FakeModel(waiting_response({'prompt_tokens': 20,
                     'completion_tokens': 5, 'total_tokens': 25})), runtime)
     runner.start('你好')
     meter = store.record.run_runtime['request_budget']
@@ -45,7 +52,7 @@ def test_usage_settles_reservation_and_unknown_usage_remains_charged(env):
 
 def test_summary_shares_call_budget_and_uses_no_paid_fallback(env):
     store, runtime = env[2:]
-    model = FakeModel(Response(content='你好'))
+    model = FakeModel(waiting_response())
     runner = Runner(model, runtime, max_rounds=1)
     runner.start('你好')
     assert not runner._reserve_model_request('summary_extra', [Message(role='user', content='摘要')], [], 128)
@@ -67,7 +74,7 @@ def test_provider_retries_consume_physical_request_limit(env):
 
 
 def test_actual_summary_is_settled_and_prevents_third_request(env):
-    model = FakeModel(Response(content='你好', usage={'total_tokens': 25}),
+    model = FakeModel(waiting_response({'total_tokens': 25}),
                       Response(content='目标与未完成项已保留。', usage={'total_tokens': 7}))
     runner = Runner(model, env[3], max_rounds=2)
     runner.start('你好')

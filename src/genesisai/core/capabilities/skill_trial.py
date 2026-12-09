@@ -64,12 +64,14 @@ def run_skill_trial(parent, model, item, bundle, arguments, workspace):
         # context setup for the trial must not mutate the parent model instance.
         runner = Runner(copy(model), trial, max_rounds=budget.get("rounds"), max_tools=budget.get("tools"),
                         token_budget=budget.get("total_tokens"), seconds=seconds,
-                        request_timeouts=budget.get("request_timeouts"))
+                        request_timeouts=budget.get("request_timeouts"),
+                        budget_parent=parent.store.record.run_runtime.get('shared_budget'))
         result = runner.start(arguments["prompt"])
         if result["status"] != "completed":
             raise ToolError("skill_trial_failed", "Skill 实际任务未完成：" + result["status"])
         artifacts = collect(parent.capabilities.store, item, workspace)
         return {"status": result["status"], "answer": result["answer"], "artifacts": artifacts,
+                'budget': session.record.run_runtime.get('request_budget', {}),
                 'session_id': session.id, 'state_root': str(session.root), **resolution}
     finally:
         trial.close()

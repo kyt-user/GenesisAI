@@ -58,10 +58,12 @@ class Runner(RequestBudgetMixin, JobWaitMixin, SteeringMixin, RecoveryMixin, Rec
         seconds=DEFAULT_TASK_SECONDS,
         request_timeouts=None,
         on_event=None,
+        budget_parent=None,
     ):
         self.model, self.runtime, self.store = model, runtime, runtime.store
         self.max_rounds, self.max_tools, self.seconds = max_rounds, max_tools, seconds
         self.token_budget = token_budget
+        self.budget_parent = budget_parent
         if any(v is not None and (type(v) is not int or v < 1) for v in (max_rounds, max_tools, token_budget)):
             raise ValueError("显式调用/Token预算必须为正整数")
         if seconds is not None and (type(seconds) not in (int, float) or seconds <= 0):
@@ -120,6 +122,11 @@ class Runner(RequestBudgetMixin, JobWaitMixin, SteeringMixin, RecoveryMixin, Rec
 
     def status(self, value, answer=None):
         """更新并持久化运行状态，同时同步状态机转换。"""
+        if self.store.record.run_runtime.get('shared_budget') is not None:
+            ledger, scope = self._budget_account()
+            if value in {'completed', 'partial', 'limit_reached', 'failed', 'cancelled'}:
+                ledger.close_scope(scope, value)
+            self._sync_budget(ledger.snapshot(scope))
         if value == 'completed':
             self._seal_answer()
         unapplied = 0
@@ -354,12 +361,17 @@ class Runner(RequestBudgetMixin, JobWaitMixin, SteeringMixin, RecoveryMixin, Rec
         d.messages.append(dict(role="user", content=content))
         self.store.record = d
         d = self.store.record
+        self._initialize_budget()
         self._start_history_recall(text)
         try:
             self.store.commit()
         except BaseException:
             self.store.record = previous_data
             raise
+        previous_budget = previous_data.run_runtime.get('shared_budget')
+        if previous_budget is not None:
+            from genesisai.shared.request_budget import SharedBudget
+            SharedBudget(previous_budget['path']).close_scope(previous_budget['scope'], 'superseded')
         try:
             control = current_run.get()
             if control is not None:
@@ -535,6 +547,9 @@ class Runner(RequestBudgetMixin, JobWaitMixin, SteeringMixin, RecoveryMixin, Rec
         """标记取消请求并终止运行。"""
         self.run_logger.record("run_cancel")
         self.cancel_requested = True
+        if self.store.record.run_runtime.get('shared_budget') is not None:
+            ledger, scope = self._budget_account()
+            ledger.close_scope(scope, 'cancelled')
         self.runtime.cancel_jobs()
         for call in self.store.record.calls.values():
             if call.get("state") in {"started", "unknown"}:
@@ -583,14 +598,14 @@ class Runner(RequestBudgetMixin, JobWaitMixin, SteeringMixin, RecoveryMixin, Rec
         self.machine.transition("execute", "resume")
         return self.drive()
 
-    @staticmethod
-    def _resume_clock(d):
+    def _resume_clock(self, d):
         state = d.run_runtime
         paused_at = state.get("confirmation_paused_at")
         if paused_at is not None:
-            duration = max(0, time.time() - paused_at)
-            if d.deadline:
-                d.deadline += duration
+            ledger, scope = self._budget_account()
+            resumed = ledger.resume_clock(scope, paused_at, time.time())
+            duration = resumed['resumed_seconds']
+            d.deadline = resumed['deadline']
             state["paused_seconds"] = state.get("paused_seconds", 0) + duration
             state["confirmation_paused_at"] = None
 
@@ -939,7 +954,7 @@ class Runner(RequestBudgetMixin, JobWaitMixin, SteeringMixin, RecoveryMixin, Rec
         if prior and prior["state"] in {"unknown", "started"}:
             return self.status("interrupted", "存在不确定调用，禁止自动重放")
         if not prior and call["name"] != "read_job" and d.run_runtime.get("pending_question", {}).get("call_id") != call["id"]:
-            if exhausted(limits["tools"], d.tool_count):
+            if not self._claim_tool_budget(call['id']):
                 if not d.run_runtime["evidence_refs"] and (
                     d.run_runtime["profile"] in {"direct_answer", "local_files"}
                     or d.run_runtime["usage"].get("search_queries", 0) == 0
@@ -948,7 +963,6 @@ class Runner(RequestBudgetMixin, JobWaitMixin, SteeringMixin, RecoveryMixin, Rec
                 self.research.force_answer("tool_budget")
                 self.close_pending("budget_exhausted")
                 return None
-            d.tool_count += 1
             self.store.commit()
 
         self.on_event("tool_start", dict(name=call["name"]))

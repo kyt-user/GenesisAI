@@ -90,6 +90,7 @@ def runtime_snapshot(runtime, package):
     variable_names = {name for package in packages if package['kind'] in {'mcp', 'tool'}
                       for name in {**package['definition'].get('env_from', {}), **package['definition'].get('headers_from', {})}.values()}
     return {'state_root': str(runtime.store.root), 'project_id': runtime.store.record.project_id,
+            'budget_scope': deepcopy(runtime.store.record.run_runtime.get('shared_budget')),
             'workspace': str(runtime.store.workspace), 'constraints': dict(runtime.store.record.run_runtime.get('constraints', {})),
             'mcp': [asdict(spec) for spec in runtime.mcp.config.values()],
             'mcp_cache': deepcopy(runtime.mcp.cache),
@@ -148,6 +149,8 @@ def execute(operation, data, job_root):
     session = Session(job_root / 'session', workspace=workspace)
     session.record.grants, session.record.output = [str(workspace)], str(workspace)
     session.record.run_runtime['constraints'] = snapshot['constraints']
+    if snapshot.get('budget_scope') is not None:
+        session.record.run_runtime['shared_budget'] = snapshot['budget_scope']
     session.commit()
     runtime = ToolRuntime(session, Access([workspace], workspace, session.root, workspace_root=workspace), providers=[], permission_mode='auto')
     runtime.access.host_access = False
