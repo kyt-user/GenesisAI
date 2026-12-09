@@ -68,13 +68,16 @@ class Implementation:
     def prepare(self, context, args):
         from genesisai.shared.process_tree import environment_preview
         from genesisai.core.jobs.input_channel import interaction
+        from genesisai.core.jobs.output_encoding import normalize_output_encoding
         command, root, timeout, detection = self._resolve(context, args)
+        encoding = normalize_output_encoding(args.get("output_encoding", "utf-8"), args.get("interaction"))
         return {"name": "run_commands", "command": command,
                 **environment_preview(args.get('env_from', {})),
                 "background": args.get("background", False),
                 "verification": args.get("verification"),
                 "write_paths": self._write_paths(context, args, root),
                 "interaction": interaction(args.get("interaction")),
+                "output_encoding": encoding,
                 "target": str(root), "timeout_seconds": timeout, "detected": detection}
 
     def execute(self, context, args):
@@ -85,7 +88,7 @@ class Implementation:
         job = context.runtime.jobs.start(command, str(root), timeout, framework=framework if is_test else None,
                                          task_id=task.get("id"), env_from=args.get('env_from', {}),
                                          interaction=args.get('interaction'), write_paths=self._write_paths(context, args, root),
-                                         verification=args.get('verification'))
+                                         verification=args.get('verification'), output_encoding=args.get('output_encoding', 'utf-8'))
         if not args.get("background"):
             job = context.runtime.jobs.wait(job["job_id"], 5, cancel_on_interrupt=True, emit_output=True)
             if cancellation_requested():

@@ -12,6 +12,8 @@ class Implementation:
         return []
 
     def prepare(self, context, args):
+        if args.get('job_id') and args.get('output') is False and any(key in args for key in ('offset', 'limit')):
+            raise ToolError('validation_error', 'output=false 只查询状态，不能同时提供输出分页 offset/limit；读取正文请省略 output 或设为 true')
         return None
 
     def execute(self, context, args):

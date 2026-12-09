@@ -172,7 +172,14 @@ def main():
         code = terminal.exit_code()
         if type(code) is not int:
             raise ToolError('unknown_execution', '终端未提供可验证的退出状态')
-        save(root / 'terminal.json', {'status': 'exited', 'exit_code': code, 'target_pid': terminal.pid})
+        result = {'status': 'exited', 'exit_code': code, 'target_pid': terminal.pid}
+        if output.decode_errors:
+            result['decoding_warnings'] = [{'stream': 'pty', 'encoding': 'utf-8',
+                'invalid_chunks': output.decode_errors, 'sensitive_output_hidden': output.suppressed,
+                **({'first_invalid_bytes_hex': output.first_invalid_bytes} if not output.suppressed else {}),
+                'message': ('PTY 输出不是有效 UTF-8，因携带敏感值已隐藏此流后续内容。' if output.suppressed else
+                    'PTY 输出不是有效 UTF-8；无效字节保留为 \\xNN 转义，请核对目标程序编码。')}]
+        save(root / 'terminal.json', result)
         return 0 if code == 0 else 1
     except BaseException as exc:
         save(root / 'terminal.json', {'status': 'unknown' if started else 'failed',

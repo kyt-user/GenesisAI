@@ -41,7 +41,8 @@ def project_output(store, call, result, limit):
     data = visible.get('data') or {}
     navigation = {}
     for key in ('job_id', 'status', 'exit_code', 'passed', 'operation_error',
-                'next', 'next_offset', 'more', 'read_result', 'remaining_requests', 'failure_tail'):
+                'next', 'next_offset', 'more', 'read_result', 'remaining_requests', 'failure_tail',
+                'failed_index', 'failed_request', 'unattempted', 'decoding_warnings'):
         if key in data:
             candidate = {**navigation, key: data[key]}
             if len(encode({**envelope, 'data': candidate, 'preview': ''})) <= limit // 2:

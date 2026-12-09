@@ -1,0 +1,3968 @@
+{
+  "fixture_root": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur",
+  "definitions": [
+    {
+      "type": "function",
+      "function": {
+        "name": "ask_user",
+        "description": "关键信息缺失时暂停当前任务，向用户提问；可给出选项，也可自由回答",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "question": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1500
+            },
+            "options": {
+              "type": "array",
+              "maxItems": 6,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 250
+              }
+            }
+          },
+          "required": [
+            "question"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "attempt_completion",
+        "description": "提交最终回答供宿主检查文件、验证结果和证据，通过后结束任务",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "result": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20000
+            },
+            "command": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "result"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "calculate_price",
+        "description": "用Decimal计算有证据费用合计、数量乘单价或汇率换算；每个操作数绑定已读source_ref和逐字quote，或user当前消息给定值；返回公式、舍入与派生来源引用，用户假设不能称为核实市场报价",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
+              "enum": [
+                "sum",
+                "multiply",
+                "convert"
+              ]
+            },
+            "operands": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "money",
+                      "quantity",
+                      "rate"
+                    ]
+                  },
+                  "value": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "currency": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 3
+                  },
+                  "from_currency": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 3
+                  },
+                  "to_currency": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 3
+                  },
+                  "source_ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": "当前会话已读src_引用；user表示当前用户原消息"
+                  },
+                  "quote": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000,
+                    "description": "逐字原文；数量必须带明确数量/单位，汇率须如1 USD = 7.2 CNY"
+                  }
+                },
+                "required": [
+                  "type",
+                  "value",
+                  "source_ref",
+                  "quote"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 100
+            },
+            "decimal_places": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 8
+            }
+          },
+          "required": [
+            "operation",
+            "operands"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "chapter_list",
+        "description": "扫描工作区章节文件，按编号排列并显示标题和字数",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "glob": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "chapter_outline",
+        "description": "按章节块提取段落和人物事实候选，返回覆盖范围、源哈希和next；不是完整语义大纲的保证",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50000
+            },
+            "expected_sha256": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "chapter_read",
+        "description": "读取指定章节内容，返回正文和角色出现统计",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50000
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "consistency_check",
+        "description": "按块登记证据并查询跨章事实表和可能差异；返回覆盖范围、事实分页和next，不把未扫描章节当作一致",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50000
+            },
+            "expected_sha256": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            "group": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "fact_offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "fact_limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "create_mcp",
+        "description": "创建外挂 mcp 草稿元信息；实现通过文件引用增量加入，冻结测试后由用户验收注册",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 48
+            },
+            "description": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "scope": {
+              "type": "string",
+              "enum": [
+                "project",
+                "user"
+              ]
+            },
+            "definition": {
+              "type": "object",
+              "properties": {
+                "transport": {
+                  "type": "string",
+                  "enum": [
+                    "stdio",
+                    "streamable_http"
+                  ]
+                },
+                "command": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1
+                },
+                "url": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "read_only": {
+                  "type": "boolean"
+                },
+                "env_from": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "headers_from": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "request_timeouts": {
+                  "type": "object",
+                  "properties": {
+                    "connect": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "first_response": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "idle": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "total": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "files": {
+              "type": "object",
+              "additionalProperties": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "path"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "size": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "sha256",
+                      "size"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "tests": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "input": {
+                    "type": "object"
+                  },
+                  "expect": {
+                    "type": [
+                      "object",
+                      "boolean"
+                    ]
+                  },
+                  "expect_error": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "fixtures": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "path": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "path"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            },
+                            "size": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "sha256",
+                            "size"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "name",
+            "description"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "create_skill",
+        "description": "创建外挂 skill 草稿元信息；实现通过文件引用增量加入，冻结测试后由用户验收注册",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 48
+            },
+            "description": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "scope": {
+              "type": "string",
+              "enum": [
+                "project",
+                "user"
+              ]
+            },
+            "definition": {
+              "type": "object",
+              "properties": {
+                "entry": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "stages": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "propertyNames": {
+                    "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                  },
+                  "additionalProperties": {
+                    "type": "object",
+                    "required": [
+                      "depends_on",
+                      "optional_tools",
+                      "required_tools"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "depends_on": {
+                        "type": "array",
+                        "uniqueItems": true,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required_tools": {
+                        "type": "array",
+                        "uniqueItems": true,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "optional_tools": {
+                        "type": "array",
+                        "uniqueItems": true,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "files": {
+              "type": "object",
+              "additionalProperties": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "path"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "size": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "sha256",
+                      "size"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "tests": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "input": {
+                    "type": "object"
+                  },
+                  "expect": {
+                    "type": [
+                      "object",
+                      "boolean"
+                    ]
+                  },
+                  "expect_error": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "fixtures": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "path": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "path"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            },
+                            "size": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "sha256",
+                            "size"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "name",
+            "description"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "create_tool",
+        "description": "创建外挂 tool 草稿元信息；实现通过文件引用增量加入，冻结测试后由用户验收注册",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 48
+            },
+            "description": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "scope": {
+              "type": "string",
+              "enum": [
+                "project",
+                "user"
+              ]
+            },
+            "definition": {
+              "type": "object",
+              "properties": {
+                "runner": {
+                  "type": "string",
+                  "enum": [
+                    "python",
+                    "command"
+                  ]
+                },
+                "entry": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "command": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1
+                },
+                "parameters": {
+                  "type": "object"
+                },
+                "output_schema": {
+                  "type": [
+                    "object",
+                    "boolean"
+                  ]
+                },
+                "timeout_seconds": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "routes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "network": {
+                  "type": "boolean"
+                },
+                "env_from": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "files": {
+              "type": "object",
+              "additionalProperties": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "path"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "size": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "sha256",
+                      "size"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "tests": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "input": {
+                    "type": "object"
+                  },
+                  "expect": {
+                    "type": [
+                      "object",
+                      "boolean"
+                    ]
+                  },
+                  "expect_error": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "fixtures": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "path": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "path"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            },
+                            "size": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "sha256",
+                            "size"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "name",
+            "description"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "discover_tools",
+        "description": "按工具名称、分类或能力关键词（如 xlsx、office、mcp、章节）查找工具，让匹配的定义在下一轮可用",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "description": "分页数量，默认 20；精确名称可直接加载完整定义"
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "provider": {
+              "type": "string",
+              "minLength": 1
+            },
+            "category": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "builtin",
+                "external"
+              ]
+            },
+            "activate": {
+              "type": "boolean",
+              "description": "默认 true；false 仅查看候选，不加载完整定义。需要使用时按名称再次发现。"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "docx_create",
+        "description": "创建DOCX或以source为基础批量追加；覆盖须overwrite和expected_sha256，保留备份并原子发布",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "title": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "paragraphs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "table": {
+              "type": "array",
+              "items": {
+                "type": "array"
+              }
+            },
+            "overwrite": {
+              "type": "boolean"
+            },
+            "expected_sha256": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "docx_edit",
+        "description": "按全文文字替换DOCX的段落/表格/页眉页脚；覆盖须overwrite和expected_sha256；复杂run样式可能归一化",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "find": {
+              "type": "string",
+              "minLength": 1
+            },
+            "replace": {
+              "type": "string"
+            },
+            "overwrite": {
+              "type": "boolean"
+            },
+            "expected_sha256": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "source",
+            "path",
+            "find",
+            "replace"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "docx_read",
+        "description": "按段落、表格行、页眉或页脚分页读取DOCX；next包含续读参数和源哈希，单元过长时沿text_offset继续",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "text_offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "max_chars": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200000
+            },
+            "expected_sha256": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            "section": {
+              "type": "string",
+              "enum": [
+                "body",
+                "paragraphs",
+                "tables",
+                "headers",
+                "footers"
+              ]
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "editor",
+        "description": "单一编辑内核：新建/唯一文本替换(replace)/单文件或多文件补丁(patch)/移动/删除/复制/创建目录。create 默认写入产物目录，修改项目须显式 scope=workspace；其余操作不接受 scope，copy 目标为产物目录。预览 target 显示绝对目标。patch 使用带行号的 unified diff（如 @@ -1,1 +1,1 @@），先预检全批再逐文件提交。大正文可用 content_ref/patch_ref/old_text_ref/new_text_ref 的 path 与 sha256 引用；来源存元数据，文本内容原样保留。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
+              "enum": [
+                "create",
+                "replace",
+                "patch",
+                "move",
+                "delete",
+                "copy",
+                "mkdir"
+              ]
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "create 的相对路径由 scope 决定，默认 output；replace/patch/delete/mkdir 相对工作区；copy 的目标相对产物目录。预览 target 为实际绝对路径。"
+            },
+            "content": {
+              "type": "string",
+              "maxLength": 100000
+            },
+            "content_ref": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "sha256": {
+                  "type": "string",
+                  "minLength": 64,
+                  "maxLength": 64
+                }
+              },
+              "required": [
+                "path",
+                "sha256"
+              ],
+              "additionalProperties": false
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "destination": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "old_text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100000
+            },
+            "new_text": {
+              "type": "string",
+              "maxLength": 100000
+            },
+            "old_text_ref": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "sha256": {
+                  "type": "string",
+                  "minLength": 64,
+                  "maxLength": 64
+                }
+              },
+              "required": [
+                "path",
+                "sha256"
+              ],
+              "additionalProperties": false
+            },
+            "new_text_ref": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "sha256": {
+                  "type": "string",
+                  "minLength": 64,
+                  "maxLength": 64
+                }
+              },
+              "required": [
+                "path",
+                "sha256"
+              ],
+              "additionalProperties": false
+            },
+            "patches": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  "patch": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100000
+                  },
+                  "patch_ref": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "minLength": 64,
+                        "maxLength": 64
+                      }
+                    },
+                    "required": [
+                      "path",
+                      "sha256"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "expected_sha256": {
+                    "type": "string",
+                    "minLength": 64,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "patch": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100000,
+              "description": "带行号的 unified diff，例如 @@ -1,1 +1,1 @@\\n-旧行\\n+新行；不支持裸 @@。批量使用 patches，每项遵循相同格式。"
+            },
+            "patch_ref": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "sha256": {
+                  "type": "string",
+                  "minLength": 64,
+                  "maxLength": 64
+                }
+              },
+              "required": [
+                "path",
+                "sha256"
+              ],
+              "additionalProperties": false
+            },
+            "expected_sha256": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            "source_refs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              }
+            },
+            "scope": {
+              "type": "string",
+              "enum": [
+                "output",
+                "workspace"
+              ],
+              "default": "output",
+              "description": "仅用于 create：output 在产物目录新建（默认），workspace 在工作区新建。其他操作不接受 scope。"
+            }
+          },
+          "required": [
+            "operation"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "fetch_private_resource",
+        "description": "显式读取内网HTTP(S)资源；url和address_ranges必填，需要匹配的域名/CIDR范围授权或具体资源确认。每个DNS结果和重定向均校验授权，允许内网非标准端口。正文、链接、结构化数据和完整原文均可分页，长读取返回作业后用read_job取得结果。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string",
+              "minLength": 1
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200000
+            },
+            "section": {
+              "type": "string",
+              "enum": [
+                "text",
+                "source",
+                "links",
+                "structured",
+                "structured_raw",
+                "document_pages",
+                "page"
+              ]
+            },
+            "block": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "page": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "Product",
+                  "Price",
+                  "Low price",
+                  "High price",
+                  "Availability"
+                ]
+              }
+            },
+            "include_cross_domain": {
+              "type": "boolean"
+            },
+            "discovery_depth": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "refresh": {
+              "type": "boolean"
+            },
+            "network_limits": {
+              "type": "object",
+              "properties": {
+                "total_seconds": {
+                  "type": "number",
+                  "minimum": 0.001
+                },
+                "io_seconds": {
+                  "type": "number",
+                  "minimum": 0.001
+                },
+                "response_bytes": {
+                  "type": "integer",
+                  "minimum": 0.001
+                },
+                "decoded_bytes": {
+                  "type": "integer",
+                  "minimum": 0.001
+                },
+                "max_redirects": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "retry_initial_seconds": {
+                  "type": "number",
+                  "minimum": 0.001
+                },
+                "retry_max_seconds": {
+                  "type": "number",
+                  "minimum": 0.001
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "address_ranges": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "required": [
+            "url",
+            "address_ranges"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "fetch_web_content",
+        "description": "检索公网（result_count、offset、过滤与provider分页），或抓取任意授权公网URL。完整源保存；section按正文/text、原文/source、链接/links、结构化块/structured或structured_raw、PDF页目录/document_pages与page分页。链接发现不代表访问授权。query或url二选一。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "url": {
+              "type": "string",
+              "minLength": 1
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200000
+            },
+            "section": {
+              "type": "string",
+              "enum": [
+                "text",
+                "source",
+                "links",
+                "structured",
+                "structured_raw",
+                "document_pages",
+                "page"
+              ]
+            },
+            "block": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "page": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "Product",
+                  "Price",
+                  "Low price",
+                  "High price",
+                  "Availability"
+                ]
+              }
+            },
+            "include_cross_domain": {
+              "type": "boolean"
+            },
+            "discovery_depth": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "refresh": {
+              "type": "boolean"
+            },
+            "result_count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "provider": {
+              "type": "string",
+              "minLength": 1
+            },
+            "language": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20
+            },
+            "country": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 20
+            },
+            "freshness": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50
+            },
+            "allowed_domains": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 253
+              }
+            },
+            "network_limits": {
+              "type": "object",
+              "properties": {
+                "total_seconds": {
+                  "type": "number",
+                  "minimum": 0.001
+                },
+                "io_seconds": {
+                  "type": "number",
+                  "minimum": 0.001
+                },
+                "response_bytes": {
+                  "type": "integer",
+                  "minimum": 0.001
+                },
+                "decoded_bytes": {
+                  "type": "integer",
+                  "minimum": 0.001
+                },
+                "max_redirects": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "retry_initial_seconds": {
+                  "type": "number",
+                  "minimum": 0.001
+                },
+                "retry_max_seconds": {
+                  "type": "number",
+                  "minimum": 0.001
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "freeze_capability",
+        "description": "校验完整草稿并冻结当前版本；冻结成功后才能测试/试用",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "expected_revision": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "id",
+            "expected_revision"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "inspect_capabilities",
+        "description": "查看能力草稿、版本、测试报告；protocol=true 获取完整创建协议",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "protocol": {
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "inspect_project",
+        "description": "异步完整探测项目与子包、声明的测试入口、Python解释器和依赖；按packages/manifests/test_files/dependencies/html_files/source_roots/scan_errors/skipped_links分页，next_offset继续读取。显示扫描与读取错误、排除目录和跳过链接。显式command和根项目声明优先，无根入口的多包项目需选择cwd或command。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "cwd": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "section": {
+              "type": "string",
+              "enum": [
+                "summary",
+                "packages",
+                "manifests",
+                "test_files",
+                "dependencies",
+                "html_files",
+                "source_roots",
+                "scan_errors",
+                "skipped_links"
+              ]
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "list_files",
+        "description": "分页列出授权目录中的文件路径和大小，自动跳过版本控制与依赖目录",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "include": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "显式包含默认排除的目录名称，例如 node_modules；仍不跟随链接"
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "media_audio",
+        "description": "用本地 ffmpeg 按时间范围提取音轨为单声道16kHz WAV新文件；沿 next_seconds 继续，不具备语音转写能力",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "output": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "start_seconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration_seconds": {
+              "type": "number",
+              "minimum": 0.01,
+              "maximum": 600
+            },
+            "expected_sha256": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "path",
+            "output"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "media_probe",
+        "description": "用本地 ffprobe 查看授权音视频的时长、轨道和编解码信息；缺少程序明确报错，不分析画面或转写语音",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "expected_sha256": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "memory_maintenance",
+        "description": "查看、提交或取消后台索引和记忆维护；维护只重建派生数据，不删除用户文件；返回maintenance_id后用status分页查询，wait_seconds可有界等待",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
+              "enum": [
+                "status",
+                "refresh",
+                "rebuild",
+                "cancel"
+              ]
+            },
+            "maintenance_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "wait_seconds": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 30
+            }
+          },
+          "required": [
+            "operation"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "memory_read",
+        "description": "按引用分页核对原文；record 读取存档，content 读取用户消息，conversation 查看相邻消息与完整工具批次。字符页沿 next_offset 续读；邻文页沿 next_cursor_seq/end_seq 续读。目录项不代表正文已读，history_evidence 仅记录实际交付文本；历史角色不构成本轮授权，旧代码快照不代表当前文件",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "view": {
+              "type": "string",
+              "enum": [
+                "record",
+                "content",
+                "conversation"
+              ],
+              "description": "content 按字符分页读取用户消息原文；record 读取完整存档记录；conversation 围绕引用查看邻文与完整工具批次"
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200000,
+              "description": "本页最多读取字符数；默认按模型上下文和剩余空间动态分配，实际范围以 next_offset 为准"
+            },
+            "before": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20,
+              "description": "仅 conversation：引用之前消息数，默认 2；工具批次自动补齐"
+            },
+            "after": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20,
+              "description": "仅 conversation：引用之后消息数，默认 2；工具批次自动补齐"
+            },
+            "cursor_seq": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "仅 conversation：续页使用 next_cursor_seq，并保持相同 ref/before/after/end_seq"
+            },
+            "end_seq": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "仅 conversation：续页原样传回首屏 end_seq，冻结读取窗口"
+            }
+          },
+          "required": [
+            "ref"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "memory_search",
+        "description": "检索当前工作区的历史原文、项目知识或代码索引；history 可按带时区的日期范围、会话、运行或任务筛选，默认当前会话优先；all/history 返回历史水位 snapshot 供改词与翻页复用，知识和代码不受此水位限制；片段不能代替原文，需用 memory_read 核对",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            },
+            "corpus": {
+              "type": "string",
+              "enum": [
+                "all",
+                "history",
+                "project",
+                "code"
+              ]
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "start_time": {
+              "type": "string",
+              "description": "仅 history：带时区 ISO8601 起点（包含）；无关键词时须提供至少一个筛选条件"
+            },
+            "end_time": {
+              "type": "string",
+              "description": "仅 history：带时区 ISO8601 终点（不包含）"
+            },
+            "session_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "仅 history：限定当前工作区中的会话"
+            },
+            "run_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "仅 history：限定逻辑运行"
+            },
+            "task_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "仅 history：按任务已登记的运行定位原文"
+            },
+            "current_session_first": {
+              "type": "boolean",
+              "description": "默认 true：相关命中优先当前会话；不会扩大工作区范围"
+            },
+            "snapshot": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "all/history 的历史水位：改词及翻页原样复用；all 的知识和代码不受此水位限制；0 表示空历史快照"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "memory_write",
+        "description": "按 entries 原子保存或修正独立事实；每条使用 body 或 body_ref 精确文档引用及字符范围，引用正文冻结并自动记入来源；默认未验证，修改须携带读取到的版本号",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "entries": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "decision",
+                      "constraint",
+                      "experience",
+                      "architecture",
+                      "hypothesis"
+                    ]
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "事实正文；与 body_ref 二选一"
+                  },
+                  "body_ref": {
+                    "type": "object",
+                    "properties": {
+                      "ref": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "revision": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "view": {
+                        "type": "string",
+                        "enum": [
+                          "record",
+                          "content"
+                        ]
+                      },
+                      "offset": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "length": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    },
+                    "required": [
+                      "ref"
+                    ],
+                    "additionalProperties": false,
+                    "description": "memory_search/memory_read 可读取的精确正文引用；按字符范围冻结为事实。文件需 file_ 快照，用户原文需 event_ 和 view=content"
+                  },
+                  "sources": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "不重复的可验证来源；内联 body 必须提供。body_ref 自动成为来源"
+                  },
+                  "ref": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "expected_revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "active",
+                      "unverified",
+                      "stale",
+                      "superseded"
+                    ]
+                  },
+                  "shared": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "title",
+                  "kind"
+                ],
+                "additionalProperties": false
+              },
+              "description": "原子保存一个或多个独立事实；可按同一文档引用的不同字符范围拆分，不重复发送大正文"
+            }
+          },
+          "required": [
+            "entries"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "pdf_create",
+        "description": "创建自动换行和分页的基础文字PDF，不裁切行尾；覆盖须overwrite和expected_sha256",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "lines": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "overwrite": {
+              "type": "boolean"
+            },
+            "expected_sha256": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "path",
+            "lines"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "pdf_read",
+        "description": "按页读取PDF可提取文字，next用于续页；空白/扫描页明确标记需OCR，加密密码须独立授权输入",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "text_offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "max_chars": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200000
+            },
+            "expected_sha256": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "plan",
+        "description": "分页读取任务目标、约束和交接；按版本增量更新阶段、步骤与验收项，完成项绑定实际工具调用证据",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
+              "enum": [
+                "read",
+                "update"
+              ]
+            },
+            "section": {
+              "type": "string",
+              "enum": [
+                "plan",
+                "objective",
+                "instructions",
+                "constraints",
+                "handoff"
+              ]
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "max_chars": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200000
+            },
+            "parent": {
+              "type": "string",
+              "minLength": 1
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "completed",
+                "cancelled"
+              ]
+            },
+            "expected_revision": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "更新必填：使用当前 plan_revision，冲突后先重读"
+            },
+            "upsert": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "phase",
+                      "step",
+                      "acceptance"
+                    ]
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "parent": {
+                    "type": "string",
+                    "description": "父阶段ID；空字符串表示根节点"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "in_progress",
+                      "completed",
+                      "cancelled"
+                    ]
+                  },
+                  "requires_verification": {
+                    "type": "boolean"
+                  },
+                  "evidence_calls": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "remove": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "non_goals": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "required": [
+            "operation"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "pptx_create",
+        "description": "创建PPTX或以source为基础追加幻灯片；覆盖须overwrite和expected_sha256；只生成基础标题项目符号版式",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "slides": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "minItems": 1
+            },
+            "overwrite": {
+              "type": "boolean"
+            },
+            "expected_sha256": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "path",
+            "slides"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "pptx_read",
+        "description": "按页读取PPTX文字与备注，next用于续页，页面长文本可按text_offset继续；不含图像OCR",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "text_offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "max_chars": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200000
+            },
+            "expected_sha256": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "read_capability_artifact",
+        "description": "按 Skill 测试产物引用读取元数据、分页文本或二进制字节；核对哈希和当前作用域，不开放程序状态目录",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "metadata",
+                "text",
+                "base64"
+              ]
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200000
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "read_files",
+        "description": "读取授权文件正文；path/paths 使用统一范围，files 可为每个文件指定独立行范围或字符偏移。max_output_chars 限制总正文，remaining_requests 可直接作为后续 files 继续读取。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "paths": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "minItems": 1,
+              "maxItems": 50
+            },
+            "files": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "description": "每个文件可指定独立范围；不与 path/paths 混用",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  "line_start": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "line_end": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "offset": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200000
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "max_output_chars": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 200000,
+              "description": "整次调用正文字符总量，默认 24000；返回 remaining_requests 可继续读取"
+            },
+            "line_start": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "line_end": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200000
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "read_image",
+        "description": "读取 PNG/JPEG/WebP 或历史 image_ref；crop 使用方向校正后的原图像素坐标 x/y/width/height，max_side 调整视图分辨率；支持分批查看，需要图片模型",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "image_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "crop": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "width": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "height": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "width",
+                "height"
+              ],
+              "additionalProperties": false
+            },
+            "max_side": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "视图长边像素，默认用模型配置；不放大原图，仍受字节与解码预算约束"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "read_job",
+        "description": "列出本会话作业，或按 job_id 默认读取状态与输出；output=false 仅查询状态。wait_seconds 最多等待 30 秒，read_result 提供续读参数。外层 ok 仅表示查询成功，实际作业是否成功须看 data.status、exit_code 和验证任务的 passed；运行中不代表通过。前台依赖由宿主自动等待并收取，无需模型反复轮询。命令编码异常见 decoding_warnings，保存的日志及分页偏移统一为 UTF-8。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "job_id": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "input_id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "查询交互输入的持久回执；必须同时给出 job_id"
+            },
+            "output": {
+              "type": "boolean",
+              "default": true,
+              "description": "指定 job_id 时默认读取状态与输出；false 仅查询状态"
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "description": "输出的 UTF-8 字节偏移；列举作业时为条目偏移"
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8000,
+              "description": "输出页字节数，默认 4000；列举作业时为条目数，默认 50"
+            },
+            "wait_seconds": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 30,
+              "description": "等待此作业完成，最多 30 秒；运行中返回状态，可继续等待"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "register_capability",
+        "description": "展示当前版本测试报告，等待用户明确验收；确认后注册到外挂能力库，自动权限模式也必须等待",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "digest": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "id",
+            "revision",
+            "digest"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "revise_capability",
+        "description": "按修订号增量更新元信息、文件引用和具名测试；files=null 移除引用，directory 导入目录快照；修改后须重新冻结测试验收",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "expected_revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "changes": {
+              "type": "object",
+              "properties": {
+                "description": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                },
+                "definition": {
+                  "type": "object"
+                },
+                "files": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "path"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "sha256": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              },
+                              "size": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            },
+                            "required": [
+                              "sha256",
+                              "size"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "directory": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "tests": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "input": {
+                        "type": "object"
+                      },
+                      "expect": {
+                        "type": [
+                          "object",
+                          "boolean"
+                        ]
+                      },
+                      "expect_error": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "fixtures": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1
+                                }
+                              },
+                              "required": [
+                                "path"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "sha256": {
+                                  "type": "string",
+                                  "pattern": "^[a-f0-9]{64}$"
+                                },
+                                "size": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                }
+                              },
+                              "required": [
+                                "sha256",
+                                "size"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "remove_tests": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "id",
+            "expected_revision",
+            "changes"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "run_commands",
+        "description": "一次运行一个程序。command 是程序名和参数数组，不能放多条命令整句。Windows 的 echo、dir 等内置命令须显式调用 cmd.exe。background=true 返回 job_id，用 read_job 和 stop_job 管理。外层 ok 表示工具调用成功，命令是否成功须看 data.status、exit_code 和验证任务的 passed；queued/running 仅表示已提交。默认以 UTF-8 解码输出，其他程序可通过 output_encoding 指定真实编码，不能通过重跑有副作用命令来找回已生成的输出。未指定command时优先项目声明的唯一测试入口；inspect_project可异步查看项目和子包。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "array",
+              "description": "一次执行一个程序。第 0 项为程序路径，之后每项为一个参数，例如 [\"flutter\", \"--version\"]。多条命令分别调用。Windows 内置命令须显式使用 [\"cmd.exe\", \"/d\", \"/c\", \"echo hello\"]。",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "background": {
+              "type": "boolean"
+            },
+            "output_encoding": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50,
+              "default": "utf-8",
+              "description": "stdout/stderr 的真实文本编码，默认 utf-8；如 Windows GBK 程序填 gbk。日志统一存 UTF-8；编码错误保留字节转义并报告告警。PTY 只接受 utf-8。Python 默认注入 UTF-8 环境，显式 env_from 映射优先；-E/-I 会忽略环境。"
+            },
+            "verification": {
+              "type": "string",
+              "enum": [
+                "build",
+                "static"
+              ],
+              "description": "将显式构建/静态检查命令的真实退出状态记录为验证证据；测试命令另按测试框架统计，不得把未执行的检查声明为通过"
+            },
+            "write_paths": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "声明可能写入的工作区路径，用于冲突排队；省略时协调整个 cwd，纯只读命令或服务可显式传 []。这不是文件系统沙箱。"
+            },
+            "interaction": {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "pipe",
+                    "pty"
+                  ]
+                },
+                "rows": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 32767
+                },
+                "columns": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 32767
+                }
+              },
+              "required": [
+                "mode"
+              ],
+              "additionalProperties": false
+            },
+            "cwd": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "env_from": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "明确授权的子进程变量名到宿主环境变量名映射；参数不包含密钥值"
+            },
+            "timeout_seconds": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "可选执行总时限；超过短响应窗口的命令转为可取消持久作业"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "search_codebase",
+        "description": "按 name/content 搜索，output_mode 可选 content/files/count，支持最多 40 行上下文和总输出限额。mode=index 分页索引类/函数/导入/TODO；续页使用 next_cursor，文件变化需重新开始。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "name",
+                "content",
+                "index"
+              ]
+            },
+            "output_mode": {
+              "type": "string",
+              "enum": [
+                "content",
+                "files",
+                "count"
+              ],
+              "description": "搜索结果形式；index 使用独立文件分页"
+            },
+            "cursor": {
+              "type": "string",
+              "maxLength": 512,
+              "description": "index 上次返回的 next_cursor；文件集变化时需重新开始"
+            },
+            "max_output_chars": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 100000
+            },
+            "regex": {
+              "type": "boolean"
+            },
+            "glob": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "exclude": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "maxItems": 50
+            },
+            "file_offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "context_lines": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 40
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "stop_job",
+        "description": "停止指定会话后台作业及其子进程",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "job_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          "required": [
+            "job_id"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "test_capability",
+        "description": "执行冻结版本的完整测试；resume_report_id 续跑已停止套件并保留已完成用例，结果不明用例须显式 reconcile",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "digest": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "resume_report_id": {
+              "type": "string",
+              "pattern": "^test_[a-f0-9]{16}$"
+            },
+            "timeout_seconds": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "reconcile": {
+              "type": "object",
+              "properties": {
+                "case": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "retry",
+                    "mark_failed"
+                  ]
+                }
+              },
+              "required": [
+                "case",
+                "action"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "id",
+            "revision",
+            "digest"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "try_capability",
+        "description": "在独立工作目录试用草稿并返回实际结果；试用不能代替全部测试",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "digest": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "input": {
+              "type": "object"
+            },
+            "fixtures": {
+              "type": "object",
+              "additionalProperties": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "path"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "size": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "sha256",
+                      "size"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "timeout_seconds": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "id",
+            "revision",
+            "digest",
+            "input"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "use_skill",
+        "description": "按阶段持久加载已注册 Skill 及其依赖，返回完整正文；operation=unload 卸载",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "stage": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "description": "要加载或卸载的明确阶段，内置 Skill 使用 run"
+            },
+            "operation": {
+              "type": "string",
+              "enum": [
+                "load",
+                "unload"
+              ],
+              "description": "按阶段持久加载或卸载 Skill；默认 load"
+            }
+          },
+          "required": [
+            "name",
+            "stage"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "video_frames",
+        "description": "用本地 ffmpeg 按时间抽取视频帧到新 PNG 文件；每批最多16张，沿 next_seconds 继续，生成后可用 read_image 查看；不代表已看完整视频",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "output_prefix": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1900
+            },
+            "start_seconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "interval_seconds": {
+              "type": "number",
+              "minimum": 0.01
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "expected_sha256": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "path",
+            "output_prefix"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "write_job_input",
+        "description": "向当前会话已明确启用 pipe/pty 的命令作业写入输入、关闭管道输入或调整终端尺寸。返回持久 input_id；accepted 表示排队接受，sent 才表示发送完成。用 read_job(job_id,input_id) 查询；结果未知时禁止重发。密钥使用 secret_from_env 传宿主变量名。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "job_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "action": {
+              "type": "string",
+              "enum": [
+                "write",
+                "close",
+                "resize"
+              ]
+            },
+            "text": {
+              "type": "string"
+            },
+            "secret_from_env": {
+              "type": "string",
+              "minLength": 1
+            },
+            "append_newline": {
+              "type": "boolean"
+            },
+            "rows": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32767
+            },
+            "columns": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32767
+            }
+          },
+          "required": [
+            "job_id",
+            "action"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "xlsx_create",
+        "description": "创建基础 XLSX 并验证工作表和值与公式结构",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "sheets": {
+              "type": "object"
+            },
+            "overwrite": {
+              "type": "boolean"
+            },
+            "expected_sha256": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "path",
+            "sheets"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "xlsx_edit",
+        "description": "从 XLSX 原件生成指定单元格修改副本并验证",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "cells": {
+              "type": "object"
+            },
+            "overwrite": {
+              "type": "boolean"
+            },
+            "expected_sha256": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "source",
+            "path",
+            "cells"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "xlsx_read",
+        "description": "分页列出全部工作表；指定sheet和range读取单元格，view可查formulas/styles/merges；next用于续页，公式未重算",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "text_offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "max_chars": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200000
+            },
+            "expected_sha256": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            "sheet": {
+              "type": "string",
+              "minLength": 1
+            },
+            "range": {
+              "type": "string",
+              "minLength": 1
+            },
+            "view": {
+              "type": "string",
+              "enum": [
+                "cells",
+                "formulas",
+                "styles",
+                "merges"
+              ]
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  ],
+  "cases": [
+    {
+      "label": "编辑显式工作区",
+      "tool": "editor",
+      "arguments": {
+        "operation": "create",
+        "scope": "workspace",
+        "path": "created.txt",
+        "content": "临时测试"
+      },
+      "elapsed": 0.89,
+      "result": {
+        "call_id": "probe_1",
+        "data": {
+          "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\workspace\\created.txt",
+          "created": true,
+          "kind": "report",
+          "requires_verification": false,
+          "validation": null,
+          "source_refs": [],
+          "artifact_refs": []
+        },
+        "error": null,
+        "source_refs": [],
+        "artifact_refs": [],
+        "truncated": false,
+        "ok": true,
+        "observations": [
+          {
+            "kind": "resource_changed",
+            "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\workspace\\created.txt",
+            "sha256": "03da8e13e35da056c20a9497dec5038a240914ece627f1a6b34fa2204df50f37",
+            "passed": null,
+            "detail": ""
+          }
+        ]
+      },
+      "model_content": "{\"call_id\": \"probe_1\", \"data\": {\"path\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\genesis-tool-probe-ioxxkqur\\\\workspace\\\\created.txt\", \"created\": true, \"kind\": \"report\", \"requires_verification\": false, \"validation\": null, \"source_refs\": [], \"artifact_refs\": []}, \"error\": null, \"source_refs\": [], \"artifact_refs\": [], \"truncated\": false, \"ok\": true, \"observations\": [{\"kind\": \"resource_changed\", \"path\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\genesis-tool-probe-ioxxkqur\\\\workspace\\\\created.txt\", \"sha256\": \"03da8e13e35da056c20a9497dec5038a240914ece627f1a6b34fa2204df50f37\", \"passed\": null, \"detail\": \"\"}]}"
+    },
+    {
+      "label": "编辑有效行号补丁",
+      "tool": "editor",
+      "arguments": {
+        "operation": "patch",
+        "path": "notes.txt",
+        "patch": "@@ -3,1 +3,1 @@\n-末尾\n+修改后\n"
+      },
+      "elapsed": 0.907,
+      "result": {
+        "call_id": "probe_2",
+        "data": {
+          "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\workspace\\notes.txt",
+          "before_sha256": "07d3e7c250519e742400bef7257ab8b2a8875c23df243a1aad0f2c6ea9ae19f2",
+          "after_sha256": "6984cfbc365449a87bddbdf2eede0e954cc44d139fbb2ae50a63d462f38c17d8",
+          "change_id": "change_2e5c1212fa854ad4"
+        },
+        "error": null,
+        "source_refs": [],
+        "artifact_refs": [],
+        "truncated": false,
+        "ok": true,
+        "observations": [
+          {
+            "kind": "resource_changed",
+            "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\workspace\\notes.txt",
+            "sha256": "6984cfbc365449a87bddbdf2eede0e954cc44d139fbb2ae50a63d462f38c17d8",
+            "passed": null,
+            "detail": ""
+          }
+        ]
+      },
+      "model_content": "{\"call_id\": \"probe_2\", \"data\": {\"path\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\genesis-tool-probe-ioxxkqur\\\\workspace\\\\notes.txt\", \"before_sha256\": \"07d3e7c250519e742400bef7257ab8b2a8875c23df243a1aad0f2c6ea9ae19f2\", \"after_sha256\": \"6984cfbc365449a87bddbdf2eede0e954cc44d139fbb2ae50a63d462f38c17d8\", \"change_id\": \"change_2e5c1212fa854ad4\"}, \"error\": null, \"source_refs\": [], \"artifact_refs\": [], \"truncated\": false, \"ok\": true, \"observations\": [{\"kind\": \"resource_changed\", \"path\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\genesis-tool-probe-ioxxkqur\\\\workspace\\\\notes.txt\", \"sha256\": \"6984cfbc365449a87bddbdf2eede0e954cc44d139fbb2ae50a63d462f38c17d8\", \"passed\": null, \"detail\": \"\"}]}"
+    },
+    {
+      "label": "读取混合存在与缺失",
+      "tool": "read_files",
+      "arguments": {
+        "paths": [
+          "notes.txt",
+          "missing.txt"
+        ]
+      },
+      "elapsed": 0.859,
+      "result": {
+        "call_id": "probe_3",
+        "data": {
+          "files": [],
+          "source_refs": [],
+          "failed_index": 1,
+          "failed_request": {
+            "path": "missing.txt"
+          },
+          "unattempted": [
+            {
+              "path": "notes.txt"
+            },
+            {
+              "path": "missing.txt"
+            }
+          ],
+          "remaining_requests": [
+            {
+              "path": "notes.txt"
+            },
+            {
+              "path": "missing.txt"
+            }
+          ]
+        },
+        "error": {
+          "execution_state": "finished",
+          "code": "file_not_found",
+          "message": "第 2/2 项文件不存在：'missing.txt'；整批尚未读取，请核对路径后重试",
+          "retryable": false
+        },
+        "source_refs": [],
+        "artifact_refs": [],
+        "truncated": false,
+        "ok": false,
+        "observations": []
+      },
+      "model_content": "{\"call_id\": \"probe_3\", \"data\": {\"files\": [], \"source_refs\": [], \"failed_index\": 1, \"failed_request\": {\"path\": \"missing.txt\"}, \"unattempted\": [{\"path\": \"notes.txt\"}, {\"path\": \"missing.txt\"}], \"remaining_requests\": [{\"path\": \"notes.txt\"}, {\"path\": \"missing.txt\"}]}, \"error\": {\"execution_state\": \"finished\", \"code\": \"file_not_found\", \"message\": \"第 2/2 项文件不存在：'missing.txt'；整批尚未读取，请核对路径后重试\", \"retryable\": false}, \"source_refs\": [], \"artifact_refs\": [], \"truncated\": false, \"ok\": false, \"observations\": []}"
+    },
+    {
+      "label": "技能补齐stage",
+      "tool": "use_skill",
+      "arguments": {
+        "name": "missing_skill",
+        "stage": "run"
+      },
+      "elapsed": 0.406,
+      "result": {
+        "call_id": "probe_4",
+        "ok": false,
+        "data": null,
+        "error": {
+          "code": "unknown_skill",
+          "message": "未知 Skill：missing_skill",
+          "retryable": false,
+          "execution_state": "finished"
+        },
+        "source_refs": [],
+        "artifact_refs": [],
+        "truncated": false,
+        "observations": []
+      },
+      "model_content": "{\"call_id\": \"probe_4\", \"ok\": false, \"data\": null, \"error\": {\"code\": \"unknown_skill\", \"message\": \"未知 Skill：missing_skill\", \"retryable\": false, \"execution_state\": \"finished\"}, \"source_refs\": [], \"artifact_refs\": [], \"truncated\": false, \"observations\": []}"
+    },
+    {
+      "label": "默认编码对照",
+      "tool": "run_commands",
+      "arguments": {
+        "command": [
+          "E:\\PROJECT\\GenesisAI\\.venv\\Scripts\\python.exe",
+          "-c",
+          "import sys;print(sys.stdout.encoding);print('中文输出')"
+        ],
+        "cwd": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\workspace",
+        "write_paths": []
+      },
+      "elapsed": 0.719,
+      "result": {
+        "call_id": "probe_5",
+        "data": {
+          "job_id": "job_a33246aaf6294723",
+          "kind": "command",
+          "cwd": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\workspace",
+          "command": [
+            "E:\\PROJECT\\GenesisAI\\.venv\\Scripts\\python.exe",
+            "-c",
+            "import sys;print(sys.stdout.encoding);print('中文输出')"
+          ],
+          "framework": null,
+          "interaction": null,
+          "control_ready": false,
+          "write_paths": [],
+          "verification": null,
+          "output_encoding": "utf-8",
+          "authorization_id": null,
+          "state_root": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\state",
+          "session_id": "session_696bc4bc1ebb4cca",
+          "started": 1796801759.487975,
+          "heartbeat": 1796801759.74007,
+          "status": "succeeded",
+          "exit_code": 0,
+          "timeout_seconds": null,
+          "task_id": "task_64d07243582e4017",
+          "run_id": "run_tool_probe",
+          "output_ref": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\state\\jobs\\session_696bc4bc1ebb4cca\\job_a33246aaf6294723\\output",
+          "offset_unit": "utf8_bytes",
+          "host_pid": 22072,
+          "waiting_for": null,
+          "execution_started": 1796801759.6304765,
+          "log_bytes": 21,
+          "process_id": 47588,
+          "finished": 1796801759.74007,
+          "passed": true,
+          "elapsed_ms": 252,
+          "truncated": false,
+          "output_refs": {
+            "stdout": {
+              "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\state\\jobs\\session_696bc4bc1ebb4cca\\job_a33246aaf6294723\\stdout",
+              "size": 21,
+              "offset_unit": "utf8_bytes"
+            },
+            "stderr": {
+              "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\state\\jobs\\session_696bc4bc1ebb4cca\\job_a33246aaf6294723\\stderr",
+              "size": 0,
+              "offset_unit": "utf8_bytes"
+            }
+          },
+          "stdout": "utf-8\r\n中文输出\r\n",
+          "stderr": ""
+        },
+        "error": null,
+        "source_refs": [],
+        "artifact_refs": [],
+        "truncated": false,
+        "ok": true,
+        "observations": []
+      },
+      "model_content": "{\"call_id\": \"probe_5\", \"data\": {\"job_id\": \"job_a33246aaf6294723\", \"kind\": \"command\", \"cwd\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\genesis-tool-probe-ioxxkqur\\\\workspace\", \"command\": [\"E:\\\\PROJECT\\\\GenesisAI\\\\.venv\\\\Scripts\\\\python.exe\", \"-c\", \"import sys;print(sys.stdout.encoding);print('中文输出')\"], \"framework\": null, \"interaction\": null, \"control_ready\": false, \"write_paths\": [], \"verification\": null, \"output_encoding\": \"utf-8\", \"authorization_id\": null, \"state_root\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\genesis-tool-probe-ioxxkqur\\\\state\", \"session_id\": \"session_696bc4bc1ebb4cca\", \"started\": 1796801759.487975, \"heartbeat\": 1796801759.74007, \"status\": \"succeeded\", \"exit_code\": 0, \"timeout_seconds\": null, \"task_id\": \"task_64d07243582e4017\", \"run_id\": \"run_tool_probe\", \"output_ref\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\genesis-tool-probe-ioxxkqur\\\\state\\\\jobs\\\\session_696bc4bc1ebb4cca\\\\job_a33246aaf6294723\\\\output\", \"offset_unit\": \"utf8_bytes\", \"host_pid\": 22072, \"waiting_for\": null, \"execution_started\": 1796801759.6304765, \"log_bytes\": 21, \"process_id\": 47588, \"finished\": 1796801759.74007, \"passed\": true, \"elapsed_ms\": 252, \"truncated\": false, \"output_refs\": {\"stdout\": {\"path\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\genesis-tool-probe-ioxxkqur\\\\state\\\\jobs\\\\session_696bc4bc1ebb4cca\\\\job_a33246aaf6294723\\\\stdout\", \"size\": 21, \"offset_unit\": \"utf8_bytes\"}, \"stderr\": {\"path\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\genesis-tool-probe-ioxxkqur\\\\state\\\\jobs\\\\session_696bc4bc1ebb4cca\\\\job_a33246aaf6294723\\\\stderr\", \"size\": 0, \"offset_unit\": \"utf8_bytes\"}}, \"stdout\": \"utf-8\\r\\n中文输出\\r\\n\", \"stderr\": \"\"}, \"error\": null, \"source_refs\": [], \"artifact_refs\": [], \"truncated\": false, \"ok\": true, \"observations\": []}"
+    },
+    {
+      "label": "显式UTF8对照",
+      "tool": "run_commands",
+      "arguments": {
+        "command": [
+          "E:\\PROJECT\\GenesisAI\\.venv\\Scripts\\python.exe",
+          "-X",
+          "utf8",
+          "-c",
+          "import sys;print(sys.stdout.encoding);print('中文输出')"
+        ],
+        "cwd": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\workspace",
+        "write_paths": []
+      },
+      "elapsed": 0.703,
+      "result": {
+        "call_id": "probe_6",
+        "data": {
+          "job_id": "job_4f871b79f2454622",
+          "kind": "command",
+          "cwd": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\workspace",
+          "command": [
+            "E:\\PROJECT\\GenesisAI\\.venv\\Scripts\\python.exe",
+            "-X",
+            "utf8",
+            "-c",
+            "import sys;print(sys.stdout.encoding);print('中文输出')"
+          ],
+          "framework": null,
+          "interaction": null,
+          "control_ready": false,
+          "write_paths": [],
+          "verification": null,
+          "output_encoding": "utf-8",
+          "authorization_id": null,
+          "state_root": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\state",
+          "session_id": "session_696bc4bc1ebb4cca",
+          "started": 1796801760.1941211,
+          "heartbeat": 1796801760.4558246,
+          "status": "succeeded",
+          "exit_code": 0,
+          "timeout_seconds": null,
+          "task_id": "task_64d07243582e4017",
+          "run_id": "run_tool_probe",
+          "output_ref": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\state\\jobs\\session_696bc4bc1ebb4cca\\job_4f871b79f2454622\\output",
+          "offset_unit": "utf8_bytes",
+          "host_pid": 22888,
+          "waiting_for": null,
+          "execution_started": 1796801760.3424573,
+          "log_bytes": 21,
+          "process_id": 39952,
+          "finished": 1796801760.4558246,
+          "passed": true,
+          "elapsed_ms": 262,
+          "truncated": false,
+          "output_refs": {
+            "stdout": {
+              "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\state\\jobs\\session_696bc4bc1ebb4cca\\job_4f871b79f2454622\\stdout",
+              "size": 21,
+              "offset_unit": "utf8_bytes"
+            },
+            "stderr": {
+              "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\state\\jobs\\session_696bc4bc1ebb4cca\\job_4f871b79f2454622\\stderr",
+              "size": 0,
+              "offset_unit": "utf8_bytes"
+            }
+          },
+          "stdout": "utf-8\r\n中文输出\r\n",
+          "stderr": ""
+        },
+        "error": null,
+        "source_refs": [],
+        "artifact_refs": [],
+        "truncated": false,
+        "ok": true,
+        "observations": []
+      },
+      "model_content": "{\"call_id\": \"probe_6\", \"data\": {\"job_id\": \"job_4f871b79f2454622\", \"kind\": \"command\", \"cwd\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\genesis-tool-probe-ioxxkqur\\\\workspace\", \"command\": [\"E:\\\\PROJECT\\\\GenesisAI\\\\.venv\\\\Scripts\\\\python.exe\", \"-X\", \"utf8\", \"-c\", \"import sys;print(sys.stdout.encoding);print('中文输出')\"], \"framework\": null, \"interaction\": null, \"control_ready\": false, \"write_paths\": [], \"verification\": null, \"output_encoding\": \"utf-8\", \"authorization_id\": null, \"state_root\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\genesis-tool-probe-ioxxkqur\\\\state\", \"session_id\": \"session_696bc4bc1ebb4cca\", \"started\": 1796801760.1941211, \"heartbeat\": 1796801760.4558246, \"status\": \"succeeded\", \"exit_code\": 0, \"timeout_seconds\": null, \"task_id\": \"task_64d07243582e4017\", \"run_id\": \"run_tool_probe\", \"output_ref\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\genesis-tool-probe-ioxxkqur\\\\state\\\\jobs\\\\session_696bc4bc1ebb4cca\\\\job_4f871b79f2454622\\\\output\", \"offset_unit\": \"utf8_bytes\", \"host_pid\": 22888, \"waiting_for\": null, \"execution_started\": 1796801760.3424573, \"log_bytes\": 21, \"process_id\": 39952, \"finished\": 1796801760.4558246, \"passed\": true, \"elapsed_ms\": 262, \"truncated\": false, \"output_refs\": {\"stdout\": {\"path\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\genesis-tool-probe-ioxxkqur\\\\state\\\\jobs\\\\session_696bc4bc1ebb4cca\\\\job_4f871b79f2454622\\\\stdout\", \"size\": 21, \"offset_unit\": \"utf8_bytes\"}, \"stderr\": {\"path\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\genesis-tool-probe-ioxxkqur\\\\state\\\\jobs\\\\session_696bc4bc1ebb4cca\\\\job_4f871b79f2454622\\\\stderr\", \"size\": 0, \"offset_unit\": \"utf8_bytes\"}}, \"stdout\": \"utf-8\\r\\n中文输出\\r\\n\", \"stderr\": \"\"}, \"error\": null, \"source_refs\": [], \"artifact_refs\": [], \"truncated\": false, \"ok\": true, \"observations\": []}"
+    },
+    {
+      "label": "就绪后交互管道",
+      "tool": "run_commands",
+      "arguments": {
+        "command": [
+          "E:\\PROJECT\\GenesisAI\\.venv\\Scripts\\python.exe",
+          "-u",
+          "-c",
+          "print(input())"
+        ],
+        "cwd": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\workspace",
+        "background": true,
+        "interaction": {
+          "mode": "pipe"
+        },
+        "write_paths": [],
+        "timeout_seconds": 25
+      },
+      "elapsed": 0.422,
+      "result": {
+        "call_id": "probe_7",
+        "data": {
+          "job_id": "job_d1c287f2b2fd4c5b",
+          "kind": "command",
+          "cwd": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\workspace",
+          "command": [
+            "E:\\PROJECT\\GenesisAI\\.venv\\Scripts\\python.exe",
+            "-u",
+            "-c",
+            "print(input())"
+          ],
+          "framework": null,
+          "interaction": {
+            "mode": "pipe"
+          },
+          "control_ready": false,
+          "write_paths": [],
+          "verification": null,
+          "output_encoding": "utf-8",
+          "authorization_id": null,
+          "state_root": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\state",
+          "session_id": "session_696bc4bc1ebb4cca",
+          "started": 1796801760.9054334,
+          "heartbeat": 1796801760.9054334,
+          "status": "queued",
+          "exit_code": null,
+          "timeout_seconds": 25,
+          "task_id": "task_64d07243582e4017",
+          "run_id": "run_tool_probe",
+          "output_ref": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\state\\jobs\\session_696bc4bc1ebb4cca\\job_d1c287f2b2fd4c5b\\output",
+          "offset_unit": "utf8_bytes"
+        },
+        "error": null,
+        "source_refs": [],
+        "artifact_refs": [],
+        "truncated": false,
+        "ok": true,
+        "observations": []
+      },
+      "model_content": "{\"call_id\": \"probe_7\", \"data\": {\"job_id\": \"job_d1c287f2b2fd4c5b\", \"kind\": \"command\", \"cwd\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\genesis-tool-probe-ioxxkqur\\\\workspace\", \"command\": [\"E:\\\\PROJECT\\\\GenesisAI\\\\.venv\\\\Scripts\\\\python.exe\", \"-u\", \"-c\", \"print(input())\"], \"framework\": null, \"interaction\": {\"mode\": \"pipe\"}, \"control_ready\": false, \"write_paths\": [], \"verification\": null, \"output_encoding\": \"utf-8\", \"authorization_id\": null, \"state_root\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\genesis-tool-probe-ioxxkqur\\\\state\", \"session_id\": \"session_696bc4bc1ebb4cca\", \"started\": 1796801760.9054334, \"heartbeat\": 1796801760.9054334, \"status\": \"queued\", \"exit_code\": null, \"timeout_seconds\": 25, \"task_id\": \"task_64d07243582e4017\", \"run_id\": \"run_tool_probe\", \"output_ref\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\genesis-tool-probe-ioxxkqur\\\\state\\\\jobs\\\\session_696bc4bc1ebb4cca\\\\job_d1c287f2b2fd4c5b\\\\output\", \"offset_unit\": \"utf8_bytes\"}, \"error\": null, \"source_refs\": [], \"artifact_refs\": [], \"truncated\": false, \"ok\": true, \"observations\": []}"
+    },
+    {
+      "label": "查询交互就绪",
+      "tool": "read_job",
+      "arguments": {
+        "job_id": "job_d1c287f2b2fd4c5b"
+      },
+      "elapsed": 0.485,
+      "result": {
+        "call_id": "probe_8",
+        "data": {
+          "job_id": "job_d1c287f2b2fd4c5b",
+          "kind": "command",
+          "cwd": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\workspace",
+          "command": [
+            "E:\\PROJECT\\GenesisAI\\.venv\\Scripts\\python.exe",
+            "-u",
+            "-c",
+            "print(input())"
+          ],
+          "framework": null,
+          "interaction": {
+            "mode": "pipe"
+          },
+          "control_ready": true,
+          "write_paths": [],
+          "verification": null,
+          "output_encoding": "utf-8",
+          "authorization_id": null,
+          "state_root": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\state",
+          "session_id": "session_696bc4bc1ebb4cca",
+          "started": 1796801760.9054334,
+          "heartbeat": 1796801761.179741,
+          "status": "running",
+          "exit_code": null,
+          "timeout_seconds": 25,
+          "task_id": "task_64d07243582e4017",
+          "run_id": "run_tool_probe",
+          "output_ref": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\state\\jobs\\session_696bc4bc1ebb4cca\\job_d1c287f2b2fd4c5b\\output",
+          "offset_unit": "utf8_bytes",
+          "host_pid": 22588,
+          "waiting_for": null,
+          "execution_started": 1796801761.0948665,
+          "text": "",
+          "next_offset": 0,
+          "more": false,
+          "output_bytes": 0
+        },
+        "error": null,
+        "source_refs": [],
+        "artifact_refs": [],
+        "truncated": false,
+        "ok": true,
+        "observations": []
+      },
+      "model_content": "{\"call_id\": \"probe_8\", \"data\": {\"job_id\": \"job_d1c287f2b2fd4c5b\", \"kind\": \"command\", \"cwd\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\genesis-tool-probe-ioxxkqur\\\\workspace\", \"command\": [\"E:\\\\PROJECT\\\\GenesisAI\\\\.venv\\\\Scripts\\\\python.exe\", \"-u\", \"-c\", \"print(input())\"], \"framework\": null, \"interaction\": {\"mode\": \"pipe\"}, \"control_ready\": true, \"write_paths\": [], \"verification\": null, \"output_encoding\": \"utf-8\", \"authorization_id\": null, \"state_root\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\genesis-tool-probe-ioxxkqur\\\\state\", \"session_id\": \"session_696bc4bc1ebb4cca\", \"started\": 1796801760.9054334, \"heartbeat\": 1796801761.179741, \"status\": \"running\", \"exit_code\": null, \"timeout_seconds\": 25, \"task_id\": \"task_64d07243582e4017\", \"run_id\": \"run_tool_probe\", \"output_ref\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\genesis-tool-probe-ioxxkqur\\\\state\\\\jobs\\\\session_696bc4bc1ebb4cca\\\\job_d1c287f2b2fd4c5b\\\\output\", \"offset_unit\": \"utf8_bytes\", \"host_pid\": 22588, \"waiting_for\": null, \"execution_started\": 1796801761.0948665, \"text\": \"\", \"next_offset\": 0, \"more\": false, \"output_bytes\": 0}, \"error\": null, \"source_refs\": [], \"artifact_refs\": [], \"truncated\": false, \"ok\": true, \"observations\": []}"
+    },
+    {
+      "label": "就绪后写入",
+      "tool": "write_job_input",
+      "arguments": {
+        "job_id": "job_d1c287f2b2fd4c5b",
+        "action": "write",
+        "text": "hello",
+        "append_newline": true
+      },
+      "elapsed": 0.484,
+      "result": {
+        "call_id": "probe_9",
+        "data": {
+          "input_id": "input_802338a5ba83b083d4b9523b0c500c7e",
+          "job_id": "job_d1c287f2b2fd4c5b",
+          "digest": "cd4c9b4f7a0b38bbad9446ef8388e119adc0ac3c01c1124b584a7f0af4f02b53",
+          "action": "write",
+          "bytes": 6,
+          "status": "accepted",
+          "created": 1796801761.8654587,
+          "read": {
+            "job_id": "job_d1c287f2b2fd4c5b",
+            "input_id": "input_802338a5ba83b083d4b9523b0c500c7e"
+          }
+        },
+        "error": null,
+        "source_refs": [],
+        "artifact_refs": [],
+        "truncated": false,
+        "ok": true,
+        "observations": []
+      },
+      "model_content": "{\"call_id\": \"probe_9\", \"data\": {\"input_id\": \"input_802338a5ba83b083d4b9523b0c500c7e\", \"job_id\": \"job_d1c287f2b2fd4c5b\", \"digest\": \"cd4c9b4f7a0b38bbad9446ef8388e119adc0ac3c01c1124b584a7f0af4f02b53\", \"action\": \"write\", \"bytes\": 6, \"status\": \"accepted\", \"created\": 1796801761.8654587, \"read\": {\"job_id\": \"job_d1c287f2b2fd4c5b\", \"input_id\": \"input_802338a5ba83b083d4b9523b0c500c7e\"}}, \"error\": null, \"source_refs\": [], \"artifact_refs\": [], \"truncated\": false, \"ok\": true, \"observations\": []}"
+    },
+    {
+      "label": "按回执查询",
+      "tool": "read_job",
+      "arguments": {
+        "job_id": "job_d1c287f2b2fd4c5b",
+        "input_id": "input_802338a5ba83b083d4b9523b0c500c7e",
+        "wait_seconds": 1
+      },
+      "elapsed": 0.391,
+      "result": {
+        "call_id": "probe_10",
+        "data": {
+          "job_id": "job_d1c287f2b2fd4c5b",
+          "input": {
+            "input_id": "input_802338a5ba83b083d4b9523b0c500c7e",
+            "job_id": "job_d1c287f2b2fd4c5b",
+            "digest": "cd4c9b4f7a0b38bbad9446ef8388e119adc0ac3c01c1124b584a7f0af4f02b53",
+            "action": "write",
+            "bytes": 6,
+            "status": "sent",
+            "created": 1796801761.8654587,
+            "completed": 1796801761.8787584
+          },
+          "job_status": "succeeded"
+        },
+        "error": null,
+        "source_refs": [],
+        "artifact_refs": [],
+        "truncated": false,
+        "ok": true,
+        "observations": []
+      },
+      "model_content": "{\"call_id\": \"probe_10\", \"data\": {\"job_id\": \"job_d1c287f2b2fd4c5b\", \"input\": {\"input_id\": \"input_802338a5ba83b083d4b9523b0c500c7e\", \"job_id\": \"job_d1c287f2b2fd4c5b\", \"digest\": \"cd4c9b4f7a0b38bbad9446ef8388e119adc0ac3c01c1124b584a7f0af4f02b53\", \"action\": \"write\", \"bytes\": 6, \"status\": \"sent\", \"created\": 1796801761.8654587, \"completed\": 1796801761.8787584}, \"job_status\": \"succeeded\"}, \"error\": null, \"source_refs\": [], \"artifact_refs\": [], \"truncated\": false, \"ok\": true, \"observations\": []}"
+    },
+    {
+      "label": "就绪后交互结果",
+      "tool": "read_job",
+      "arguments": {
+        "job_id": "job_d1c287f2b2fd4c5b",
+        "output": true,
+        "wait_seconds": 2
+      },
+      "elapsed": 0.39,
+      "result": {
+        "call_id": "probe_11",
+        "data": {
+          "job_id": "job_d1c287f2b2fd4c5b",
+          "kind": "command",
+          "cwd": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\workspace",
+          "command": [
+            "E:\\PROJECT\\GenesisAI\\.venv\\Scripts\\python.exe",
+            "-u",
+            "-c",
+            "print(input())"
+          ],
+          "framework": null,
+          "interaction": {
+            "mode": "pipe"
+          },
+          "control_ready": false,
+          "write_paths": [],
+          "verification": null,
+          "output_encoding": "utf-8",
+          "authorization_id": null,
+          "state_root": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\state",
+          "session_id": "session_696bc4bc1ebb4cca",
+          "started": 1796801760.9054334,
+          "heartbeat": 1796801762.0941858,
+          "status": "succeeded",
+          "exit_code": 0,
+          "timeout_seconds": 25,
+          "task_id": "task_64d07243582e4017",
+          "run_id": "run_tool_probe",
+          "output_ref": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\state\\jobs\\session_696bc4bc1ebb4cca\\job_d1c287f2b2fd4c5b\\output",
+          "offset_unit": "utf8_bytes",
+          "host_pid": 22588,
+          "waiting_for": null,
+          "execution_started": 1796801761.0948665,
+          "log_bytes": 7,
+          "process_id": 19904,
+          "finished": 1796801762.0941858,
+          "text": "hello\r\n",
+          "next_offset": 7,
+          "more": false,
+          "output_bytes": 7
+        },
+        "error": null,
+        "source_refs": [],
+        "artifact_refs": [],
+        "truncated": false,
+        "ok": true,
+        "observations": []
+      },
+      "model_content": "{\"call_id\": \"probe_11\", \"data\": {\"job_id\": \"job_d1c287f2b2fd4c5b\", \"kind\": \"command\", \"cwd\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\genesis-tool-probe-ioxxkqur\\\\workspace\", \"command\": [\"E:\\\\PROJECT\\\\GenesisAI\\\\.venv\\\\Scripts\\\\python.exe\", \"-u\", \"-c\", \"print(input())\"], \"framework\": null, \"interaction\": {\"mode\": \"pipe\"}, \"control_ready\": false, \"write_paths\": [], \"verification\": null, \"output_encoding\": \"utf-8\", \"authorization_id\": null, \"state_root\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\genesis-tool-probe-ioxxkqur\\\\state\", \"session_id\": \"session_696bc4bc1ebb4cca\", \"started\": 1796801760.9054334, \"heartbeat\": 1796801762.0941858, \"status\": \"succeeded\", \"exit_code\": 0, \"timeout_seconds\": 25, \"task_id\": \"task_64d07243582e4017\", \"run_id\": \"run_tool_probe\", \"output_ref\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\genesis-tool-probe-ioxxkqur\\\\state\\\\jobs\\\\session_696bc4bc1ebb4cca\\\\job_d1c287f2b2fd4c5b\\\\output\", \"offset_unit\": \"utf8_bytes\", \"host_pid\": 22588, \"waiting_for\": null, \"execution_started\": 1796801761.0948665, \"log_bytes\": 7, \"process_id\": 19904, \"finished\": 1796801762.0941858, \"text\": \"hello\\r\\n\", \"next_offset\": 7, \"more\": false, \"output_bytes\": 7}, \"error\": null, \"source_refs\": [], \"artifact_refs\": [], \"truncated\": false, \"ok\": true, \"observations\": []}"
+    },
+    {
+      "label": "清理自建交互进程",
+      "tool": "stop_job",
+      "arguments": {
+        "job_id": "job_d1c287f2b2fd4c5b"
+      },
+      "elapsed": 0.375,
+      "result": {
+        "call_id": "probe_12",
+        "data": {
+          "job_id": "job_d1c287f2b2fd4c5b",
+          "kind": "command",
+          "cwd": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\workspace",
+          "command": [
+            "E:\\PROJECT\\GenesisAI\\.venv\\Scripts\\python.exe",
+            "-u",
+            "-c",
+            "print(input())"
+          ],
+          "framework": null,
+          "interaction": {
+            "mode": "pipe"
+          },
+          "control_ready": false,
+          "write_paths": [],
+          "verification": null,
+          "output_encoding": "utf-8",
+          "authorization_id": null,
+          "state_root": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\state",
+          "session_id": "session_696bc4bc1ebb4cca",
+          "started": 1796801760.9054334,
+          "heartbeat": 1796801762.0941858,
+          "status": "succeeded",
+          "exit_code": 0,
+          "timeout_seconds": 25,
+          "task_id": "task_64d07243582e4017",
+          "run_id": "run_tool_probe",
+          "output_ref": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\genesis-tool-probe-ioxxkqur\\state\\jobs\\session_696bc4bc1ebb4cca\\job_d1c287f2b2fd4c5b\\output",
+          "offset_unit": "utf8_bytes",
+          "host_pid": 22588,
+          "waiting_for": null,
+          "execution_started": 1796801761.0948665,
+          "log_bytes": 7,
+          "process_id": 19904,
+          "finished": 1796801762.0941858
+        },
+        "error": null,
+        "source_refs": [],
+        "artifact_refs": [],
+        "truncated": false,
+        "ok": true,
+        "observations": []
+      },
+      "model_content": "{\"call_id\": \"probe_12\", \"data\": {\"job_id\": \"job_d1c287f2b2fd4c5b\", \"kind\": \"command\", \"cwd\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\genesis-tool-probe-ioxxkqur\\\\workspace\", \"command\": [\"E:\\\\PROJECT\\\\GenesisAI\\\\.venv\\\\Scripts\\\\python.exe\", \"-u\", \"-c\", \"print(input())\"], \"framework\": null, \"interaction\": {\"mode\": \"pipe\"}, \"control_ready\": false, \"write_paths\": [], \"verification\": null, \"output_encoding\": \"utf-8\", \"authorization_id\": null, \"state_root\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\genesis-tool-probe-ioxxkqur\\\\state\", \"session_id\": \"session_696bc4bc1ebb4cca\", \"started\": 1796801760.9054334, \"heartbeat\": 1796801762.0941858, \"status\": \"succeeded\", \"exit_code\": 0, \"timeout_seconds\": 25, \"task_id\": \"task_64d07243582e4017\", \"run_id\": \"run_tool_probe\", \"output_ref\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\genesis-tool-probe-ioxxkqur\\\\state\\\\jobs\\\\session_696bc4bc1ebb4cca\\\\job_d1c287f2b2fd4c5b\\\\output\", \"offset_unit\": \"utf8_bytes\", \"host_pid\": 22588, \"waiting_for\": null, \"execution_started\": 1796801761.0948665, \"log_bytes\": 7, \"process_id\": 19904, \"finished\": 1796801762.0941858}, \"error\": null, \"source_refs\": [], \"artifact_refs\": [], \"truncated\": false, \"ok\": true, \"observations\": []}"
+    }
+  ],
+  "created_locations": {
+    "workspace": true,
+    "output": false
+  }
+}

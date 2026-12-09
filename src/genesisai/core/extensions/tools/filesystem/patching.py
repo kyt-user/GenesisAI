@@ -1,4 +1,4 @@
-"""Apply unified hunks to a text stream without buffering the whole document."""
+"""按 unified diff 的行号流式应用补丁，不缓存整个文件。"""
 
 import re
 
@@ -18,7 +18,7 @@ def write_patch(source, output, patch, newline):
             if entry.startswith(('--- ', '+++ ', 'diff ', 'index ')) or not entry.strip():
                 index += 1
                 continue
-            raise ToolError('invalid_patch', '补丁包含无法识别的 unified diff 内容')
+            raise ToolError('invalid_patch', f'补丁第 {index + 1} 行无法识别；hunk 必须带行号，例如 @@ -1,1 +1,1 @@，随后用 -旧行/+新行表示替换', executed=False)
         hunks += 1
         old_start, old_count = int(match[1]), int(match[2] or 1)
         new_count = int(match[4] or 1)
@@ -38,7 +38,7 @@ def write_patch(source, output, patch, newline):
             if entry.startswith(('--- ', '+++ ', 'diff ', 'index ')) and removed == old_count and added == new_count:
                 break
             if not entry or entry[0] not in {' ', '+', '-'}:
-                raise ToolError('invalid_patch', '补丁 hunk 内容无效')
+                raise ToolError('invalid_patch', f'补丁第 {index + 1} 行缺少空格/+/- 前缀，或 hunk 缺少行号', executed=False)
             marker, content = entry[0], entry[1:]
             no_newline = index + 1 < len(entries) and entries[index + 1] == r'\ No newline at end of file'
             if marker in {' ', '-'}:

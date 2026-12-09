@@ -100,7 +100,7 @@ def run_command(payload, root, info, publish, clean, *, authorization=None):
     writer = LogWriter(root / 'output', payload['limits']['log_max_bytes'])
     channels = {name: LogWriter(root / name, writer.quota) for name in ('stdout', 'stderr')}
     lock = threading.Lock()
-    faults, tail = [], []
+    faults, tail, decoding_warnings = [], [], []
     interaction = info.get('interaction')
     pty = bool(interaction and interaction['mode'] == 'pty')
     redactor = getattr(clean, '__self__', None)
@@ -124,7 +124,7 @@ def run_command(payload, root, info, publish, clean, *, authorization=None):
                 raise quota_error
 
     def capture(pipe, name):
-        output = StreamOutput(clean)
+        output = StreamOutput(clean, encoding='utf-8' if pty else info.get('output_encoding', 'utf-8'))
         try:
             with pipe:
                 while chunk := pipe.read1(65536):
@@ -132,6 +132,15 @@ def run_command(payload, root, info, publish, clean, *, authorization=None):
                 persist(output.feed(b'', final=True), name)
         except BaseException as exc:
             faults.append(error_text(clean, exc))
+        finally:
+            if output.decode_errors:
+                decoding_warnings.append({
+                    'stream': name, 'encoding': output.encoding,
+                    'invalid_chunks': output.decode_errors, 'sensitive_output_hidden': output.suppressed,
+                    **({'first_invalid_bytes_hex': output.first_invalid_bytes} if not output.suppressed else {}),
+                    'message': ('输出编码不匹配，因携带敏感值已隐藏此流后续内容，诊断不含原始字节。' if output.suppressed else
+                        '输出编码不匹配；无效字节已保留为 \\xNN 转义。') + '请核对 output_encoding；不要为读取输出重跑有副作用命令。',
+                })
 
     command = ([sys.executable, '-I', '-X', 'utf8', '-m', 'genesisai.core.jobs.terminal_host']
                if pty else payload['invocation'])
@@ -197,6 +206,8 @@ def run_command(payload, root, info, publish, clean, *, authorization=None):
         result['error'] = faults[0]
     elif status == 'stopped' and authorization is not None and authorization.failure:
         result.update(authorization.failure)
+    if decoding_warnings:
+        result['decoding_warnings'] = decoding_warnings
     if pty and status in {'succeeded', 'failed'} and not faults:
         try:
             terminal = load(root / 'terminal.json')
@@ -205,6 +216,8 @@ def run_command(payload, root, info, publish, clean, *, authorization=None):
         if terminal['status'] == 'exited':
             result.update(exit_code=terminal['exit_code'],
                           status='succeeded' if terminal['exit_code'] == 0 else 'failed')
+            if terminal.get('decoding_warnings'):
+                result['decoding_warnings'] = terminal['decoding_warnings']
         else:
             result.update({key: value for key, value in terminal.items() if key in {'status', 'code', 'error'}})
             if result['status'] not in {'failed', 'unknown'}:

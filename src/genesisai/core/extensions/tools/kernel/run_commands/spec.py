@@ -8,6 +8,8 @@ SPEC = ToolSpec(
         command={"type": "array", "description": '一次执行一个程序。第 0 项为程序路径，之后每项为一个参数，例如 ["flutter", "--version"]。多条命令分别调用。Windows 内置命令须显式使用 ["cmd.exe", "/d", "/c", "echo hello"]。',
                  "items": {"type": "string"}, "minItems": 1},
         background={"type": "boolean"},
+        output_encoding={"type": "string", "minLength": 1, "maxLength": 50, "default": "utf-8",
+            "description": "stdout/stderr 的真实文本编码，默认 utf-8；如 Windows GBK 程序填 gbk。日志统一存 UTF-8；编码错误报告告警，无敏感值时保留字节转义，有敏感值时隐藏受影响流后续内容。PTY 只接受 utf-8。Python 默认注入 UTF-8 环境，显式 env_from 映射优先；-E/-I 会忽略环境。"},
         verification={"type": "string", "enum": ["build", "static"],
             "description": "将显式构建/静态检查命令的真实退出状态记录为验证证据；测试命令另按测试框架统计，不得把未执行的检查声明为通过"},
         write_paths={"type": "array", "items": {"type": "string", "minLength": 1},

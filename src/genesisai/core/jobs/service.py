@@ -18,6 +18,15 @@ from genesisai.shared.security import ToolError
 from genesisai.shared.time_limits import tool_deadline
 
 
+def _text_page(path, offset, limit):
+    """字节页尾补齐 UTF-8 字符，不将完整日志切成乱码。"""
+    raw = read_log(path, offset, limit + 3) if limit else b""
+    length = min(limit, len(raw))
+    while length < len(raw) and raw[length] & 0xc0 == 0x80:
+        length += 1
+    return raw[:length].decode("utf-8", errors="replace"), length
+
+
 class JobService:
     def __init__(self, store, clean, logger=None):
         self.store = store
@@ -65,13 +74,15 @@ class JobService:
             self.children.pop(job_id, None)
         return info
 
-    def start(self, command, cwd, timeout=None, framework=None, task_id=None, *, env_from=None, interaction=None, write_paths=None, verification=None):
+    def start(self, command, cwd, timeout=None, framework=None, task_id=None, *, env_from=None, interaction=None, write_paths=None, verification=None, output_encoding='utf-8'):
         from genesisai.shared.task_constraints import require_writable
         write_paths = [str(cwd)] if write_paths is None else write_paths
         require_writable(write_paths, self.store.record.run_runtime.get('constraints', {}), self.store.workspace)
         from genesisai.shared.process_tree import mapped_environment
         from genesisai.core.jobs.input_channel import interaction as normalize_interaction
+        from genesisai.core.jobs.output_encoding import normalize_output_encoding
         interaction = normalize_interaction(interaction)
+        output_encoding = normalize_output_encoding(output_encoding, interaction)
         invocation, env = process_invocation(command, cwd, env_from=env_from)
         secrets = list(mapped_environment(env_from or {}).values())
         for value in secrets:
@@ -79,7 +90,8 @@ class JobService:
                 self.logger.add_secret(value)
         return self._start('command', {'invocation': invocation, 'env': env, 'secrets': secrets},
                            {'cwd': str(cwd), 'command': self.clean(command), 'framework': framework,
-                            'interaction': interaction, 'control_ready': False, 'write_paths': write_paths or [], 'verification': verification},
+                            'interaction': interaction, 'control_ready': False, 'write_paths': write_paths or [], 'verification': verification,
+                            'output_encoding': output_encoding},
                            timeout=timeout, task_id=task_id)
 
     def prepare_input(self, args, call_id):
@@ -200,12 +212,7 @@ class JobService:
         info = self._info(job_id)
         root = self._path(job_id) / "output"
         size = log_size(root)
-        # Read enough extra bytes to finish one UTF-8 codepoint at the page edge.
-        raw = read_log(root, offset, limit + 3) if limit else b""
-        length = min(limit, len(raw))
-        while length < len(raw) and raw[length] & 0xc0 == 0x80:
-            length += 1
-        text = raw[:length].decode("utf-8", errors="replace")
+        text, length = _text_page(root, offset, limit)
         result = {**info, "text": text, "next_offset": offset + length, "more": offset + length < size,
                   "output_bytes": size}
         if result['more']:
@@ -261,8 +268,8 @@ class JobService:
                   "truncated": False, "output_refs": {}}
         for name in ("stdout", "stderr"):
             size = log_size(root / name)
-            result[name] = read_log(root / name, 0, limit).decode("utf-8", errors="replace")
-            result["truncated"] |= size > limit
+            result[name], consumed = _text_page(root / name, 0, limit)
+            result["truncated"] |= size > consumed
             result["output_refs"][name] = {"path": str(root / name), "size": size, "offset_unit": "utf8_bytes"}
         if result['truncated'] and info['status'] in {'failed', 'timed_out', 'resource_exhausted'}:
             diagnostic = self.output(job_id, 0, min(limit, 4000))

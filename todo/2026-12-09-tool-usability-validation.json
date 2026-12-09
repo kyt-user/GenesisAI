@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-09",
+  "reports": [
+    {
+      "path": "temp/tu-final-20261209-a.xml",
+      "sha256": "31e1005fa31f523ffdb4007ad4f574c3405e2e43eb4dc0d6e1f8daad4a871f38",
+      "passed": 39,
+      "skipped": 0,
+      "failed": 0
+    },
+    {
+      "path": "temp/tu-files-20261209-a.xml",
+      "sha256": "663c435c2ec7761282fa667d6c39395d6be246ebda78409838bfc5f12ee98ff7",
+      "passed": 71,
+      "skipped": 2,
+      "failed": 0
+    },
+    {
+      "path": "temp/tu-input-20261209-host.xml",
+      "sha256": "75854d03b0b1e08476ce0c93f2fdf7d0e6a595d206f5e807cc4213ec8d5dfaad",
+      "passed": 15,
+      "skipped": 2,
+      "failed": 0
+    },
+    {
+      "path": "temp/tu-batch-20261209-a.xml",
+      "sha256": "1836dcd917fa7d9176cb247907b13d8f9441d4d3c959c6adf4ef4bd96394becb",
+      "passed": 13,
+      "skipped": 2,
+      "failed": 0
+    },
+    {
+      "path": "temp/tu-sensitive-20261209-a.xml",
+      "sha256": "d4584beec618b123d0792d720082b329c1035f9223edae35ebdb91e9cdbbf854",
+      "passed": 32,
+      "skipped": 0,
+      "failed": 0
+    }
+  ],
+  "deduplicated": {
+    "passed": 128,
+    "skipped": 4,
+    "failed": 0
+  },
+  "probe_calls": 62,
+  "real_model_calls": 0,
+  "limitations": [
+    "Windows PTY未安装winpty",
+    "LSP未安装pylsp",
+    "没有进行Linux平台或真实模型验收"
+  ]
+}

@@ -1,4 +1,4 @@
-"""Preflight edits into an owned temporary stream; commit only after conflict checks."""
+"""将编辑预检到自有临时流，冲突检查通过后才提交。"""
 
 import difflib
 import hashlib
@@ -11,22 +11,22 @@ from .text_ranges import metadata, CHUNK
 
 
 def unique_position(path, encoding, old):
-    found, base, pending = None, 0, ''
+    found, count, base, pending = None, 0, 0, ''
     with path.open(encoding=encoding, newline='') as source:
         while chunk := source.read(CHUNK):
             pending += chunk
             start = 0
             while (position := pending.find(old, start)) >= 0:
                 absolute = base + position
-                if found is not None and absolute != found:
-                    raise ToolError('patch_conflict', 'old_text 必须在目标中恰好出现一次')
-                found = absolute
+                if absolute != found:
+                    found, count = absolute, count + 1
                 start = position + 1
             consumed = max(0, len(pending) - len(old) + 1)
             base += consumed
             pending = pending[consumed:]
-    if found is None:
-        raise ToolError('patch_conflict', 'old_text 必须在目标中恰好出现一次')
+    if count != 1:
+        hint = '请重读文件并核对 old_text' if count == 0 else '请扩大 old_text 的上下文，使其唯一匹配'
+        raise ToolError('patch_conflict', f'目标 {path} 中 old_text 匹配 {count} 次，必须恰好出现一次；{hint}', executed=False)
     return found
 
 

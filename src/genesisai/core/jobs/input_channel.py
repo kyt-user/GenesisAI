@@ -149,8 +149,9 @@ def _submit(control, request, state):
         raise
     except (OSError, EOFError, ValueError) as exc:
         code = 'unknown_execution' if committed else 'job_control_unavailable'
-        raise ToolError(code, '输入回执未取得；请查询 ' + request['input_id'] +
-                        ('，禁止重发' if committed else '；尚未发送提交帧'),
+        message = ('输入已提交但回执未取得；请查询 ' + request['input_id'] + '，禁止重发') if committed else (
+            '尚未发送提交帧，未创建输入回执；请用 read_job 查询作业状态和 control_ready，连接恢复后再提交输入')
+        raise ToolError(code, message,
                         executed=None if committed else False) from exc
     finally:
         if connection is not None:

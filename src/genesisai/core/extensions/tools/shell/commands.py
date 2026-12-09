@@ -56,6 +56,11 @@ def resolve_command(command, cwd):
 def process_invocation(command, cwd, *, env_from=None):
     resolved = resolve_command(command, cwd)
     env = safe_environment(env_from)
+    # Python 的标准流与文件默认采用 UTF-8；其它程序仍按其声明编码解码。
+    configured = {name.casefold() for name in env}
+    for name, value in {'PYTHONUTF8': '1', 'PYTHONIOENCODING': 'utf-8'}.items():
+        if name.casefold() not in configured:
+            env[name] = value
     if os.name != "nt" or Path(resolved[0]).suffix.lower() not in {".bat", ".cmd"}:
         return resolved, env
     # cmd expands percent variables once. Keeping each value inside quotes and

@@ -5,6 +5,7 @@
 
 from genesisai.shared.security import ToolError
 from genesisai.shared.ids import sha
+from genesisai.core.tools.base import PartialToolResult
 
 from genesisai.core.extensions.tools.filesystem.shared import extract
 from genesisai.core.extensions.tools.filesystem import text_ranges
@@ -43,6 +44,17 @@ class Implementation:
             if start is not None and "offset" in request:
                 raise ToolError("validation_error", "行范围不能与 offset 混用")
         remaining = args.get("max_output_chars", 24000)
+        paths = []
+        # 先解析整批路径，再读取正文；缺失时整批尚未读取，不产生部分来源记录。
+        for index, request in enumerate(targets):
+            try:
+                paths.append(context.access.read(request["path"]))
+            except FileNotFoundError:
+                return PartialToolResult(
+                    "file_not_found", f"第 {index + 1}/{len(targets)} 项文件不存在：{request['path']!r}；整批尚未读取，请核对路径后重试",
+                    files=[], source_refs=[], failed_index=index, failed_request=request,
+                    unattempted=targets, remaining_requests=targets,
+                )
         remaining_requests = []
         files, refs, truncated_any = [], [], False
         for index, request in enumerate(targets):
@@ -51,7 +63,7 @@ class Implementation:
                 break
             line_start, line_end = request.get("line_start"), request.get("line_end")
             offset, limit = request.get("offset", 0), min(request.get("limit", 8000), remaining)
-            path = context.access.read(request["path"])
+            path = paths[index]
             digest = sha(path)
             if line_start is not None:
                 body, info, requested_end, next_character = text_ranges.lines(path, line_start, line_end, remaining)

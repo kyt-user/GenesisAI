@@ -70,6 +70,8 @@ class Implementation:
         operation = args.get("operation")
         if operation not in OPERATIONS:
             raise ToolError("validation_error", "operation 必须是 create/replace/patch/move/delete/copy/mkdir 之一")
+        if operation != "create" and "scope" in args:
+            raise ToolError("validation_error", "scope 仅用于 create；其他操作的路径规则请参照工具定义")
         return getattr(self, f"_prepare_{operation}")(context, args)
 
     def execute(self, context, args):
@@ -136,7 +138,11 @@ class Implementation:
 
     # --- patch ---
     def _patch_values(self, context, args):
-        target = context.access.workspace_path(_require(args, "path"), must_exist=True)
+        requested = _require(args, "path")
+        try:
+            target = context.access.workspace_path(requested, must_exist=True)
+        except FileNotFoundError as exc:
+            raise ToolError("file_not_found", f"编辑目标不存在：{requested!r}；请先用 list_files 核对工作区路径", executed=False) from exc
         before = current_sha(target)
         expected = args.get("expected_sha256")
         if expected and expected.casefold() != before:
@@ -156,9 +162,24 @@ class Implementation:
         batch = args.get("patches")
         if batch is not None and (args["operation"] != "patch" or any(key in args for key in ("patch", "patch_ref", "path", "expected_sha256"))):
             raise ToolError("validation_error", "批量补丁请仅提供 patches")
-        self.changes = [self._patch_values(context, entry) for entry in (batch or [args])]
-        if len({change[0] for change in self.changes}) != len(self.changes):
-            raise ToolError("validation_error", "批量补丁的目标文件重复")
+        self.changes = []
+        entries = batch or [args]
+        try:
+            for index, entry in enumerate(entries):
+                try:
+                    self.changes.append(self._patch_values(context, entry))
+                except ToolError as exc:
+                    if not batch:
+                        raise
+                    raise ToolError(exc.error_type,
+                        f"批量补丁第 {index + 1}/{len(entries)} 项 {entry.get('path')!r} 预检失败，整批尚未写入：{exc}",
+                        retryable=exc.retryable, executed=False) from exc
+            if len({change[0] for change in self.changes}) != len(self.changes):
+                raise ToolError("validation_error", "批量补丁的目标文件重复", executed=False)
+        except BaseException:
+            for _, _, _, payload, _ in self.changes:
+                payload.close()
+            raise
         previews = [{"target": str(path), "before_sha256": before, "after_sha256": after,
                      "diff": diff[:3000], "diff_truncated": len(diff) > 3000}
                     for path, before, after, _, diff in self.changes]
