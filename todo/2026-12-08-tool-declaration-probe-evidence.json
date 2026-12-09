@@ -1,0 +1,466 @@
+{
+  "fixture_root": "C:\\Users\\Administrator\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{678a85e0-d065-499a-a9c0-903e8abe23a3}\\Temp\\genesis-declaration-probe-py2j30oe",
+  "host_pid": 46596,
+  "cases": [
+    {
+      "label": "定义生成与上下文隐藏",
+      "passed": true,
+      "detail": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "integer",
+            "description": "初始整数",
+            "minimum": 0
+          },
+          "increment": {
+            "type": "integer",
+            "description": "增加值",
+            "minimum": 1,
+            "maximum": 10,
+            "default": 2
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "label": "默认值经真实工作进程执行",
+      "passed": true,
+      "detail": {
+        "request": {
+          "id": "decl_default",
+          "name": "probe_sum",
+          "arguments": "{\"value\": 3}"
+        },
+        "result": {
+          "call_id": "decl_default",
+          "data": {
+            "total": 5,
+            "worker_pid": 53196,
+            "call_id": "decl_default"
+          },
+          "error": null,
+          "source_refs": [],
+          "artifact_refs": [],
+          "truncated": false,
+          "ok": true,
+          "observations": []
+        },
+        "model_content": "{\"call_id\": \"decl_default\", \"data\": {\"total\": 5, \"worker_pid\": 53196, \"call_id\": \"decl_default\"}, \"error\": null, \"source_refs\": [], \"artifact_refs\": [], \"truncated\": false, \"ok\": true, \"observations\": []}"
+      }
+    },
+    {
+      "label": "重复调用复用账本结果",
+      "passed": true,
+      "detail": {
+        "request": {
+          "id": "decl_default",
+          "name": "probe_sum",
+          "arguments": "{\"value\": 3}"
+        },
+        "result": {
+          "call_id": "decl_default",
+          "data": {
+            "total": 5,
+            "worker_pid": 53196,
+            "call_id": "decl_default"
+          },
+          "error": null,
+          "source_refs": [],
+          "artifact_refs": [],
+          "truncated": false,
+          "ok": true,
+          "observations": []
+        },
+        "model_content": "{\"call_id\": \"decl_default\", \"data\": {\"total\": 5, \"worker_pid\": 53196, \"call_id\": \"decl_default\"}, \"error\": null, \"source_refs\": [], \"artifact_refs\": [], \"truncated\": false, \"ok\": true, \"observations\": []}"
+      }
+    },
+    {
+      "label": "相同标识不同参数被拒绝",
+      "passed": true,
+      "detail": {
+        "request": {
+          "id": "decl_default",
+          "name": "probe_sum",
+          "arguments": "{\"value\": 4}"
+        },
+        "result": {
+          "call_id": "decl_default",
+          "ok": false,
+          "data": null,
+          "error": {
+            "code": "duplicate_call_id",
+            "message": "调用 ID 已用于其他参数",
+            "retryable": false,
+            "execution_state": "not_started"
+          },
+          "source_refs": [],
+          "artifact_refs": [],
+          "truncated": false,
+          "observations": []
+        },
+        "model_content": "{\"call_id\": \"decl_default\", \"ok\": false, \"data\": null, \"error\": {\"code\": \"duplicate_call_id\", \"message\": \"调用 ID 已用于其他参数\", \"retryable\": false, \"execution_state\": \"not_started\"}, \"source_refs\": [], \"artifact_refs\": [], \"truncated\": false, \"observations\": []}"
+      }
+    },
+    {
+      "label": "显式覆盖默认值",
+      "passed": true,
+      "detail": {
+        "request": {
+          "id": "decl_4",
+          "name": "probe_sum",
+          "arguments": "{\"value\": 3, \"increment\": 4}"
+        },
+        "result": {
+          "call_id": "decl_4",
+          "data": {
+            "total": 7,
+            "worker_pid": 34804,
+            "call_id": "decl_4"
+          },
+          "error": null,
+          "source_refs": [],
+          "artifact_refs": [],
+          "truncated": false,
+          "ok": true,
+          "observations": []
+        },
+        "model_content": "{\"call_id\": \"decl_4\", \"data\": {\"total\": 7, \"worker_pid\": 34804, \"call_id\": \"decl_4\"}, \"error\": null, \"source_refs\": [], \"artifact_refs\": [], \"truncated\": false, \"ok\": true, \"observations\": []}"
+      }
+    },
+    {
+      "label": "缺必填参数",
+      "passed": true,
+      "detail": {
+        "request": {
+          "id": "decl_5",
+          "name": "probe_sum",
+          "arguments": "{}"
+        },
+        "result": {
+          "call_id": "decl_5",
+          "ok": false,
+          "data": null,
+          "error": {
+            "code": "validation_error",
+            "message": "字段 '$' 不满足 required 约束；期望类型 object，实际类型 object；缺少字段 value；请按工具 Schema 修正参数",
+            "retryable": false,
+            "execution_state": "not_started",
+            "details": {
+              "path": "$",
+              "constraint": "required",
+              "actual_type": "object",
+              "expected": "object",
+              "missing": [
+                "value"
+              ]
+            }
+          },
+          "source_refs": [],
+          "artifact_refs": [],
+          "truncated": false,
+          "observations": []
+        },
+        "model_content": "{\"call_id\": \"decl_5\", \"ok\": false, \"data\": null, \"error\": {\"code\": \"validation_error\", \"message\": \"字段 '$' 不满足 required 约束；期望类型 object，实际类型 object；缺少字段 value；请按工具 Schema 修正参数\", \"retryable\": false, \"execution_state\": \"not_started\", \"details\": {\"path\": \"$\", \"constraint\": \"required\", \"actual_type\": \"object\", \"expected\": \"object\", \"missing\": [\"value\"]}}, \"source_refs\": [], \"artifact_refs\": [], \"truncated\": false, \"observations\": []}"
+      }
+    },
+    {
+      "label": "拒绝数字字符串",
+      "passed": true,
+      "detail": {
+        "request": {
+          "id": "decl_6",
+          "name": "probe_sum",
+          "arguments": "{\"value\": \"3\"}"
+        },
+        "result": {
+          "call_id": "decl_6",
+          "ok": false,
+          "data": null,
+          "error": {
+            "code": "validation_error",
+            "message": "字段 '$.value' 不满足 type 约束；期望类型 integer，实际类型 string；请按工具 Schema 修正参数",
+            "retryable": false,
+            "execution_state": "not_started",
+            "details": {
+              "path": "$.value",
+              "constraint": "type",
+              "actual_type": "string",
+              "expected": "integer",
+              "bounds": {
+                "minimum": 0
+              }
+            }
+          },
+          "source_refs": [],
+          "artifact_refs": [],
+          "truncated": false,
+          "observations": []
+        },
+        "model_content": "{\"call_id\": \"decl_6\", \"ok\": false, \"data\": null, \"error\": {\"code\": \"validation_error\", \"message\": \"字段 '$.value' 不满足 type 约束；期望类型 integer，实际类型 string；请按工具 Schema 修正参数\", \"retryable\": false, \"execution_state\": \"not_started\", \"details\": {\"path\": \"$.value\", \"constraint\": \"type\", \"actual_type\": \"string\", \"expected\": \"integer\", \"bounds\": {\"minimum\": 0}}}, \"source_refs\": [], \"artifact_refs\": [], \"truncated\": false, \"observations\": []}"
+      }
+    },
+    {
+      "label": "拒绝布尔值充当整数",
+      "passed": true,
+      "detail": {
+        "request": {
+          "id": "decl_7",
+          "name": "probe_sum",
+          "arguments": "{\"value\": true}"
+        },
+        "result": {
+          "call_id": "decl_7",
+          "ok": false,
+          "data": null,
+          "error": {
+            "code": "validation_error",
+            "message": "字段 '$.value' 不满足 type 约束；期望类型 integer，实际类型 boolean；请按工具 Schema 修正参数",
+            "retryable": false,
+            "execution_state": "not_started",
+            "details": {
+              "path": "$.value",
+              "constraint": "type",
+              "actual_type": "boolean",
+              "expected": "integer",
+              "bounds": {
+                "minimum": 0
+              }
+            }
+          },
+          "source_refs": [],
+          "artifact_refs": [],
+          "truncated": false,
+          "observations": []
+        },
+        "model_content": "{\"call_id\": \"decl_7\", \"ok\": false, \"data\": null, \"error\": {\"code\": \"validation_error\", \"message\": \"字段 '$.value' 不满足 type 约束；期望类型 integer，实际类型 boolean；请按工具 Schema 修正参数\", \"retryable\": false, \"execution_state\": \"not_started\", \"details\": {\"path\": \"$.value\", \"constraint\": \"type\", \"actual_type\": \"boolean\", \"expected\": \"integer\", \"bounds\": {\"minimum\": 0}}}, \"source_refs\": [], \"artifact_refs\": [], \"truncated\": false, \"observations\": []}"
+      }
+    },
+    {
+      "label": "范围约束",
+      "passed": true,
+      "detail": {
+        "request": {
+          "id": "decl_8",
+          "name": "probe_sum",
+          "arguments": "{\"value\": 3, \"increment\": 20}"
+        },
+        "result": {
+          "call_id": "decl_8",
+          "ok": false,
+          "data": null,
+          "error": {
+            "code": "validation_error",
+            "message": "字段 '$.increment' 不满足 maximum 约束；期望类型 integer，实际类型 integer；实际 20，允许范围 1..10；请按工具 Schema 修正参数",
+            "retryable": false,
+            "execution_state": "not_started",
+            "details": {
+              "path": "$.increment",
+              "constraint": "maximum",
+              "actual_type": "integer",
+              "expected": "integer",
+              "bounds": {
+                "minimum": 1,
+                "maximum": 10
+              }
+            }
+          },
+          "source_refs": [],
+          "artifact_refs": [],
+          "truncated": false,
+          "observations": []
+        },
+        "model_content": "{\"call_id\": \"decl_8\", \"ok\": false, \"data\": null, \"error\": {\"code\": \"validation_error\", \"message\": \"字段 '$.increment' 不满足 maximum 约束；期望类型 integer，实际类型 integer；实际 20，允许范围 1..10；请按工具 Schema 修正参数\", \"retryable\": false, \"execution_state\": \"not_started\", \"details\": {\"path\": \"$.increment\", \"constraint\": \"maximum\", \"actual_type\": \"integer\", \"expected\": \"integer\", \"bounds\": {\"minimum\": 1, \"maximum\": 10}}}, \"source_refs\": [], \"artifact_refs\": [], \"truncated\": false, \"observations\": []}"
+      }
+    },
+    {
+      "label": "拒绝注入上下文",
+      "passed": true,
+      "detail": {
+        "request": {
+          "id": "decl_9",
+          "name": "probe_sum",
+          "arguments": "{\"value\": 3, \"ctx\": {}}"
+        },
+        "result": {
+          "call_id": "decl_9",
+          "ok": false,
+          "data": null,
+          "error": {
+            "code": "validation_error",
+            "message": "字段 '$' 不满足 additionalProperties 约束；期望类型 object，实际类型 object；请按工具 Schema 修正参数",
+            "retryable": false,
+            "execution_state": "not_started",
+            "details": {
+              "path": "$",
+              "constraint": "additionalProperties",
+              "actual_type": "object",
+              "expected": "object"
+            }
+          },
+          "source_refs": [],
+          "artifact_refs": [],
+          "truncated": false,
+          "observations": []
+        },
+        "model_content": "{\"call_id\": \"decl_9\", \"ok\": false, \"data\": null, \"error\": {\"code\": \"validation_error\", \"message\": \"字段 '$' 不满足 additionalProperties 约束；期望类型 object，实际类型 object；请按工具 Schema 修正参数\", \"retryable\": false, \"execution_state\": \"not_started\", \"details\": {\"path\": \"$\", \"constraint\": \"additionalProperties\", \"actual_type\": \"object\", \"expected\": \"object\"}}, \"source_refs\": [], \"artifact_refs\": [], \"truncated\": false, \"observations\": []}"
+      }
+    },
+    {
+      "label": "读取真实中文文件",
+      "passed": true,
+      "detail": {
+        "request": {
+          "id": "decl_10",
+          "name": "probe_read",
+          "arguments": "{\"path\": \"sample.txt\"}"
+        },
+        "result": {
+          "call_id": "decl_10",
+          "data": {
+            "text": "中文内容：探针正常"
+          },
+          "error": null,
+          "source_refs": [],
+          "artifact_refs": [],
+          "truncated": false,
+          "ok": true,
+          "observations": []
+        },
+        "model_content": "{\"call_id\": \"decl_10\", \"data\": {\"text\": \"中文内容：探针正常\"}, \"error\": null, \"source_refs\": [], \"artifact_refs\": [], \"truncated\": false, \"ok\": true, \"observations\": []}"
+      }
+    },
+    {
+      "label": "装饰器未绕过资源授权",
+      "passed": false,
+      "detail": {
+        "request": {
+          "id": "decl_11",
+          "name": "probe_read",
+          "arguments": "{\"path\": \"C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Packages\\\\openai.codex_2p2nqsd0c76g0\\\\AC\\\\#!sandbox.{678a85e0-d065-499a-a9c0-903e8abe23a3}\\\\Temp\\\\genesis-declaration-probe-py2j30oe\\\\outside.txt\"}"
+        },
+        "result": {
+          "call_id": "decl_11",
+          "data": {
+            "text": "隔离夹具中未授权的文件"
+          },
+          "error": null,
+          "source_refs": [],
+          "artifact_refs": [],
+          "truncated": false,
+          "ok": true,
+          "observations": []
+        },
+        "model_content": "{\"call_id\": \"decl_11\", \"data\": {\"text\": \"隔离夹具中未授权的文件\"}, \"error\": null, \"source_refs\": [], \"artifact_refs\": [], \"truncated\": false, \"ok\": true, \"observations\": []}"
+      }
+    },
+    {
+      "label": "输出类型错误被拒绝",
+      "passed": true,
+      "detail": {
+        "request": {
+          "id": "decl_12",
+          "name": "probe_bad_result",
+          "arguments": "{}"
+        },
+        "result": {
+          "call_id": "decl_12",
+          "ok": false,
+          "data": null,
+          "error": {
+            "code": "invalid_result",
+            "message": "工具返回值不符合声明类型",
+            "retryable": false,
+            "execution_state": "finished"
+          },
+          "source_refs": [],
+          "artifact_refs": [],
+          "truncated": false,
+          "observations": []
+        },
+        "model_content": "{\"call_id\": \"decl_12\", \"ok\": false, \"data\": null, \"error\": {\"code\": \"invalid_result\", \"message\": \"工具返回值不符合声明类型\", \"retryable\": false, \"execution_state\": \"finished\"}, \"source_refs\": [], \"artifact_refs\": [], \"truncated\": false, \"observations\": []}"
+      }
+    },
+    {
+      "label": "拒绝重复注册",
+      "passed": true,
+      "detail": "Tool already registered: probe_sum"
+    },
+    {
+      "label": "缺少参数声明立即报错",
+      "passed": true,
+      "detail": "模型参数缺少类型或 Param 说明"
+    }
+  ],
+  "definitions": [
+    {
+      "type": "function",
+      "function": {
+        "name": "probe_bad_result",
+        "description": "故意返回错误类型以验证结果校验。",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "probe_read",
+        "description": "读取隔离夹具中的中文文本。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "工作区内 UTF-8 文本文件路径"
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "probe_sum",
+        "description": "计算整数之和，并返回执行进程与调用标识以核实运行链。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "integer",
+              "description": "初始整数",
+              "minimum": 0
+            },
+            "increment": {
+              "type": "integer",
+              "description": "增加值",
+              "minimum": 1,
+              "maximum": 10,
+              "default": 2
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  ],
+  "summary": {
+    "total": 15,
+    "passed": 14
+  }
+}
