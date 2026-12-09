@@ -91,18 +91,13 @@ def build_cli_session(
     token_budget=None,
 ):
     """将一个持久化 Session 绑定到访问边界、Runtime、Runner 和 UI 快照。"""
-    store.record.apply(grants=list(roots), output=str(output))
-    store.commit()
-    actual_workspace = Path(
-        workspace or getattr(store.record, "workspace") or store.workspace
-    ).resolve()
-    access = Access(roots, output, store.root, workspace_root=actual_workspace)
-    runtime = ToolRuntime(
-        store,
-        access,
-        permission_mode=permission_mode,
-        logger=logger,
-    )
+    from genesisai.app.runtime_factory import bind_runtime
+    binding = bind_runtime(store, roots=roots, output=output, model=model, permission_mode=permission_mode,
+                           max_rounds=max_rounds, max_tools=max_tools, seconds=seconds, on_event=on_event,
+                           workspace=workspace, logger=logger, request_timeouts=request_timeouts,
+                           token_budget=token_budget)
+    runtime, runner = binding.runtime, binding.runner
+    actual_workspace = runtime.access.workspace
     inventory = runtime.inventory()
     snapshot = CliSnapshot(
         session_id=store.id,
@@ -121,19 +116,6 @@ def build_cli_session(
         else "不可用",
         memory_status="就绪",
     )
-    runner = Runner(
-        model,
-        runtime,
-        max_rounds=max_rounds,
-        max_tools=max_tools,
-        token_budget=token_budget,
-        seconds=seconds,
-        request_timeouts=request_timeouts,
-        on_event=on_event,
-    )
-    store.record.run_runtime["execution_seconds_limit"] = seconds
-    store.record.run_runtime["request_timeouts"] = runner.request_timeouts.as_dict()
-    store.commit()
     return CliSession(store=store, runtime=runtime, runner=runner, snapshot=snapshot)
 
 
@@ -216,7 +198,39 @@ def main(argv=None):
     parser.add_argument('--request-total-timeout', default=argparse.SUPPRESS,
                         help='模型请求总时限（秒）；none 表示不限')
     parser.add_argument("--token-budget", type=int, default=None, help="累计 Token 预算；默认问答 100000、执行任务 500000；请求前预留输入与最大输出")
+    service_mode = parser.add_mutually_exclusive_group()
+    service_mode.add_argument('--serve', action='store_true', help='启动单用户运行服务，CLI 与网页连接同一宿主')
+    service_mode.add_argument('--connect', help='连接已有服务地址；客户端不创建独立 Runner')
+    parser.add_argument('--listen', default='127.0.0.1', help='服务监听地址；非回环必须配置 TLS')
+    parser.add_argument('--port', type=int, default=8765, help='服务监听端口')
+    parser.add_argument('--service-token-file', type=Path, help='单用户服务令牌文件，不是模型密钥')
+    parser.add_argument('--tls-cert', type=Path, help='服务 TLS 证书')
+    parser.add_argument('--tls-key', type=Path, help='服务 TLS 私钥')
+    parser.add_argument('--ca-cert', type=Path, help='连接自托管 TLS 服务时信任的 CA 文件')
+    parser.add_argument('--allowed-host', action='append', default=[], help='服务额外接受的 Host 主机名，可重复')
     args = parser.parse_args(argv)
+    if args.serve or args.connect:
+        if args.auth:
+            parser.error('--auth 请在宿主独立终端配置；不能与 --serve/--connect 同用')
+        if any(value is not None and value < 1 for value in (args.max_rounds, args.max_tools, args.seconds, args.token_budget)):
+            parser.error('预算必须为正数')
+        if args.serve and (args.prompt is not None or args.session or args.image):
+            parser.error('--serve 不接受单次消息或会话选择，请通过客户端提交')
+        if args.serve and (args.input or args.output or args.permissions):
+            parser.error('服务按会话工作区授权；请在客户端创建会话并选择权限，不接受宿主 --input/--output/--permissions')
+        if args.connect and (args.input or args.output or args.env_file or args.config or args.config_dir
+                             or any(value is not None for value in (args.max_rounds, args.max_tools, args.seconds, args.token_budget))
+                             or any(hasattr(args, 'request_' + phase + '_timeout') for phase in ('connect', 'first_token', 'idle', 'total'))):
+            parser.error('访问范围、模型及预算在运行宿主配置，不能由 --connect 客户端参数覆盖')
+        try:
+            if args.serve:
+                from genesisai.app.server import serve_from_args
+                return serve_from_args(args)
+            from genesisai.app.client import connect_from_args
+            return connect_from_args(args)
+        except (ValueError, RuntimeError, OSError) as exc:
+            print('服务入口未完成：' + str(exc), file=sys.stderr)
+            return 2
     one_shot = args.prompt is not None or bool(args.image)
     for stream in (sys.stdout, sys.stderr):
         reconfigure = getattr(stream, "reconfigure", None)
@@ -251,7 +265,12 @@ def main(argv=None):
         console.clear()
     if args.auth:
         load_environment(args.env_file, actual_workspace)
-        configured = onboarding.run_onboarding(console, directory=args.config_dir)
+        try:
+            with HostLock(application_home()):
+                configured = onboarding.run_onboarding(console, directory=args.config_dir)
+        except RuntimeError:
+            view.render_error('已有活动运行宿主；请先停止服务，再在此终端配置模型密钥。', title='模型配置')
+            return 2
         if configured is None:
             view.render_error("已取消模型配置。", title="模型配置")
             return 2

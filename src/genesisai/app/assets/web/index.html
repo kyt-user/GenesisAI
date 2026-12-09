@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GenesisAI · 工作台</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到工作区</a>
+  <header class="topbar">
+    <a class="brand" href="/">Genesis<span>AI</span></a>
+    <span class="tag">个人工作台</span>
+    <p id="connection" role="status">尚未连接</p>
+    <button id="disconnect" type="button" hidden>断开连接</button>
+  </header>
+  <div id="error" class="notice error" role="alert" hidden></div>
+  <div id="notice" class="notice" role="status"></div>
+  <button id="retry" class="retry" type="button" hidden>核对并重试上次提交</button>
+  <section id="login" class="login card" aria-labelledby="login-title">
+    <p class="eyebrow">让任务持续推进</p>
+    <h1 id="login-title">连接你的运行服务</h1>
+    <p class="muted">使用服务启动时提供的访问令牌。任务由服务执行，关闭网页后仍会继续。</p>
+    <form id="login-form">
+      <label for="token">访问令牌</label>
+      <input id="token" name="token" type="password" autocomplete="off" required aria-describedby="token-hint">
+      <p id="token-hint" class="hint">令牌仅保存在本页内存中，不写入浏览器存储。</p>
+      <button class="primary" type="submit">连接服务</button>
+    </form>
+  </section>
+  <div id="workspace" class="layout" hidden>
+    <aside class="sidebar">
+      <details open>
+        <summary>会话</summary>
+        <nav id="sessions" aria-label="选择会话"></nav>
+      </details>
+      <details class="settings">
+        <summary>新建会话</summary>
+        <form id="create-form">
+          <label for="directory">工作目录</label>
+          <input id="directory" name="directory" type="text" placeholder="留空使用服务默认目录" autocomplete="off">
+          <p class="hint">填写运行服务所在电脑上的绝对路径。</p>
+          <label for="initial-permissions">执行权限</label>
+          <select id="initial-permissions"><option value="user">需要时询问我</option><option value="auto">在授权范围内自动执行</option></select>
+          <button type="submit">创建会话</button>
+        </form>
+      </details>
+      <details class="settings">
+        <summary>模型设置</summary>
+        <p id="model-info" class="hint"></p>
+        <form id="config-form">
+          <label for="provider">提供方</label>
+          <select id="provider"><option value="deepseek">DeepSeek</option><option value="qwen">Qwen</option><option value="qwen_token_plan">Qwen Token Plan</option></select>
+          <label for="model">模型名称</label>
+          <input id="model" name="model" type="text" required autocomplete="off">
+          <p class="hint">所有任务空闲时可更换。密钥沿用服务环境或终端配置。</p>
+          <button type="submit">保存模型设置</button>
+        </form>
+      </details>
+    </aside>
+    <main id="main" class="main" tabindex="-1">
+      <div class="session-heading">
+        <div><p class="eyebrow">与你的终端同步</p><h1>当前会话</h1><p id="session-path" class="muted">选择或创建一个会话，开始工作。</p></div>
+        <span id="session-status" class="badge">未选择会话</span>
+      </div>
+      <div id="session-controls" class="toolbar" hidden>
+        <label for="permissions">执行权限</label>
+        <select id="permissions"><option value="user">需要时询问我</option><option value="auto">在授权范围内自动执行</option></select>
+        <button id="save-permissions" type="button">应用权限</button>
+        <button id="resume" type="button" hidden>恢复任务</button>
+        <button id="cancel" class="danger" type="button" hidden>取消当前任务</button>
+      </div>
+      <section id="approval" class="card decision" aria-labelledby="approval-title" hidden>
+        <h2 id="approval-title">需要你确认操作</h2><p id="approval-tool"></p>
+        <details><summary>查看具体操作与范围</summary><pre id="approval-preview"></pre></details>
+        <div class="actions"><button id="approve" class="primary" type="button">批准这次操作</button><button id="reject" type="button">拒绝这次操作</button></div>
+      </section>
+      <section id="question" class="card decision" aria-labelledby="question-title" hidden>
+        <h2 id="question-title">等待你的回答</h2><p id="question-prompt"></p><ul id="question-choices"></ul>
+        <form id="answer-form"><label for="answer">回答</label><textarea id="answer" rows="2" maxlength="8000" required></textarea><button class="primary" type="submit">提交回答</button></form>
+      </section>
+      <section aria-label="会话内容"><p id="history-truncated" class="hint" hidden>此页显示最近 200 条消息，完整历史仍保存在服务中。</p><div id="messages" class="messages"><p class="empty">任务、回复和结果将在这里显示。</p></div></section>
+      <details id="queue-panel" class="queue" hidden><summary id="queue-title">等待执行的消息</summary><ol id="queue"></ol></details>
+      <div class="progress-row"><p id="progress" role="status"></p><p id="usage" class="hint"></p></div>
+      <form id="composer" class="card composer" hidden>
+        <label for="message">你想完成什么？</label>
+        <textarea id="message" rows="4" required placeholder="描述目标、需要保留的内容和验收方式…"></textarea>
+        <div class="composer-footer"><span id="submit-hint" class="hint">Enter 换行，Ctrl / ⌘ + Enter 提交。</span><div class="actions"><button id="steer" type="button" hidden>补充当前任务</button><button class="primary" type="submit" id="send">发送任务</button></div></div>
+      </form>
+    </main>
+  </div>
+</body>
+</html>

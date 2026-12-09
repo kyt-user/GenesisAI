@@ -30,7 +30,7 @@ genesis = "genesisai.app.cli:entry"
 where = ["src"]
 
 [tool.setuptools.package-data]
-genesisai = ["model/default.yaml", "model/models.dev.*", "app/assets/pet/**", "core/prompt/templates/**/*.prompt.yaml", "core/extensions/skills/builtin/*/skill.yaml", "core/extensions/skills/builtin/*/SKILL.md"]
+genesisai = ["model/default.yaml", "model/models.dev.*", "app/assets/pet/**", "app/assets/web/**", "core/prompt/templates/**/*.prompt.yaml", "core/extensions/skills/builtin/*/skill.yaml", "core/extensions/skills/builtin/*/SKILL.md"]
 
 [tool.importlinter]
 root_package = "genesisai"
@@ -48,5 +48,5 @@ modules = ["genesisai.shared"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
-markers = ["live: opt-in public network and real model checks"]
+markers = ["live: opt-in public network and real model checks", "local_service: 本地回环 HTTP 服务集成测试，不允许外网"]
 norecursedirs = ["tests/fixtures", "tests/product_acceptance_dataset", ".genesis", "build", "dist"]

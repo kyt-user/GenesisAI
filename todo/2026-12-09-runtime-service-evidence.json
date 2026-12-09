@@ -1,0 +1,56 @@
+{
+  "date": "2026-12-09",
+  "scope": "single-user application service and CLI/Web synchronization",
+  "model_mode": "FakeModel with real HTTP/Runner/Session/tool runtime; no paid calls",
+  "service_tests": [
+    {
+      "command": "pytest -q tests/test_application_service.py",
+      "passed": 28,
+      "seconds": 24.64,
+      "report": "temp/application-service-boundaries.xml"
+    },
+    {
+      "command": "pytest -q tests/test_application_service.py -k server_failure",
+      "passed": 2,
+      "deselected": 28,
+      "seconds": 3.03,
+      "report": "temp/application-service-unknown.xml"
+    }
+  ],
+  "unique_service_cases": 30,
+  "frontend_tests": {
+    "command": "node --test tests/web_frontend.test.cjs",
+    "passed": 6,
+    "audit": "todo/2026-12-09-web-interface-audit.md"
+  },
+  "import_linter": {
+    "contracts_kept": 2,
+    "contracts_broken": 0
+  },
+  "static_checks": {
+    "python_asts": 5,
+    "document_link_sets": 3,
+    "web_package_data": true,
+    "diff_check": true
+  },
+  "known_limits": [
+    "text-only service clients",
+    "no unattended replay after restart",
+    "no production certificate deployment test",
+    "no multi-user or scheduler in this change"
+  ],
+  "data_deletion": false,
+  "cli_regression": {
+    "passed": 131,
+    "seconds": 277.17,
+    "report": "temp/application-service-cli-regression.xml",
+    "files": [
+      "tests/test_api_key_priority.py",
+      "tests/test_cli_ui.py",
+      "tests/test_p12_runtime.py",
+      "tests/test_steering_cli.py",
+      "tests/test_image_draft_lifecycle.py",
+      "tests/test_model_onboarding.py"
+    ]
+  }
+}
