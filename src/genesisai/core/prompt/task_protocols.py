@@ -13,7 +13,60 @@ from genesisai.core.tools.selection import FORMAT_TERMS
 
 
 _URL = re.compile(r"https?://[^\s<>()]+", re.I)
-_NETWORK_DENIAL = re.compile(r"禁止联网|不要联网|不许联网|离线(?:处理|完成|操作)|do not (?:access the network|browse)|no network", re.I)
+_NETWORK_ACTION = r'(?:联网|上网|访问(?:外部)?网络)'
+_NETWORK_DENIAL = (r'(?:禁止|不要|不能|不得|不许|不准|请勿|不允许|不可以|不可)\s*(?:你|您)?\s*(?:再|擅自|自动)?\s*' + _NETWORK_ACTION
+                  + r'|离线(?:处理|完成|操作)|\b(?:do not|must not|cannot|can\x27t|don\x27t)\s+(?:access the network|browse|go online)\b|\bno network\b')
+_NETWORK_RELEASE = (r'(?:取消|解除|撤销)\s*(?:(?:之前|此前|原先|原来|刚才)(?:的)?\s*)?'
+                    r'(?:[“\"\x27‘`]?\s*(?:禁止|不能|不得|不许|不要|请勿|不允许|不可以)\s*' + _NETWORK_ACTION
+                    + r'\s*[”\"\x27’`]?\s*(?:的)?(?:限制|要求|约束|禁令)|(?:联网|网络访问)(?:限制|禁令))'
+                    r'|不再(?:禁止|限制)' + _NETWORK_ACTION + r'|(?:允许|可以)\s*' + _NETWORK_ACTION + r'|联网权限已恢复')
+_NETWORK_STATEMENT = re.compile(r'(?P<release>' + _NETWORK_RELEASE + r')|(?P<denial>' + _NETWORK_DENIAL + r')', re.I)
+_NETWORK_CONDITION = re.compile(r'如果|假如|假设|倘若|若(?!干)|一旦|除非|只有|等(?:到|我|你|您|用户)|待(?:我|你|您|用户)|\b(?:if|suppose|assuming)\b', re.I)
+_NETWORK_QUOTES = re.compile(r'“[^”\n]*”|‘[^’\n]*’|"[^"\n]*"|\x27[^\x27\n]*\x27|`[^`\n]*`')
+_NETWORK_GRANT_PREFIX = re.compile(r'^\s*(?:(?:现在|当前|本次|这次|本任务|此次|接下来|我|已经|已|明确|正式|请|你|您|并且|并|新要求|补充要求|补充|权限|规则)\s*)*[:：]?\s*$')
+_NETWORK_GRANT_CONDITION = re.compile(r'前提|条件|仅在|只在|只有|除非|的话|的情况下|之前|之后|以后|后(?:再|才|方)|(?:先|需要|必须|须|要经).{0,16}(?:确认|批准|授权|许可|同意|问)|(?:了)?[吗么呢吧]')
+
+
+def network_constraint(text):
+    """返回明确禁止/恢复或未变更；引用、询问和条件命题不自动改变任务权限。"""
+    decision = None
+    for sentence in re.findall(r'[^。！？!?；;\n.]+[。！？!?；;\n.]?', _URL.sub(' ', text)):
+        conditional = False
+        for clause in re.split(r'[，,]', sentence):
+            if re.match(r'\s*(?:但现在|但是现在|实际上)', clause):
+                conditional = False
+            quotes = list(_NETWORK_QUOTES.finditer(clause))
+            for statement in _NETWORK_STATEMENT.finditer(clause):
+                prefix, suffix = clause[:statement.start()], clause[statement.end():]
+                questioning = sentence if statement.lastgroup == 'release' else clause
+                if '?' in questioning or '？' in questioning:
+                    continue
+                if conditional or _NETWORK_CONDITION.search(prefix):
+                    continue
+                if re.match(r'\s*(?:请)?(?:解释|说明|讨论|如何|怎么|为什么|是否|能否)', prefix):
+                    continue
+                if re.match(r'\s*(?:吗|么|怎么办|是什么意思|的含义)', suffix):
+                    continue
+                quoted = next((item for item in quotes if item.start() < statement.start() < item.end()), None)
+                if quoted and not re.search(r'(?:要求|规则|限制|约束|指令|遵守|执行)[：:\s]*$', clause[:quoted.start()]):
+                    continue
+                if re.search(r'(?:不是|并非|并不是|不必|无需|不需要)\s*$', prefix):
+                    continue
+                if re.search(r'(?:不要|不得|不能|禁止|请勿|不许|不)\s*$', prefix):
+                    # “不要取消禁止联网限制”继续明确禁网；否定禁止本身不算新禁令。
+                    if statement.lastgroup == 'release':
+                        decision = True
+                    continue
+                if statement.lastgroup == 'release' and (not _NETWORK_GRANT_PREFIX.fullmatch(prefix)
+                        or _NETWORK_GRANT_CONDITION.search(sentence.replace(statement.group(), '', 1))
+                        or _NETWORK_CONDITION.search(sentence)):
+                    # 只接受直接授权；“我没有允许”“这不代表允许”“请确认可以”不是恢复权限。
+                    continue
+                decision = statement.lastgroup == 'denial'
+            conditional |= bool(_NETWORK_CONDITION.search(clause))
+    return decision
+
+
 _DISCUSSION = re.compile(r"先讨论|先规划|只讨论|仅讨论|继续讨论|(?:不要|禁止|暂不)(?:再)?(?:执行|运行)|暂时不要(?:执行|开始|动手)|do not (?:execute|run)|discussion only", re.I)
 _READ_ONLY = re.compile(r"只读|仅分析|(?:不要|禁止|不能|不得|不许|请勿)(?:修改|编辑|改动|写入|覆盖|删除|移动|重命名)|不要写|暂时不要|do not (?:modify|edit|write|delete)|read.only", re.I)
 _PATH_DENIAL = re.compile(
@@ -128,14 +181,14 @@ def select_initial_profile(text: str) -> str:
         return "direct_answer"
     if needs_history_lookup(value) and not _LOCAL_ACTION.search(value):
         return "direct_answer"
-    if not _NETWORK_DENIAL.search(value):
+    if network_constraint(text) is not True:
         if any(word in value for word in ("深度调研", "深入调研", "全面调研", "deep research")):
             return "web_deep"
         if any(word in value for word in ("专题报告", "比较并整理", "对比报告", "研究报告")):
             return "web_normal"
     local_action = bool(_LOCAL_ACTION.search(value) or (_TASK_ACTION.search(value) and _local_subject(value)))
     local_path = bool(_LOCAL_PATH.search(value))
-    if not _NETWORK_DENIAL.search(value) and not local_action and not local_path and (
+    if network_constraint(text) is not True and not local_action and not local_path and (
         _URL.search(text) or re.search(r"(?<![a-z])(?:github|gitlab)(?![a-z])", value)
         or any(word in value for word in ("官网", "联网", "上网", "网上查", "网络查询", "搜索", "检索", "目前", "当前价格", "今天", "近期", "最新", "售价", "多少钱"))
     ):
@@ -273,12 +326,13 @@ class TaskProtocolSelector:
         for fmt, words in FORMAT_TERMS.items():
             if any(word in value for word in words):
                 routes.add(fmt)
-        if not _NETWORK_DENIAL.search(text) and (profile.startswith("web") or _URL.search(text) or any(w in text for w in ("联网", "上网", "官网", "查文档"))):
+        network_update = network_constraint(text)
+        if network_update is not True and (profile.startswith("web") or _URL.search(text) or any(w in text for w in ("联网", "上网", "官网", "查文档"))):
             routes.add("web")
         discussion_only = bool(_DISCUSSION.search(text))
         global_read_only, protected_paths = write_constraints(text)
         current_read_only = discussion_only or global_read_only
-        constraints = {"network_forbidden": bool(_NETWORK_DENIAL.search(text)), "read_only": current_read_only}
+        constraints = {"network_forbidden": network_update is True, "read_only": current_read_only}
         constraint_updates = [{'key': key, 'value': True, 'scope': 'task'} for key, value in constraints.items() if value]
         active_open = bool(active_task and active_task.get("status") not in {"completed", "cancelled", "superseded"})
         # 未结束任务的权限约束持续生效，不依赖短句是否命中续接关键词。
@@ -291,18 +345,21 @@ class TaskProtocolSelector:
             constraint_updates.append({'key': 'protected_paths', 'value': protected_paths, 'scope': 'task'})
         if followup and previous:
             routes.update(previous.get("capability_routes", []))
-            if re.search(r"(?:现在)?(?:允许联网|可以联网)|联网权限已恢复", text):
-                constraints["network_forbidden"] = False
-                constraint_updates.append({'key': 'network_forbidden', 'value': False, 'scope': 'task'})
             if self.requests_execution(text, protocols) and _MUTATION_ACTION.search(text) and not current_read_only:
                 constraints["read_only"] = False
                 constraint_updates.append({'key': 'read_only', 'value': False, 'scope': 'task'})
             if builder_continuation and not current_read_only and re.search(r"开始(?:创建|构建|制作|执行)", text):
                 constraints["read_only"] = False
                 constraint_updates.append({'key': 'read_only', 'value': False, 'scope': 'task'})
-        if re.search(r'(?:允许联网|可以联网)|联网权限已恢复', text) and not _NETWORK_DENIAL.search(text):
+        if network_update is False:
             constraints['network_forbidden'] = False
             constraint_updates.append({'key': 'network_forbidden', 'value': False, 'scope': 'task'})
+        if constraints['network_forbidden']:
+            # 约束继承后也移除网络路线，不能因禁止语句中的联网词或旧路线再次加入。
+            routes = {route for route in routes if route != 'web' and not route.startswith('web_')}
+            if profile.startswith('web'):
+                profile = 'local_files' if _local_subject(text) or _local_subject((active_task or {}).get('objective', '')) else 'direct_answer'
+                routes.add(profile)
         explicit_start = _normalize(text) in {'开始执行', '继续执行', '开始写', '动手吧', '照这个方案做', '按这个方案做'}
         # 续接只读方案不扩大权限；短确认仅能启动原目标已有且未被禁止的写入操作。
         objective = (active_task or {}).get("objective", "")
