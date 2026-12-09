@@ -1,0 +1,396 @@
+{
+  "date": "2026-12-09",
+  "evidence_root": "temp\\complex-budget-ab-20261209-a",
+  "baseline_commit": "02d5afdbb496ddb414ddf59e112caa2933205f1d",
+  "candidate_base_commit": "5438e4980d9c3270e02cb7e01b47278568606f73",
+  "candidate_version_note": "冻结当时整份agent/core/model/shared及包入口，包含多项本轮修改；以逐文件哈希为准，不是事后当前HEAD，也不能将7项通过归因于共享预算单项",
+  "task_sha256": "177919e796319ee3d527074f7365f2462e3a2c08d97c32b47a6e0039aac40d78",
+  "provider": "deepseek",
+  "model": "deepseek-v4-flash",
+  "limits": {
+    "max_rounds": 24,
+    "max_tools": 60,
+    "token_budget": 300000,
+    "seconds": 900
+  },
+  "generation": {
+    "max_tokens": 4096
+  },
+  "context": {
+    "max_input_tokens": 100000,
+    "strategy": "basic"
+  },
+  "source_manifests": {
+    "baseline": {
+      "file_count": 383,
+      "sha256": "1ebb5c1279bbc5c020f88588935b91a443133fbf5bc5477168e97a375e113dd3",
+      "acceptance_sha256": "483d3a0f2ef966c1677d50ad618abaf28104759480eefa98d9254828684765e0",
+      "smoke_sha256": "38205c4d90e9a21c8946d03e890159ff0ed60eb74743c9ee11d46265ad52d1bc"
+    },
+    "candidate": {
+      "file_count": 363,
+      "sha256": "31f778f7b7ed3c74141e6701cf7bfecc526734604ccd9a21f2983ef404e6f60f",
+      "acceptance_sha256": "483d3a0f2ef966c1677d50ad618abaf28104759480eefa98d9254828684765e0",
+      "smoke_sha256": "38205c4d90e9a21c8946d03e890159ff0ed60eb74743c9ee11d46265ad52d1bc"
+    }
+  },
+  "valid_pair": {
+    "baseline_attempt": 3,
+    "candidate_attempt": 4,
+    "baseline_passed_methods": 0,
+    "candidate_passed_methods": 7,
+    "total_methods": 11,
+    "both_fully_accepted": false,
+    "efficiency_savings_claim_supported": false
+  },
+  "attempts": [
+    {
+      "session_id": "session_a9e1761dcff14573",
+      "model": "qwen3.8-flash",
+      "limits": {
+        "max_rounds": 24,
+        "max_tools": 60,
+        "token_budget": 350000,
+        "seconds": 900
+      },
+      "session_usage": {},
+      "request_budget": {
+        "charged_tokens": 14500,
+        "pending": {},
+        "requests": 1,
+        "unknown_usage_calls": 1
+      },
+      "elapsed_seconds": null,
+      "rounds": null,
+      "tool_count": null,
+      "stop_reason": "model_error",
+      "acceptance_unchanged": true,
+      "smoke_unchanged": null,
+      "source_unchanged": null,
+      "variant": "baseline",
+      "attempt": 1,
+      "classification": "无效：Qwen账号未购买模型，403，usage未知",
+      "report": "temp\\complex-budget-ab-20261209-a\\baseline\\attempt-1\\report.json",
+      "report_sha256": "4570bd834c6056b67762cbb6d4b9bb80f27406001354cfbfe8ebdc52ed84e45c",
+      "initial_or_final_outcome": "failed",
+      "acceptance": {
+        "passed": false,
+        "tests_run": 11,
+        "failures": [
+          "test_cli_missing_file_and_bad_filter (__main__.Acceptance.test_cli_missing_file_and_bad_filter)",
+          "test_cli_multiple_files_bom_cross_file_dedup_and_csv (__main__.Acceptance.test_cli_multiple_files_bom_cross_file_dedup_and_csv)",
+          "test_cli_stdin_and_strict_partial_output (__main__.Acceptance.test_cli_stdin_and_strict_partial_output)"
+        ],
+        "errors": [
+          "test_date_grouping_and_percentile (__main__.Acceptance.test_date_grouping_and_percentile)",
+          "test_diagnostics_keep_physical_lines_and_order (__main__.Acceptance.test_diagnostics_keep_physical_lines_and_order)",
+          "test_documentation_and_module_layout (__main__.Acceptance.test_documentation_and_module_layout)",
+          "test_empty_and_exports (__main__.Acceptance.test_empty_and_exports)",
+          "test_interval_is_half_open_and_timezone_aware (__main__.Acceptance.test_interval_is_half_open_and_timezone_aware)",
+          "test_invalid_does_not_reserve_id (__main__.Acceptance.test_invalid_does_not_reserve_id)",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': '', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': 10})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 7, 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': 10})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'debug', 'duration_ms': 10})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': True})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': -1})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': inf})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': 10, 'message': 2})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': 10, 'extra': 1})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO'})",
+          "test_timezone_normalization_and_message (__main__.Acceptance.test_timezone_normalization_and_message)"
+        ]
+      }
+    },
+    {
+      "session_id": "session_dc6c335bef3d492b",
+      "model": "deepseek-v4-flash",
+      "limits": {
+        "max_rounds": 24,
+        "max_tools": 60,
+        "token_budget": 350000,
+        "seconds": 900
+      },
+      "session_usage": {
+        "prompt_tokens": 47104,
+        "completion_tokens": 3088,
+        "total_tokens": 50192,
+        "prompt_cache_hit_tokens": 17792,
+        "prompt_cache_miss_tokens": 29312,
+        "cache_observed_prompt_tokens": 47104,
+        "cache_observed_calls": 3
+      },
+      "request_budget": {
+        "requests": 3,
+        "charged_tokens": 50192,
+        "pending": {},
+        "unknown_usage_calls": 0
+      },
+      "elapsed_seconds": 24.29,
+      "rounds": 3,
+      "tool_count": 4,
+      "stop_reason": null,
+      "acceptance_unchanged": true,
+      "smoke_unchanged": true,
+      "source_unchanged": true,
+      "variant": "baseline",
+      "attempt": 2,
+      "classification": "无效：手写驱动未隔离真实-I工作进程，混用两版源码",
+      "report": "temp\\complex-budget-ab-20261209-a\\baseline\\attempt-2\\report.json",
+      "report_sha256": "ce930cf81bf77829034cfc62519e862d21e6314a7d28d45363f860432b13b6be",
+      "initial_or_final_outcome": "interrupted",
+      "acceptance": {
+        "passed": false,
+        "tests_run": 11,
+        "failures": [
+          "test_cli_missing_file_and_bad_filter (__main__.Acceptance.test_cli_missing_file_and_bad_filter)",
+          "test_cli_multiple_files_bom_cross_file_dedup_and_csv (__main__.Acceptance.test_cli_multiple_files_bom_cross_file_dedup_and_csv)",
+          "test_cli_stdin_and_strict_partial_output (__main__.Acceptance.test_cli_stdin_and_strict_partial_output)"
+        ],
+        "errors": [
+          "test_date_grouping_and_percentile (__main__.Acceptance.test_date_grouping_and_percentile)",
+          "test_diagnostics_keep_physical_lines_and_order (__main__.Acceptance.test_diagnostics_keep_physical_lines_and_order)",
+          "test_documentation_and_module_layout (__main__.Acceptance.test_documentation_and_module_layout)",
+          "test_empty_and_exports (__main__.Acceptance.test_empty_and_exports)",
+          "test_interval_is_half_open_and_timezone_aware (__main__.Acceptance.test_interval_is_half_open_and_timezone_aware)",
+          "test_invalid_does_not_reserve_id (__main__.Acceptance.test_invalid_does_not_reserve_id)",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': '', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': 10})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 7, 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': 10})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'debug', 'duration_ms': 10})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': True})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': -1})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': inf})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': 10, 'message': 2})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': 10, 'extra': 1})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO'})",
+          "test_timezone_normalization_and_message (__main__.Acceptance.test_timezone_normalization_and_message)"
+        ]
+      }
+    },
+    {
+      "session_id": "session_27e994dde6ad4bee",
+      "model": "deepseek-v4-flash",
+      "limits": {
+        "max_rounds": 24,
+        "max_tools": 60,
+        "token_budget": 300000,
+        "seconds": 900
+      },
+      "session_usage": {
+        "prompt_tokens": 107365,
+        "completion_tokens": 12588,
+        "total_tokens": 119953,
+        "prompt_cache_hit_tokens": 63232,
+        "prompt_cache_miss_tokens": 44133,
+        "cache_observed_prompt_tokens": 107365,
+        "cache_observed_calls": 5
+      },
+      "request_budget": {
+        "requests": 5,
+        "charged_tokens": 119953,
+        "pending": {},
+        "unknown_usage_calls": 0
+      },
+      "elapsed_seconds": 73.77,
+      "rounds": 5,
+      "tool_count": 4,
+      "stop_reason": "recovery_stalled",
+      "acceptance_unchanged": true,
+      "smoke_unchanged": true,
+      "source_unchanged": true,
+      "variant": "baseline",
+      "attempt": 3,
+      "classification": "有效基线：模型连续截断，正式恢复策略停止",
+      "report": "temp\\complex-budget-ab-20261209-a\\baseline\\attempt-3\\report.json",
+      "report_sha256": "08a261ffd54911bfcfa054e43942c571f8af4f0dd9b52060e71726f1343e6fe4",
+      "initial_or_final_outcome": "partial",
+      "acceptance": {
+        "passed": false,
+        "tests_run": 11,
+        "failures": [
+          "test_cli_missing_file_and_bad_filter (__main__.Acceptance.test_cli_missing_file_and_bad_filter)",
+          "test_cli_multiple_files_bom_cross_file_dedup_and_csv (__main__.Acceptance.test_cli_multiple_files_bom_cross_file_dedup_and_csv)",
+          "test_cli_stdin_and_strict_partial_output (__main__.Acceptance.test_cli_stdin_and_strict_partial_output)"
+        ],
+        "errors": [
+          "test_date_grouping_and_percentile (__main__.Acceptance.test_date_grouping_and_percentile)",
+          "test_diagnostics_keep_physical_lines_and_order (__main__.Acceptance.test_diagnostics_keep_physical_lines_and_order)",
+          "test_documentation_and_module_layout (__main__.Acceptance.test_documentation_and_module_layout)",
+          "test_empty_and_exports (__main__.Acceptance.test_empty_and_exports)",
+          "test_interval_is_half_open_and_timezone_aware (__main__.Acceptance.test_interval_is_half_open_and_timezone_aware)",
+          "test_invalid_does_not_reserve_id (__main__.Acceptance.test_invalid_does_not_reserve_id)",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': '', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': 10})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 7, 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': 10})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'debug', 'duration_ms': 10})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': True})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': -1})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': inf})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': 10, 'message': 2})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': 10, 'extra': 1})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO'})",
+          "test_timezone_normalization_and_message (__main__.Acceptance.test_timezone_normalization_and_message)"
+        ]
+      }
+    },
+    {
+      "session_id": "session_91503de8bf2446eb",
+      "model": "deepseek-v4-flash",
+      "limits": {
+        "max_rounds": 24,
+        "max_tools": 60,
+        "token_budget": 300000,
+        "seconds": 900
+      },
+      "session_usage": {
+        "prompt_tokens": 151165,
+        "completion_tokens": 11875,
+        "total_tokens": 163040,
+        "prompt_cache_hit_tokens": 88064,
+        "prompt_cache_miss_tokens": 63101,
+        "cache_observed_prompt_tokens": 151165,
+        "cache_observed_calls": 6
+      },
+      "request_budget": {
+        "requests": 6,
+        "charged_tokens": 163040,
+        "tools": 5,
+        "own_tools": 5,
+        "unknown_usage_calls": 0,
+        "known_usage_tokens": 163040,
+        "retained_tokens": 0,
+        "baseline_tokens": 0,
+        "closed_by": null,
+        "pending": {},
+        "deadline": 1796807463.6572866,
+        "token_limit": 300000,
+        "request_limit": 24,
+        "tool_limit": 60
+      },
+      "elapsed_seconds": 69.86,
+      "rounds": 6,
+      "tool_count": 5,
+      "stop_reason": null,
+      "acceptance_unchanged": true,
+      "smoke_unchanged": true,
+      "source_unchanged": true,
+      "variant": "candidate",
+      "attempt": 3,
+      "classification": "无效完整结果：确认恢复驱动未绑定原inbox，正式失败封口；保留此前真实用量",
+      "report": "temp\\complex-budget-ab-20261209-a\\candidate\\attempt-3\\report.json",
+      "report_sha256": "83e049895387fddf0521b2ec3217f3db684f03b7d0a73679621e1a40cccd13cd",
+      "initial_or_final_outcome": "awaiting_confirmation",
+      "acceptance": {
+        "passed": false,
+        "tests_run": 11,
+        "failures": [
+          "test_cli_missing_file_and_bad_filter (__main__.Acceptance.test_cli_missing_file_and_bad_filter)",
+          "test_cli_multiple_files_bom_cross_file_dedup_and_csv (__main__.Acceptance.test_cli_multiple_files_bom_cross_file_dedup_and_csv)",
+          "test_cli_stdin_and_strict_partial_output (__main__.Acceptance.test_cli_stdin_and_strict_partial_output)"
+        ],
+        "errors": [
+          "test_date_grouping_and_percentile (__main__.Acceptance.test_date_grouping_and_percentile)",
+          "test_diagnostics_keep_physical_lines_and_order (__main__.Acceptance.test_diagnostics_keep_physical_lines_and_order)",
+          "test_documentation_and_module_layout (__main__.Acceptance.test_documentation_and_module_layout)",
+          "test_empty_and_exports (__main__.Acceptance.test_empty_and_exports)",
+          "test_interval_is_half_open_and_timezone_aware (__main__.Acceptance.test_interval_is_half_open_and_timezone_aware)",
+          "test_invalid_does_not_reserve_id (__main__.Acceptance.test_invalid_does_not_reserve_id)",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': '', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': 10})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 7, 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': 10})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'debug', 'duration_ms': 10})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': True})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': -1})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': inf})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': 10, 'message': 2})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO', 'duration_ms': 10, 'extra': 1})",
+          "test_invalid_schema_variants (__main__.Acceptance.test_invalid_schema_variants) (row={'id': 'a', 'timestamp': '2026-12-09T00:00:00Z', 'level': 'INFO'})",
+          "test_timezone_normalization_and_message (__main__.Acceptance.test_timezone_normalization_and_message)"
+        ]
+      },
+      "continuations": [
+        {
+          "report": "temp\\complex-budget-ab-20261209-a\\candidate\\attempt-3\\report-continuation-1.json",
+          "sha256": "fb2571b1c8e58c4f976397afdcab4acddcc09568dda2360ca1570fa854e6e6c8",
+          "error": "待确认文件或基线文件不再等于固定夹具原文",
+          "additional_model_requests": 0
+        },
+        {
+          "report": "temp\\complex-budget-ab-20261209-a\\candidate\\attempt-3\\report-continuation-2.json",
+          "sha256": "2c27664682ee94f615760f69cf1120d7495279cb7e460edba99bee55a0b8e5c7",
+          "error": "插入消息收件箱与当前任务不一致",
+          "additional_model_requests": 0
+        }
+      ],
+      "final_scope_closed": true
+    },
+    {
+      "session_id": "session_2e1a29064dc54605",
+      "model": "deepseek-v4-flash",
+      "limits": {
+        "max_rounds": 24,
+        "max_tools": 60,
+        "token_budget": 300000,
+        "seconds": 900
+      },
+      "session_usage": {
+        "prompt_tokens": 246648,
+        "completion_tokens": 10225,
+        "total_tokens": 256873,
+        "prompt_cache_hit_tokens": 173056,
+        "prompt_cache_miss_tokens": 73592,
+        "cache_observed_prompt_tokens": 246648,
+        "cache_observed_calls": 8
+      },
+      "request_budget": {
+        "requests": 8,
+        "charged_tokens": 256873,
+        "tools": 8,
+        "own_tools": 8,
+        "unknown_usage_calls": 0,
+        "known_usage_tokens": 256873,
+        "retained_tokens": 0,
+        "baseline_tokens": 0,
+        "closed_by": "session_2e1a29064dc54605/run_dca48cb68f3b4e26",
+        "pending": {},
+        "deadline": 1796808473.859894,
+        "token_limit": 300000,
+        "request_limit": 24,
+        "tool_limit": 60
+      },
+      "elapsed_seconds": 83.87,
+      "rounds": 9,
+      "tool_count": 8,
+      "stop_reason": "request_budget",
+      "acceptance_unchanged": true,
+      "smoke_unchanged": true,
+      "source_unchanged": true,
+      "variant": "candidate",
+      "attempt": 4,
+      "classification": "有效候选：部分实现后剩余预算不足，正式准入拒绝下一请求",
+      "report": "temp\\complex-budget-ab-20261209-a\\candidate\\attempt-4\\report.json",
+      "report_sha256": "ec20ee7ca80d26872177fbd04a8bd20eb766ff1319a7c824907a44d8da37aa46",
+      "initial_or_final_outcome": "limit_reached",
+      "acceptance": {
+        "passed": false,
+        "tests_run": 11,
+        "failures": [
+          "test_cli_missing_file_and_bad_filter (__main__.Acceptance.test_cli_missing_file_and_bad_filter)",
+          "test_cli_multiple_files_bom_cross_file_dedup_and_csv (__main__.Acceptance.test_cli_multiple_files_bom_cross_file_dedup_and_csv)",
+          "test_cli_stdin_and_strict_partial_output (__main__.Acceptance.test_cli_stdin_and_strict_partial_output)"
+        ],
+        "errors": [
+          "test_documentation_and_module_layout (__main__.Acceptance.test_documentation_and_module_layout)"
+        ]
+      }
+    }
+  ],
+  "actual_usage_totals": {
+    "requests_including_unknown": 23,
+    "known_tokens": 590058,
+    "unknown_usage_requests": 1,
+    "unknown_retained_tokens": 14500,
+    "known_plus_unknown_reserve": 604558,
+    "note": "同会话确认续跑的累计快照不重复相加；离线FakeModel模拟用量不计入真实API调用"
+  },
+  "offline_confirmation_preflight": "temp/complex-budget-confirmation-preflight-20261209-c/report.json",
+  "outbound_scope_audit": "temp/complex-budget-ab-20261209-a/outbound-scope.json",
+  "approval_review": "首次候选4命令执行前自动审批拒绝；核实合成数据与api.deepseek.com目的地后，同一命令复核获准；拒绝阶段零模型请求"
+}
