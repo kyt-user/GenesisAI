@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>任务预览 · 浏览器验收项目</title>
+<link rel="stylesheet" href="/style.css">
+<main><p class="eyebrow">浏览器与 UI 调试验收</p><h1>任务预览</h1>
+<p id="account">正在检查本地验收账号…</p>
+<p>预览和确认你的工作安排。</p><button id="open">打开任务详情</button><p id="result" role="status"></p></main>
+<dialog id="details" aria-labelledby="dialog-title">
+<h2 id="dialog-title">确认任务安排</h2><button id="close" aria-label="关闭详情">关闭</button>
+<div class="description"><p>这是一项本地页面验收任务。请检查各项说明后确认。</p>
+<p>第一项：保留任务的说明文字，用户可在小屏幕上完整阅读。</p>
+<p>第二项：保留关闭与确认操作，确认结果显示在页面内。</p>
+<p>第三项：页面使用本地测试账号，不包含真实用户资料。</p>
+<p>第四项：缩放视口后，文本应保持清晰，按钮应当可以触达。</p>
+<p>第五项：任务完成后仍可再次打开详情核对安排。</p></div>
+<button id="confirm" class="primary">确认安排</button></dialog>
+<script src="/app.js" defer></script>
+</html>

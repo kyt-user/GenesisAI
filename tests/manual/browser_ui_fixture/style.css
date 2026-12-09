@@ -1,0 +1,11 @@
+/* 验收基线：窄屏弹窗故意保留固定尺寸和隐藏溢出，供真实模型发现并修复。 */
+* { box-sizing: border-box; }
+body { margin: 0; background: #f2f6f3; color: #173d33; font: 16px/1.6 system-ui, sans-serif; }
+main { max-width: 760px; margin: 64px auto; padding: 24px; }
+.eyebrow { font-size: 14px; color: #487467; }
+button { min-height: 44px; padding: 9px 18px; border: 1px solid #78998d; border-radius: 10px; cursor: pointer; font: inherit; }
+.primary { background: #155d48; color: white; }
+dialog { width: 620px; height: 640px; max-width: none; max-height: none; position: fixed; top: 24px; bottom: auto; margin: 0 auto; padding: 28px; border: 1px solid #78998d; border-radius: 16px; overflow: hidden; }
+dialog::backdrop { background: #10282088; }
+.description { min-height: 430px; }
+#confirm { width: 100%; }

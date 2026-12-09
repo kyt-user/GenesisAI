@@ -58,7 +58,7 @@
 - 扩展 ID：`pifpifeecohfhgichcighmlafhfaldid`；manifest 公钥和 `identity.json` 摘要可以离线复核。
 - Native 入口：`E:\PROJECT\GenesisAI\.venv\Scripts\genesisai-browser-host.exe`（已由主线程本地 editable 安装生成）。
 - 安装材料：`E:\PROJECT\GenesisAI\temp\browser-install-review-20261209\{com.genesisai.browser.json,bridge.json,edge-native-host.reg,chrome-native-host.reg}`。
-- 独立应用服务根：`E:\PROJECT\GenesisAI\temp\ui-self-repair-20261209\state`；测试工作区在同验收目录的 `workspace`，不使用用户正式历史目录。
+- 独立应用服务根：`E:\PROJECT\GenesisAI\temp\ui-self-repair-20261209\state`；新验收工作区使用同根 `attempts/<attempt>/workspace`，安装绑定的 state 不变；原同根 `workspace`、`baseline.json` 和 dry-run 记录保留，不覆盖、不删除，不使用用户正式历史目录。
 - 当前计划浏览器：Edge；只导入 Edge 的当前用户 NativeMessagingHosts 注册，不修改 Policies，不导入 Chrome 注册文件。
 - 首轮标签授权：`http://127.0.0.1:8767/` 本地测试页，以及 popup 中显示的该次真实任务/run；不授予所有页面或后台自动重新授权。
 - 三项权限及用途：`activeTab` 读取用户当前页供确认；`debugger` 对明确授权页实施有限 CDP 观察/动作，浏览器会显示调试提示；`nativeMessaging` 接入准确本机宿主。`activeTab` 不构成 debugger 自身的权限限制，独立 grant 校验始终必需。
@@ -84,3 +84,5 @@
 用户回复“允许安装并验收”后，已执行准确材料目录的 `activate`，并导入 Edge 的单一 HKCU 注册文件。导入前已只读确认目标注册项不存在，未覆盖现有绑定；Chrome 注册未导入。扩展尚未加载，页面授权尚未发生。
 
 自动审批拒绝整个现有 Edge 窗口截图，理由是可能暴露其他现有标签页。随后尝试仅打开扩展管理标签页，浏览器 URL 策略明确禁止 `edge://extensions/`，并禁止通过其他界面或间接方式规避。已停止自动安装；该步骤需要用户手动加载准确源码目录，之后才可继续测试页授权和真实验收。这是浏览器工具限制，不是产品离线测试通过的替代证据。
+
+后续[真实 UI 验收驱动加固审计](2026-12-09-browser-ui-driver-audit.md)已通过 12 项离线回归，覆盖一次性登录、防重复任务、显式恢复、范围限制、证据保存和异常清理；真实扩展与模型视觉验收仍未完成。
