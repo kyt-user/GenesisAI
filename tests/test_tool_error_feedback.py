@@ -24,12 +24,12 @@ from genesisai.shared.security import ToolError
 
 
 @pytest.fixture
-def executor_fixture(monkeypatch):
+def executor_fixture(monkeypatch, tmp_path):
     """保留真实执行器、账本和结果校验；只将工具进程替换为内存桩。"""
     def build(*, side_effect=False, payload=None, failure=None, prepare_failure=None,
               parameters=None, applies_effect=True, awaits_input=False, preview=None):
         record = SimpleNamespace(calls={}, status="idle", deadline=0, run_runtime={})
-        store = SimpleNamespace(record=record, commit=lambda: None, event=lambda *a, **k: None)
+        store = SimpleNamespace(record=record, workspace=tmp_path, commit=lambda: None, event=lambda *a, **k: None)
         runtime = SimpleNamespace(
             observations=SimpleNamespace(adapters={}),
             logger=SimpleNamespace(error=lambda *a, **k: None),
