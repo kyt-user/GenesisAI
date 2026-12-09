@@ -12,6 +12,7 @@ import uuid
 
 from genesisai.app.runtime_factory import bind_runtime
 from genesisai.app.service_journal import ServiceError, ServiceJournal
+from genesisai.app.scheduler import Scheduler, OPERATIONS as SCHEDULE_OPERATIONS
 from genesisai.core.memory.maintenance import Maintenance
 from genesisai.core.persistence.database import Database
 from genesisai.core.persistence.locking import HostLock
@@ -32,6 +33,7 @@ _OPERATIONS = {
     'steer': {'text', 'run_id'}, 'approve': {'run_id', 'call_id', 'digest', 'approve'},
     'answer': {'run_id', 'call_id', 'text'}, 'cancel': {'run_id'}, 'resume': set(),
     'permissions': {'mode'}, 'configure': {'provider', 'model'}, 'queue_remove': {'request_id'},
+    **SCHEDULE_OPERATIONS,
 }
 
 
@@ -50,7 +52,8 @@ class SessionActor:
 
 
 class ApplicationService:
-    def __init__(self, root, *, workspace=None, config=None, config_dir=None, model_factory=None, runtime_options=None):
+    def __init__(self, root, *, workspace=None, config=None, config_dir=None, model_factory=None, runtime_options=None,
+                 schedule_clock=None, start_scheduler=True):
         self.root = Path(root).resolve()
         self.workspace = Path(workspace).resolve() if workspace else default_workspace(self.root)
         self.config, self.config_dir = config, config_dir
@@ -60,6 +63,7 @@ class ApplicationService:
         self._condition = threading.Condition(self._lock)
         self._actors = {}
         self._stopping = False
+        self._closed = False
         self.server_id = uuid.uuid4().hex
         self._secrets = set()
         self._host = HostLock(self.root)
@@ -70,6 +74,9 @@ class ApplicationService:
             self.journal = ServiceJournal(self.root)
             self._refresh_secrets()
             self._emit('service_started', None, {'server_id': self.server_id})
+            self.scheduler = Scheduler(self, clock=schedule_clock)
+            if start_scheduler:
+                self.scheduler.start()
         except BaseException:
             self._host.__exit__(None, None, None)
             raise
@@ -113,6 +120,10 @@ class ApplicationService:
 
     def _progress(self, session_id, kind, payload):
         self._emit('progress', session_id, {'kind': kind, 'data': payload})
+
+    def _registered(self, session_id, request_id, run_id):
+        self.scheduler.registered(request_id, run_id)
+        self._emit('session_changed', session_id, {'run_id': run_id})
 
     def _read(self, session_id):
         if not isinstance(session_id, str) or re.fullmatch(r'session_[a-f0-9]{16}', session_id) is None:
@@ -188,6 +199,12 @@ class ApplicationService:
     def receipt(self, request_id):
         return self.clean({**self.journal.receipt(request_id), 'version': self.journal.version()})
 
+    def schedules(self, identity=None):
+        with self._condition:
+            result = {'schedules': self.scheduler.list()} if identity is None else {
+                'schedule': self.scheduler.view(identity), 'runs': self.scheduler.runs(identity)}
+            return self.clean({'server_id': self.server_id, 'version': self.journal.version(), **result})
+
     def _validate(self, command):
         if not isinstance(command, dict) or set(command) - {'request_id', 'operation', 'session_id', 'payload'}:
             raise ServiceError('invalid_command', '指令字段无效。')
@@ -214,7 +231,7 @@ class ApplicationService:
                 raise ServiceError('invalid_permissions', '权限模式须为 user 或 auto。')
         if operation == 'create_session' and 'workspace' in payload and not isinstance(payload['workspace'], str):
             raise ServiceError('invalid_workspace', '工作区必须是绝对路径文本。')
-        if operation not in {'create_session', 'configure'}:
+        if operation not in {'create_session', 'configure', *SCHEDULE_OPERATIONS}:
             self._read(command.get('session_id'))
         elif command.get('session_id') is not None:
             raise ServiceError('invalid_command', '此操作不接受会话编号。')
@@ -238,7 +255,10 @@ class ApplicationService:
                 return self.receipt(command['request_id'])
             identity, operation, payload = command['request_id'], command['operation'], command['payload']
             try:
-                if operation == 'create_session':
+                if operation in SCHEDULE_OPERATIONS:
+                    result = self.scheduler.command(operation, payload, identity)
+                    self.journal.update(identity, 'succeeded', result=result)
+                elif operation == 'create_session':
                     workspace = self._workspace(payload.get('workspace', self.workspace))
                     store = Session(self.root, workspace=workspace)
                     store.record.apply(grants=[str(workspace)], output=str(workspace),
@@ -385,7 +405,7 @@ class ApplicationService:
                     if self._stopping:
                         control.cancel()
                 if operation == 'submit':
-                    action = lambda: binding.runner.start(payload['text'], on_registered=lambda run_id: self._emit('session_changed', actor.session_id, {'run_id': run_id}))
+                    action = lambda: binding.runner.start(payload['text'], on_registered=lambda run_id: self._registered(actor.session_id, command['request_id'], run_id))
                 elif operation == 'approve':
                     self._validate_current_pending(command, binding.store)
                     action = lambda: binding.runner.confirm(payload['approve'])
@@ -404,6 +424,7 @@ class ApplicationService:
                 result = control.execute(action)
                 with self._condition:
                     actor.last_error = None
+                    self.scheduler.record_result(actor.session_id, binding.store.record)
                     self.journal.update(command['request_id'], 'succeeded', result=self.clean(result))
             except BaseException as exc:
                 error = {'code': exc.code, 'message': exc.message} if isinstance(exc, ServiceError) else {
@@ -442,6 +463,8 @@ class ApplicationService:
     def close(self):
         """显式停止宿主才取消运行；客户端断开不调用这里。"""
         with self._condition:
+            if self._closed:
+                return
             self._stopping = True
             for actor in self._actors.values():
                 if actor.control is not None:
@@ -452,10 +475,15 @@ class ApplicationService:
                 actor.queue.clear()
             self._condition.notify_all()
         # 先等全部写入线程退出，随后逐个关闭组件；单个关闭异常不能泄漏宿主锁。
+        self.scheduler.stop()
         for actor in self._actors.values():
             actor.thread.join()
         errors = []
         try:
+            try:
+                self.scheduler.reconcile()
+            except Exception as exc:
+                errors.append(exc)
             for actor in self._actors.values():
                 try:
                     self._close_binding(actor)
@@ -463,5 +491,6 @@ class ApplicationService:
                     errors.append(exc)
         finally:
             self._host.__exit__(None, None, None)
+            self._closed = True
         if errors:
             raise RuntimeError('运行线程已停止，部分组件关闭异常；请检查宿主日志。') from errors[0]

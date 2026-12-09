@@ -15,6 +15,7 @@ import uuid
 
 from genesisai.app.server import local_address
 from genesisai.shared.paths import application_home
+from genesisai.app.schedule_cli import schedule_command
 
 
 class ServiceClientError(RuntimeError):
@@ -183,6 +184,8 @@ def connect_from_args(args):
                             shown['session'] = display(snapshot)
                 if any(item['type'] == 'config_changed' for item in event['events']):
                     print('服务模型已更新：' + json.dumps(client.request('/state')['config'], ensure_ascii=False), flush=True)
+                if any(item['type'] in {'schedule_changed', 'schedule_error'} for item in event['events']):
+                    print('定时任务状态已更新；/schedules 查看规则，/schedule ID 查看执行记录。', flush=True)
             except ServiceClientError as exc:
                 print(str(exc), file=sys.stderr, flush=True)
                 stopped.wait(2)
@@ -191,7 +194,7 @@ def connect_from_args(args):
     watcher.start()
     pending_request = None
     try:
-        print('输入消息排队；/sessions /use ID /new 路径 /steer 内容 /approve /reject /answer 内容 /cancel /resume /queue /quit', flush=True)
+        print('输入消息排队；/sessions /use ID /new 路径 /steer 内容 /approve /reject /answer 内容 /cancel /resume /queue /schedules /quit', flush=True)
         while True:
             try:
                 text = input('genesis> ').strip()
@@ -217,6 +220,12 @@ def connect_from_args(args):
                     for session in client.request('/state')['sessions']:
                         print(session['id'], session['status'], session['workspace'])
                     continue
+                if text == '/schedules':
+                    print(json.dumps(client.request('/schedules')['schedules'], ensure_ascii=False, indent=2), flush=True)
+                    continue
+                if text.startswith('/schedule '):
+                    print(json.dumps(client.request('/schedules/' + text[10:].strip()), ensure_ascii=False, indent=2), flush=True)
+                    continue
                 if text == '/pet':
                     with ui_lock:
                         pet.toggle()
@@ -239,6 +248,7 @@ def connect_from_args(args):
                 with ui_lock:
                     current = dict(shown['session'])
                 operation, payload = 'submit', {'text': text}
+                scheduled = schedule_command(text)
                 if text == '/queue':
                     print(json.dumps(client.request('/sessions/' + selected)['session']['queue'], ensure_ascii=False, indent=2))
                     continue
@@ -248,7 +258,9 @@ def connect_from_args(args):
                 if text == '/model':
                     print(json.dumps(client.request('/state')['config'], ensure_ascii=False))
                     continue
-                if text in {'/approve', '/reject'}:
+                if scheduled is not None:
+                    operation, payload = scheduled
+                elif text in {'/approve', '/reject'}:
                     pending = current['pending_confirmation']
                     if not pending:
                         raise ValueError('当前没有显示中的待审批请求。')
@@ -276,7 +288,7 @@ def connect_from_args(args):
                 elif text.startswith('/'):
                     raise ValueError('未知服务客户端命令。')
                 pending_request = {'request_id': uuid.uuid4().hex, 'operation': operation, 'session_id': selected, 'payload': payload}
-                if operation == 'configure':
+                if operation == 'configure' or operation.startswith('schedule_'):
                     pending_request.pop('session_id')
                 print('请求编号：' + pending_request['request_id'], flush=True)
                 receipt = client.request('/commands', method='POST', payload=pending_request)

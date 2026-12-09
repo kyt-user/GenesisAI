@@ -1,0 +1,73 @@
+{
+  "date": "2026-12-09",
+  "scope": "application-lifetime scheduling",
+  "model_mode": "FakeModel with actual Runner/Session/tools and local HTTP",
+  "unique_schedule_cases": 42,
+  "existing_service_cases": 30,
+  "rounds": [
+    {
+      "report": "temp/scheduler-first.xml",
+      "passed": 37,
+      "seconds": 16.1
+    },
+    {
+      "report": "temp/scheduler-final.xml",
+      "passed": 68,
+      "seconds": 42.48
+    },
+    {
+      "report": "temp/scheduler-final-boundaries.xml",
+      "passed": 3,
+      "seconds": 3.25,
+      "new_cases": 2
+    },
+    {
+      "report": "temp/scheduler-client-close.xml",
+      "passed": 2,
+      "seconds": 3.34,
+      "new_cases": 1
+    },
+    {
+      "report": "temp/scheduler-revision.xml",
+      "passed": 1,
+      "seconds": 3.11,
+      "new_cases": 0
+    },
+    {
+      "report": "temp/scheduler-isolation.xml",
+      "failed": 1,
+      "seconds": 8.03,
+      "cause": "test insertion placed prior function tail under new function; NameError identity; corrected test placement"
+    },
+    {
+      "report": "temp/scheduler-isolation-fixed.xml",
+      "passed": 2,
+      "seconds": 11.22,
+      "new_cases": 1
+    }
+  ],
+  "tzdata": {
+    "declared": "tzdata>=2025.1",
+    "installed": "2026.6",
+    "package_timezone_without_system_db_test": true
+  },
+  "import_linter": {
+    "kept": 2,
+    "broken": 0,
+    "prior_failure": "concurrently edited core/browser/installation.py raw string SyntaxError; owner fixed; rerun passed"
+  },
+  "static_checks": {
+    "python_asts": 8,
+    "document_link_sets": 4,
+    "evidence_json": true,
+    "diff_check": true
+  },
+  "browser_status": "Final revision schema verified by root via CUA in temp/ui-scheduler-final-20261209-root: approval wait, pause retains pending approval, approve creates isolated ui-demo.py and completes, stopped rule/history persist, 320px no horizontal overflow, zero console errors",
+  "data_deletion": false,
+  "real_model_calls": 0,
+  "system_service_installation": false,
+  "frontend_tests": {
+    "passed": 9,
+    "includes_new_draft_race_cases": 3
+  }
+}

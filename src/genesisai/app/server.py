@@ -130,6 +130,7 @@ class ServiceHandler(BaseHTTPRequestHandler):
     def _dispatch(self):
         parsed = urlsplit(self.path)
         static = {'/': ('index.html', 'text/html; charset=utf-8'), '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
+                  '/scheduler.js': ('scheduler.js', 'text/javascript; charset=utf-8'),
                   '/style.css': ('style.css', 'text/css; charset=utf-8')}
         if self.command == 'GET' and parsed.path in static:
             self._boundary(authenticated=False)
@@ -142,6 +143,10 @@ class ServiceHandler(BaseHTTPRequestHandler):
         path = parsed.path
         if self.command == 'GET' and path == prefix + '/state':
             result = service.state()
+        elif self.command == 'GET' and path == prefix + '/schedules':
+            result = service.schedules()
+        elif self.command == 'GET' and path.startswith(prefix + '/schedules/'):
+            result = service.schedules(path[len(prefix + '/schedules/'):])
         elif self.command == 'GET' and path.startswith(prefix + '/sessions/'):
             result = service.snapshot(path[len(prefix + '/sessions/'):])
         elif self.command == 'GET' and path.startswith(prefix + '/requests/'):

@@ -6,6 +6,7 @@
   <title>GenesisAI · 工作台</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
+  <script src="/scheduler.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">跳到工作区</a>
@@ -88,6 +89,31 @@
         <textarea id="message" rows="4" required placeholder="描述目标、需要保留的内容和验收方式…"></textarea>
         <div class="composer-footer"><span id="submit-hint" class="hint">Enter 换行，Ctrl / ⌘ + Enter 提交。</span><div class="actions"><button id="steer" type="button" hidden>补充当前任务</button><button class="primary" type="submit" id="send">发送任务</button></div></div>
       </form>
+      <details class="schedules card" id="schedules-panel">
+        <summary>定时任务</summary>
+        <p class="hint">运行服务开启时才会执行。关闭期间错过的任务合并补一次；等待确认时不会自动批准。</p>
+        <div id="schedule-list" aria-label="定时任务列表"></div>
+        <section id="schedule-detail" hidden aria-labelledby="schedule-detail-title">
+          <h2 id="schedule-detail-title">执行记录</h2><div id="schedule-runs"></div>
+        </section>
+        <details id="schedule-editor">
+          <summary id="schedule-editor-title">新建定时任务</summary>
+          <form id="schedule-form">
+            <label for="schedule-name">任务名称</label><input id="schedule-name" required maxlength="100">
+            <label for="schedule-text">要执行的事</label><textarea id="schedule-text" rows="3" required maxlength="100000"></textarea>
+            <label for="schedule-workspace">工作目录</label><input id="schedule-workspace" required placeholder="服务电脑上的绝对路径">
+            <label for="schedule-permissions">执行权限</label><select id="schedule-permissions"><option value="user">需要时询问我</option><option value="auto">自动模式（可访问宿主范围）</option></select>
+            <p class="hint">每次执行创建独立会话。工作目录是任务起点，不是文件访问边界；自动模式可访问服务电脑上的其他文件。</p>
+            <label for="schedule-kind">时间安排</label><select id="schedule-kind"><option value="once">只执行一次</option><option value="interval">固定间隔</option><option value="daily">每天指定时间</option></select>
+            <label for="schedule-timezone">时区</label><input id="schedule-timezone" value="Asia/Shanghai" required list="schedule-timezones"><datalist id="schedule-timezones"><option value="Asia/Shanghai"><option value="Asia/Hong_Kong"><option value="Asia/Tokyo"><option value="Europe/London"><option value="America/New_York"><option value="UTC"></datalist>
+            <div id="schedule-at-fields"><label for="schedule-at">首次执行时间（含时差）</label><input id="schedule-at" required placeholder="2026-12-10T09:00:00+08:00" aria-describedby="schedule-at-hint"><p id="schedule-at-hint" class="hint">例如 2026-12-10T09:00:00+08:00 表示北京时间 12 月 10 日上午 9 点。</p></div>
+            <div id="schedule-interval-fields" hidden><label for="schedule-seconds">间隔秒数</label><input id="schedule-seconds" type="number" min="1" step="1" value="3600"></div>
+            <div id="schedule-daily-fields" hidden><label for="schedule-time">每天执行时间</label><input id="schedule-time" type="time" value="09:00"></div>
+            <label class="checkbox-label"><input id="schedule-enabled" type="checkbox" checked>保存后启用</label>
+            <div class="actions"><button type="submit" class="primary" id="schedule-save">创建定时任务</button><button type="button" id="schedule-reset">清空并新建</button></div>
+          </form>
+        </details>
+      </details>
     </main>
   </div>
 </body>

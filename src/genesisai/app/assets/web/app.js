@@ -116,6 +116,7 @@ async function refresh() {
     const response = await api(`/sessions/${encodeURIComponent(selected)}`);
     if (epoch === state.epoch && selected === state.selected) renderSession(response.session);
   }
+  await refreshSchedules();
 }
 async function selectSession(id) {
   state.selected = id; state.session = null;
